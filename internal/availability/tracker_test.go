@@ -1,0 +1,311 @@
+package availability
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/developer-friendly/serversnag/internal/hcloud"
+	"github.com/developer-friendly/serversnag/internal/logger"
+)
+
+type fakeStore struct {
+	cells    []Cell
+	saved    []Change
+	upserts  []Cell
+	catalog  Catalog
+	catalogs int
+}
+
+func (f *fakeStore) ListPairStates(context.Context) ([]Cell, error) { return f.cells, nil }
+func (f *fakeStore) LoadCatalog(context.Context) (Catalog, error)  { return f.catalog, nil }
+func (f *fakeStore) SaveCatalog(_ context.Context, c Catalog) error {
+	f.catalog = c
+	f.catalogs++
+	return nil
+}
+func (f *fakeStore) SaveChanges(_ context.Context, ch []Change, cells []Cell) error {
+	f.saved = append(f.saved, ch...)
+	f.upserts = append(f.upserts, cells...)
+	return nil
+}
+
+var t0 = time.Date(2026, 11, 11, 10, 0, 0, 0, time.UTC)
+
+type obs map[Pair]bool
+
+// types builds a server_types response from pair→available.
+func types(o obs) []hcloud.ServerType {
+	byType := map[string]*hcloud.ServerType{}
+	var order []string
+	for p, avail := range o {
+		st, ok := byType[p.ServerType]
+		if !ok {
+			st = &hcloud.ServerType{Name: p.ServerType}
+			byType[p.ServerType] = st
+			order = append(order, p.ServerType)
+		}
+		st.Locations = append(st.Locations, hcloud.TypeLocation{Name: p.Location, Available: avail})
+	}
+	out := make([]hcloud.ServerType, 0, len(order))
+	for _, n := range order {
+		out = append(out, *byType[n])
+	}
+	return out
+}
+
+func newLoaded(t *testing.T, stored ...Cell) (*Tracker, *fakeStore) {
+	t.Helper()
+	fs := &fakeStore{cells: stored}
+	tr := NewTracker(fs, logger.NopPtr())
+	if err := tr.Load(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return tr, fs
+}
+
+var cax21fsn1 = Pair{"cax21", "fsn1"}
+
+func TestApplyRisingEdgeAlerts(t *testing.T) {
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0.Add(-time.Hour)})
+	ch := tr.Apply(context.Background(), types(obs{cax21fsn1: true}), t0)
+	if len(ch) != 1 || !ch[0].Alert || !ch[0].Available || ch[0].EventID == 0 {
+		t.Fatalf("changes %+v", ch)
+	}
+}
+
+func TestApplyDebounce(t *testing.T) {
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: true, ChangedAt: t0.Add(-time.Hour)})
+	ctx := context.Background()
+	if ch := tr.Apply(ctx, types(obs{cax21fsn1: false}), t0); len(ch) != 1 || ch[0].Alert {
+		t.Fatalf("fall: %+v", ch)
+	}
+	if ch := tr.Apply(ctx, types(obs{cax21fsn1: true}), t0.Add(59*time.Second)); len(ch) != 1 || ch[0].Alert {
+		t.Fatalf("back after 59s must not alert: %+v", ch)
+	}
+	fall2 := t0.Add(2 * time.Minute)
+	if ch := tr.Apply(ctx, types(obs{cax21fsn1: false}), fall2); len(ch) != 1 {
+		t.Fatalf("second fall: %+v", ch)
+	}
+	if ch := tr.Apply(ctx, types(obs{cax21fsn1: true}), fall2.Add(60*time.Second)); len(ch) != 1 || !ch[0].Alert {
+		t.Fatalf("back after 60s must alert: %+v", ch)
+	}
+}
+
+func TestApplyFirstSeenPairIsBaseline(t *testing.T) {
+	tr, _ := newLoaded(t, Cell{Pair: Pair{"cx23", "fsn1"}, Available: false, ChangedAt: t0})
+	ch := tr.Apply(context.Background(), types(obs{Pair{"cx23", "fsn1"}: false, cax21fsn1: true}), t0)
+	if len(ch) != 0 {
+		t.Fatalf("first-seen pair must not change or alert: %+v", ch)
+	}
+}
+
+func TestLoadEmptyStoreIsBaseline(t *testing.T) {
+	tr, _ := newLoaded(t)
+	ch := tr.Apply(context.Background(), types(obs{cax21fsn1: true, {"cx23", "nbg1"}: true}), t0)
+	if len(ch) != 0 {
+		t.Fatalf("fresh install must not alert: %+v", ch)
+	}
+	if got := len(tr.Snapshot().Cells); got != 2 {
+		t.Fatalf("snapshot cells %d", got)
+	}
+}
+
+func TestApplyMissingPairKeepsState(t *testing.T) {
+	other := Pair{"cx23", "fsn1"}
+	t.Run("stored unavailable comes back unavailable", func(t *testing.T) {
+		tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0}, Cell{Pair: other, Available: false, ChangedAt: t0})
+		ctx := context.Background()
+		if ch := tr.Apply(ctx, types(obs{other: false}), t0.Add(2*time.Second)); len(ch) != 0 {
+			t.Fatalf("absence is not a change: %+v", ch)
+		}
+		if ch := tr.Apply(ctx, types(obs{other: false, cax21fsn1: false}), t0.Add(4*time.Second)); len(ch) != 0 {
+			t.Fatalf("return unchanged: %+v", ch)
+		}
+	})
+	t.Run("stored available comes back available", func(t *testing.T) {
+		tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: true, ChangedAt: t0}, Cell{Pair: other, Available: false, ChangedAt: t0})
+		ctx := context.Background()
+		if ch := tr.Apply(ctx, types(obs{other: false}), t0.Add(2*time.Second)); len(ch) != 0 {
+			t.Fatalf("absence is not a change: %+v", ch)
+		}
+		if ch := tr.Apply(ctx, types(obs{other: false, cax21fsn1: true}), t0.Add(4*time.Second)); len(ch) != 0 {
+			t.Fatalf("no edge, no alert: %+v", ch)
+		}
+		if c := cellOf(tr.Snapshot(), cax21fsn1); c == nil || !c.Available {
+			t.Fatalf("missing pair must keep its state: %+v", c)
+		}
+	})
+}
+
+func TestApplyDeprecatedExcluded(t *testing.T) {
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0}, Cell{Pair: Pair{"cpx11", "fsn1"}, Available: false, ChangedAt: t0})
+	ts := []hcloud.ServerType{
+		{Name: "cax21", Locations: []hcloud.TypeLocation{{Name: "fsn1", Available: true, Deprecation: &hcloud.Deprecation{Announced: "x"}}}},
+		{Name: "cpx11", Deprecation: &hcloud.Deprecation{Announced: "x"}, Locations: []hcloud.TypeLocation{{Name: "fsn1", Available: true}}},
+	}
+	if ch := tr.Apply(context.Background(), ts, t0); len(ch) != 0 {
+		t.Fatalf("deprecated pairs must not change: %+v", ch)
+	}
+	for _, c := range tr.Snapshot().Cells {
+		if c.ServerType == "cax21" || c.ServerType == "cpx11" {
+			t.Fatalf("deprecated pair in snapshot: %+v", c)
+		}
+	}
+}
+
+func manyPairs(n int, avail bool) obs {
+	o := obs{}
+	for i := 0; i < n; i++ {
+		o[Pair{"type" + string(rune('a'+i)), "fsn1"}] = avail
+	}
+	return o
+}
+
+func storedFrom(o obs, avail bool) []Cell {
+	var cs []Cell
+	for p := range o {
+		cs = append(cs, Cell{Pair: p, Available: avail, ChangedAt: t0.Add(-time.Hour)})
+	}
+	return cs
+}
+
+func TestApplyMassFlipNeedsConfirmation(t *testing.T) {
+	ctx := context.Background()
+	t.Run("eleven wait one poll", func(t *testing.T) {
+		o := manyPairs(11, true)
+		tr, _ := newLoaded(t, storedFrom(o, false)...)
+		if ch := tr.Apply(ctx, types(o), t0); len(ch) != 0 {
+			t.Fatalf("held flip returned %d changes", len(ch))
+		}
+		ch := tr.Apply(ctx, types(o), t0.Add(2*time.Second))
+		if len(ch) != 11 {
+			t.Fatalf("confirmed flip returned %d changes", len(ch))
+		}
+		for _, c := range ch {
+			if !c.Alert {
+				t.Fatalf("confirmed rising change must alert: %+v", c)
+			}
+		}
+	})
+	t.Run("reverted flip never returns", func(t *testing.T) {
+		o := manyPairs(11, true)
+		tr, _ := newLoaded(t, storedFrom(o, false)...)
+		tr.Apply(ctx, types(o), t0)
+		if ch := tr.Apply(ctx, types(manyPairs(11, false)), t0.Add(2*time.Second)); len(ch) != 0 {
+			t.Fatalf("reverted flip returned %+v", ch)
+		}
+		if ch := tr.Apply(ctx, types(manyPairs(11, false)), t0.Add(4*time.Second)); len(ch) != 0 {
+			t.Fatalf("nothing should ever return: %+v", ch)
+		}
+	})
+	t.Run("ten return immediately", func(t *testing.T) {
+		o := manyPairs(10, true)
+		tr, _ := newLoaded(t, storedFrom(o, false)...)
+		if ch := tr.Apply(ctx, types(o), t0); len(ch) != 10 {
+			t.Fatalf("got %d changes, want 10", len(ch))
+		}
+	})
+}
+
+func TestApplyStalePairExpires(t *testing.T) {
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0.Add(-time.Hour)}, Cell{Pair: Pair{"cx23", "fsn1"}, Available: false, ChangedAt: t0})
+	ctx := context.Background()
+	only := obs{{"cx23", "fsn1"}: false}
+	tr.Apply(ctx, types(only), t0)
+	if ch := tr.Apply(ctx, types(only), t0.Add(61*time.Minute)); len(ch) != 0 {
+		t.Fatalf("expiry is not a change: %+v", ch)
+	}
+	if c := cellOf(tr.Snapshot(), cax21fsn1); c != nil {
+		t.Fatalf("stale pair still in snapshot: %+v", c)
+	}
+	if ch := tr.Apply(ctx, types(obs{{"cx23", "fsn1"}: false, cax21fsn1: true}), t0.Add(62*time.Minute)); len(ch) != 0 {
+		t.Fatalf("reappearing stale pair is a baseline: %+v", ch)
+	}
+}
+
+func TestApplyFallingEdgeSetsLastFell(t *testing.T) {
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: true, ChangedAt: t0.Add(-time.Hour)})
+	tr.Apply(context.Background(), types(obs{cax21fsn1: false}), t0)
+	c := cellOf(tr.Snapshot(), cax21fsn1)
+	if c == nil || c.Available || !c.LastFellAt.Equal(t0) || !c.LastAvailableAt.Equal(t0) {
+		t.Fatalf("cell after fall: %+v", c)
+	}
+}
+
+func TestSnapshotLastAvailable(t *testing.T) {
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0.Add(-time.Hour)})
+	tr.Apply(context.Background(), types(obs{cax21fsn1: true}), t0)
+	s := tr.Snapshot()
+	c := cellOf(s, cax21fsn1)
+	if c == nil || !c.Available || !c.LastAvailableAt.Equal(t0) || !s.CheckedAt.Equal(t0) {
+		t.Fatalf("snapshot %+v cell %+v", s.CheckedAt, c)
+	}
+}
+
+func TestApplyPersists(t *testing.T) {
+	tr, fs := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0.Add(-time.Hour)})
+	ch := tr.Apply(context.Background(), types(obs{cax21fsn1: true}), t0)
+	if len(fs.saved) != 1 || fs.saved[0].EventID != ch[0].EventID {
+		t.Fatalf("saved %+v", fs.saved)
+	}
+	if len(fs.upserts) != 1 || !fs.upserts[0].Available {
+		t.Fatalf("upserts %+v", fs.upserts)
+	}
+}
+
+func TestApplyAlertEventsPersistedWithFlag(t *testing.T) {
+	tr, fs := newLoaded(t, Cell{Pair: cax21fsn1, Available: true, ChangedAt: t0.Add(-time.Hour)})
+	ctx := context.Background()
+	tr.Apply(ctx, types(obs{cax21fsn1: false}), t0)
+	tr.Apply(ctx, types(obs{cax21fsn1: true}), t0.Add(2*time.Minute))
+	if len(fs.saved) != 2 || fs.saved[0].Alert || !fs.saved[1].Alert {
+		t.Fatalf("saved %+v", fs.saved)
+	}
+}
+
+func cellOf(s Snapshot, p Pair) *Cell {
+	for i := range s.Cells {
+		if s.Cells[i].Pair == p {
+			return &s.Cells[i]
+		}
+	}
+	return nil
+}
+
+// After a restart the board, the type pages and replayed alerts need the
+// server types and locations before Hetzner answers again.
+func TestLoadRestoresCatalog(t *testing.T) {
+	st := &fakeStore{catalog: Catalog{
+		Types:     []hcloud.ServerType{{Name: "cax21", Cores: 4, Architecture: "arm"}},
+		Locations: []hcloud.Location{{Name: "fsn1", City: "Falkenstein"}},
+	}}
+	tr := NewTracker(st, logger.NopPtr())
+	if err := tr.Load(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	s := tr.Snapshot()
+	if len(s.Types) != 1 || s.Types[0].Cores != 4 || len(s.Locations) != 1 || s.Locations[0].City != "Falkenstein" {
+		t.Fatalf("snapshot after load: types %+v locations %+v", s.Types, s.Locations)
+	}
+	if !s.CheckedAt.IsZero() {
+		t.Fatal("a restored catalog is not a check")
+	}
+}
+
+func TestCatalogSavedOnlyWhenChanged(t *testing.T) {
+	st := &fakeStore{}
+	tr := NewTracker(st, logger.NopPtr())
+	ctx := context.Background()
+	resp := types(obs{{"cax21", "fsn1"}: false})
+	tr.Apply(ctx, resp, t0)
+	tr.Apply(ctx, resp, t0.Add(2*time.Second))
+	if st.catalogs != 1 {
+		t.Fatalf("saved %d times for one unchanged catalog", st.catalogs)
+	}
+	tr.SetLocations([]hcloud.Location{{Name: "fsn1", City: "Falkenstein"}})
+	tr.Apply(ctx, resp, t0.Add(4*time.Second))
+	if st.catalogs != 2 || len(st.catalog.Locations) != 1 {
+		t.Fatalf("saved %d times, locations %+v", st.catalogs, st.catalog.Locations)
+	}
+}

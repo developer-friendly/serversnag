@@ -1,0 +1,17 @@
+<mjml lang="en">
+  <mj-head>
+    <mj-title>Your ServerSnag alerts are off</mj-title>
+    <mj-preview>Unsubscribed from ServerSnag.</mj-preview>
+    <mj-include path="./partials/_head.mjml" />
+  </mj-head>
+  <mj-body background-color="#f3f5f7" width="560px" css-class="ss-body">
+    <mj-include path="./partials/_header.mjml" />
+    <mj-section css-class="ss-card" background-color="#ffffff" padding="28px 28px 16px" border-radius="6px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="600">Your alerts are off</mj-text>
+        <mj-text>You won't get more alerts from us. If you change your mind, sign up again at <a href="{{.SiteURL}}/" style="color:#8a4b00">{{.SiteURL}}</a>.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-include path="./partials/_footer.mjml" />
+  </mj-body>
+</mjml>

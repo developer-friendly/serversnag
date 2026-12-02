@@ -1,0 +1,27 @@
+// The only HTTP client in the app. ESLint forbids fetch() and direct ky imports.
+import ky, { isHTTPError } from "ky";
+import { site } from "~/shared/site";
+
+export const apiPrefix = `${site.apiBaseUrl.replace(/\/$/, "")}/api/v1`;
+
+export const api = ky.create({
+  prefix: apiPrefix,
+  timeout: 10_000,
+  retry: { limit: 2, methods: ["get"], statusCodes: [408, 502, 503, 504] },
+});
+
+/** apiError reads the API's user-facing message from a failed request. ky 2
+ * consumes the body into `data`, so `response.json()` would throw here. */
+export async function apiError(err: unknown): Promise<string> {
+  if (isHTTPError(err)) {
+    const data = err.data as { error?: unknown } | undefined;
+    if (typeof data?.error === "string" && data.error) return data.error;
+  }
+  return "Something went wrong. Try again in a minute.";
+}
+
+/** isUnauthorized is true when the API rejected the token itself (401), as
+ * opposed to a rate limit, an outage or a dropped connection. */
+export function isUnauthorized(err: unknown): boolean {
+  return isHTTPError(err) && err.response.status === 401;
+}

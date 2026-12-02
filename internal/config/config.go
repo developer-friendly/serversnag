@@ -1,0 +1,179 @@
+// Package config loads and validates ServerSnag's environment configuration.
+package config
+
+import (
+	"fmt"
+	"net/mail"
+	"net/url"
+
+	"github.com/caarlos0/env/v11"
+)
+
+// Config is every setting the service reads from the environment.
+type Config struct {
+	HTTPAddr            string `env:"HTTP_ADDR" envDefault:"127.0.0.1:8080"`
+	DatabasePath        string `env:"DATABASE_PATH" envDefault:"/var/lib/serversnag/serversnag.db"`
+	HCloudToken         string `env:"HCLOUD_TOKEN"`
+	HCloudAPIBaseURL    string `env:"HCLOUD_API_BASE_URL" envDefault:"https://api.hetzner.cloud/v1"`
+	PollIntervalSeconds int    `env:"POLL_INTERVAL_SECONDS" envDefault:"2"`
+	SiteURL             string `env:"SITE_URL"`
+	APIBaseURL          string `env:"API_BASE_URL"`
+
+	TelegramBotToken    string `env:"TELEGRAM_BOT_TOKEN"`
+	TelegramBotUsername string `env:"TELEGRAM_BOT_USERNAME"`
+	TelegramAPIBaseURL  string `env:"TELEGRAM_API_BASE_URL" envDefault:"https://api.telegram.org"`
+
+	SMTPHost      string `env:"SMTP_HOST"`
+	SMTPPort      int    `env:"SMTP_PORT" envDefault:"587"`
+	SMTPTLSPolicy string `env:"SMTP_TLS_POLICY" envDefault:"mandatory"`
+	SMTPUsername  string `env:"SMTP_USERNAME"`
+	SMTPPassword  string `env:"SMTP_PASSWORD"`
+	MailFrom      string `env:"MAIL_FROM"`
+	// MailReplyTo is where a reply to any of our emails goes; empty leaves
+	// replies going to MAIL_FROM.
+	MailReplyTo string `env:"MAIL_REPLY_TO"`
+	// The operator's legal name and postal address, printed in every email
+	// footer. No default: a binary must not speak for someone else.
+	LegalName     string `env:"LEGAL_NAME"`
+	PostalAddress string `env:"POSTAL_ADDRESS"`
+
+	VAPIDPublicKey  string `env:"VAPID_PUBLIC_KEY"`
+	VAPIDPrivateKey string `env:"VAPID_PRIVATE_KEY"`
+	VAPIDSubject    string `env:"VAPID_SUBJECT"`
+
+	AltchaHMACKey string `env:"ALTCHA_HMAC_KEY"`
+	TokenHMACKey  string `env:"TOKEN_HMAC_KEY"`
+
+	// EmailDailyCap bounds the confirmation emails sent per rolling day, whoever asks.
+	EmailDailyCap int `env:"EMAIL_DAILY_CAP" envDefault:"500"`
+
+	LogLevel string `env:"LOG_LEVEL" envDefault:"info"`
+
+	// DevAllowPrivateTargets lets local end-to-end runs deliver to localhost
+	// receivers. Validate refuses it unless SITE_URL is localhost.
+	DevAllowPrivateTargets bool `env:"DEV_ALLOW_PRIVATE_TARGETS"`
+}
+
+const minKeyLen = 32
+
+// Load parses the environment. Call Validate on the result.
+func Load() (*Config, error) {
+	var c Config
+	if err := env.Parse(&c); err != nil {
+		return nil, fmt.Errorf("parse env: %w", err)
+	}
+	return &c, nil
+}
+
+// Validate returns every configuration problem at once.
+func (c *Config) Validate() (errs []string) {
+	if c.HCloudToken == "" {
+		errs = append(errs, "HCLOUD_TOKEN is required")
+	}
+	for _, k := range []struct{ name, val string }{
+		{"ALTCHA_HMAC_KEY", c.AltchaHMACKey},
+		{"TOKEN_HMAC_KEY", c.TokenHMACKey},
+	} {
+		if len(k.val) < minKeyLen {
+			errs = append(errs, fmt.Sprintf("%s must be at least %d characters", k.name, minKeyLen))
+		}
+	}
+	if c.PollIntervalSeconds < 1 || c.PollIntervalSeconds > 60 {
+		errs = append(errs, "POLL_INTERVAL_SECONDS must be 1-60")
+	}
+	for _, u := range []struct{ name, val string }{
+		{"SITE_URL", c.SiteURL},
+		{"API_BASE_URL", c.APIBaseURL},
+		{"HCLOUD_API_BASE_URL", c.HCloudAPIBaseURL},
+		{"TELEGRAM_API_BASE_URL", c.TelegramAPIBaseURL},
+	} {
+		if !secureURL(u.val) {
+			errs = append(errs, u.name+" must be https")
+		}
+	}
+	vapidSet := countSet(c.VAPIDPublicKey, c.VAPIDPrivateKey, c.VAPIDSubject)
+	if vapidSet != 0 && vapidSet != 3 {
+		errs = append(errs, "VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together")
+	}
+	if countSet(c.TelegramBotToken, c.TelegramBotUsername) == 1 {
+		errs = append(errs, "TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME must be set together")
+	}
+	if c.SMTPHost != "" {
+		for _, r := range []struct{ name, val string }{
+			{"MAIL_FROM", c.MailFrom},
+			{"LEGAL_NAME", c.LegalName},
+			{"POSTAL_ADDRESS", c.PostalAddress},
+		} {
+			if r.val == "" {
+				errs = append(errs, r.name+" is required when SMTP_HOST is set")
+			}
+		}
+		// A sender the relay cannot parse fails every send; say so at boot.
+		for _, r := range []struct{ name, val string }{
+			{"MAIL_FROM", c.MailFrom},
+			{"MAIL_REPLY_TO", c.MailReplyTo},
+		} {
+			if _, err := mail.ParseAddress(r.val); r.val != "" && err != nil {
+				errs = append(errs, r.name+" must be an email address, optionally with a display name")
+			}
+		}
+	}
+	if c.EmailDailyCap < 1 {
+		errs = append(errs, "EMAIL_DAILY_CAP must be at least 1")
+	}
+	if c.SMTPTLSPolicy != "mandatory" && c.SMTPTLSPolicy != "opportunistic" {
+		errs = append(errs, "SMTP_TLS_POLICY must be mandatory or opportunistic")
+	}
+	if c.DevAllowPrivateTargets && !localURL(c.SiteURL) {
+		errs = append(errs, "DEV_ALLOW_PRIVATE_TARGETS is only allowed when SITE_URL is localhost")
+	}
+	return errs
+}
+
+func localURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	h := u.Hostname()
+	return h == "localhost" || h == "127.0.0.1" || h == "::1"
+}
+
+// TelegramEnabled reports whether the Telegram channel has credentials.
+func (c *Config) TelegramEnabled() bool {
+	return c.TelegramBotToken != "" && c.TelegramBotUsername != ""
+}
+
+// EmailEnabled reports whether the email channel has an SMTP host.
+func (c *Config) EmailEnabled() bool { return c.SMTPHost != "" }
+
+// PushEnabled reports whether web push has VAPID keys.
+func (c *Config) PushEnabled() bool {
+	return c.VAPIDPublicKey != "" && c.VAPIDPrivateKey != "" && c.VAPIDSubject != ""
+}
+
+// secureURL accepts https, and http only for loopback hosts used in local runs.
+func secureURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	switch u.Scheme {
+	case "https":
+		return u.Host != ""
+	case "http":
+		h := u.Hostname()
+		return h == "localhost" || h == "127.0.0.1" || h == "::1"
+	default:
+		return false
+	}
+}
+
+func countSet(vals ...string) (n int) {
+	for _, v := range vals {
+		if v != "" {
+			n++
+		}
+	}
+	return n
+}

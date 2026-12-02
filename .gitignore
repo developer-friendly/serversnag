@@ -1,0 +1,12 @@
+docs/superpowers/
+/serversnag
+/dist/
+/.goreleaser-dist/
+node_modules/
+*.db
+*.db-*
+.env
+.superpowers/
+.direnv/
+e2e/.results/
+playwright-report/

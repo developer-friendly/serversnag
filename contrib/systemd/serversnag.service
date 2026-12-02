@@ -1,0 +1,56 @@
+# Sample hardened unit. Install the release binary at
+# /opt/serversnag/current/serversnag and your settings at /etc/serversnag/env
+# (see serversnag.env.example, mode 0600).
+[Unit]
+Description=ServerSnag API, poller and alert sender
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/opt/serversnag/current/serversnag server
+EnvironmentFile=/etc/serversnag/env
+# The app's soft shutdown is 10 s and its hard one 20 s.
+TimeoutStopSec=25s
+DynamicUser=yes
+StateDirectory=serversnag
+StateDirectoryMode=0700
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectProc=invisible
+ProcSubset=pid
+# AF_NETLINK: the Go runtime enumerates interfaces.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+# A filtered call returns an error instead of killing the process with SIGSYS.
+SystemCallErrorNumber=EPERM
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+UMask=0077
+RemoveIPC=yes
+# Room for 2000 SSE clients.
+LimitNOFILE=65535
+Restart=always
+RestartSec=2
+SyslogIdentifier=serversnag
+
+[Install]
+WantedBy=multi-user.target

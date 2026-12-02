@@ -1,0 +1,13 @@
+<mj-section padding="16px 28px 32px">
+  <mj-column>
+    <mj-text css-class="ss-muted" font-size="12px" color="#56606c" padding="0 0 4px 0">
+      {{if .ManageURL}}<a href="{{.ManageURL}}" style="color:#56606c;text-decoration:underline">Manage or stop these alerts</a> &middot; {{end}}<a href="{{.PrivacyURL}}" style="color:#56606c;text-decoration:underline">Privacy</a>
+    </mj-text>
+    <mj-text css-class="ss-muted" font-size="12px" color="#56606c" padding="0 0 4px 0">
+      {{.LegalName}} &middot; {{.PostalAddress}}
+    </mj-text>
+    <mj-text css-class="ss-muted" font-size="12px" color="#56606c" padding="0">
+      Not affiliated with Hetzner Online GmbH.
+    </mj-text>
+  </mj-column>
+</mj-section>
