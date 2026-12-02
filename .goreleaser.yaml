@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# Versioned release binaries. release-please owns the release (tag, title,
+# notes); .github/workflows/release-binaries.yml runs goreleaser against that
+# tag and only attaches files to it: the binaries, checksums.txt, its cosign
+# bundle, one SBOM per binary, and a GitHub build-provenance attestation over
+# all of them. A host verifies the signature and the sha256 before it installs
+# a byte.
+version: 2
+project_name: serversnag
+
+dist: .goreleaser-dist
+
+builds:
+  - id: serversnag
+    main: .
+    binary: serversnag
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+      - -X main.commit={{ .FullCommit }}
+      - -X main.date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  # Raw binaries, no tarball: a host verifies one file and swaps it in place.
+  - id: binaries
+    formats:
+      - binary
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+# Keyless: cosign signs checksums.txt with the workflow's OIDC identity. Verify:
+#
+#   cosign verify-blob --bundle checksums.txt.sigstore.json \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+#     --certificate-identity https://github.com/developer-friendly/serversnag/.github/workflows/release-binaries.yml@refs/heads/main \
+#     --certificate-github-workflow-repository developer-friendly/serversnag \
+#     checksums.txt
+#   sha256sum --ignore-missing -c checksums.txt
+signs:
+  - id: checksums
+    cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - --yes
+      - --bundle=${signature}
+      - ${artifact}
+    output: true
+
+# One SPDX SBOM per binary (syft reads the Go build info).
+sboms:
+  - id: binaries
+    artifacts: binary
+    documents:
+      - "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}.sbom.spdx.json"
+    args: ["scan", "$artifact", "--output", "spdx-json=$document"]
+
+release:
+  # The release already exists and carries release-please's notes.
+  mode: keep-existing
+  replace_existing_artifacts: true
+
+changelog:
+  disable: true

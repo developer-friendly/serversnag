@@ -1,0 +1,19 @@
+<mjml lang="en">
+  <mj-head>
+    <mj-title>Confirm your ServerSnag alerts</mj-title>
+    <mj-preview>Tap to start getting alerts when Hetzner reports your server types orderable.</mj-preview>
+    <mj-include path="./partials/_head.mjml" />
+  </mj-head>
+  <mj-body background-color="#f3f5f7" width="560px" css-class="ss-body">
+    <mj-include path="./partials/_header.mjml" />
+    <mj-section css-class="ss-card" background-color="#ffffff" padding="28px 28px 16px" border-radius="6px">
+      <mj-column>
+        <mj-text font-size="20px" font-weight="600">Confirm your alerts</mj-text>
+        <mj-text>Tap the button to start getting alerts when Hetzner reports your server types orderable. The link works for 24 hours.</mj-text>
+        <mj-button href="{{.Content.ConfirmURL}}">Confirm alerts</mj-button>
+        <mj-text css-class="ss-muted" font-size="13px" color="#56606c">If you didn't ask for this, ignore this email. Nothing happens unless you confirm.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-include path="./partials/_footer.mjml" />
+  </mj-body>
+</mjml>
