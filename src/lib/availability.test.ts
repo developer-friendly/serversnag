@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { applyChange, cellView, consoleUrl, hcloudCommand, priceLabel, relativeTime, specsLine } from "./availability";
+import type { AvailabilityResponse, CellBody } from "./types";
+
+const cell = (over: Partial<CellBody>): CellBody => ({
+  server_type: "cax21",
+  location: "fsn1",
+  available: false,
+  changed_at: "2026-11-11T10:00:00.000Z",
+  last_available_at: null,
+  price_monthly: "6.49",
+  ...over,
+});
+
+const snap = (): AvailabilityResponse => ({
+  checked_at: "2026-11-11T10:00:00.000Z",
+  verdict: { headline: "h", detail: "d" },
+  locations: [],
+  server_types: [],
+  cells: [cell({}), cell({ location: "nbg1" })],
+});
+
+describe("applyChange", () => {
+  it("replaces only the matching cell and leaves the input untouched", () => {
+    const before = snap();
+    const after = applyChange(before, cell({ available: true }));
+    expect(after.cells[0]?.available).toBe(true);
+    expect(after.cells[1]).toEqual(before.cells[1]);
+    expect(before.cells[0]?.available).toBe(false);
+  });
+
+  it("appends a pair it has not seen", () => {
+    const after = applyChange(snap(), cell({ location: "hel1", available: true }));
+    expect(after.cells).toHaveLength(3);
+  });
+});
+
+describe("relativeTime", () => {
+  const now = new Date("2026-11-11T12:00:00.000Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+  it.each([
+    [null, "never"],
+    [ago(30_000), "now"],
+    [ago(40 * 60_000), "40m ago"],
+    [ago(2 * 3_600_000), "2h ago"],
+    [ago(3 * 86_400_000), "3d ago"],
+  ])("%s → %s", (iso, want) => {
+    expect(relativeTime(iso, now)).toBe(want);
+  });
+});
+
+describe("cellView", () => {
+  const now = new Date("2026-11-11T12:00:00.000Z");
+  it("marks an orderable pair now", () => {
+    expect(cellView(cell({ available: true }), now)).toEqual({ kind: "now", label: "now" });
+  });
+  it("shows a sold-out pair's last orderable time", () => {
+    expect(cellView(cell({ last_available_at: "2026-11-11T10:00:00.000Z" }), now)).toEqual({ kind: "was", label: "2h ago" });
+    expect(cellView(cell({}), now)).toEqual({ kind: "was", label: "never" });
+  });
+  it("shows a dash where Hetzner does not sell the type", () => {
+    expect(cellView(undefined, now)).toEqual({ kind: "none", label: "–" });
+  });
+});
+
+describe("links", () => {
+  it("match the alert's console URL and command", () => {
+    expect(consoleUrl("cax21", "fsn1")).toBe("https://console.hetzner.com/create/server?type=cax21&location=fsn1");
+    expect(hcloudCommand("cax21", "fsn1")).toBe("hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged");
+  });
+});
+
+describe("labels", () => {
+  it("formats Hetzner's gross price like the alerts", () => {
+    expect(priceLabel("17.4900000000000000")).toBe("€17.49/mo");
+    expect(priceLabel("")).toBe("");
+    expect(priceLabel("0")).toBe("");
+  });
+  it("summarizes a server type's specs", () => {
+    const t = { name: "cax21", description: "CAX21", cores: 4, memory_gb: 8, disk_gb: 80, architecture: "arm", cpu_type: "shared", category: "cost_optimized" };
+    expect(specsLine(t)).toBe("4 vCPU Arm64 · 8 GB RAM · 80 GB disk");
+    expect(specsLine({ ...t, architecture: "x86", memory_gb: 0.5 })).toBe("4 vCPU x86 · 0.5 GB RAM · 80 GB disk");
+  });
+});

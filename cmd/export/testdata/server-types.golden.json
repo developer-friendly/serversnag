@@ -1,0 +1,412 @@
+[
+  {
+    "name": "cax11",
+    "description": "CAX11",
+    "cores": 2,
+    "memory_gb": 4,
+    "disk_gb": 40,
+    "architecture": "arm",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  },
+  {
+    "name": "cax21",
+    "description": "CAX21",
+    "cores": 4,
+    "memory_gb": 8,
+    "disk_gb": 80,
+    "architecture": "arm",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  },
+  {
+    "name": "cax31",
+    "description": "CAX31",
+    "cores": 8,
+    "memory_gb": 16,
+    "disk_gb": 160,
+    "architecture": "arm",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  },
+  {
+    "name": "cax41",
+    "description": "CAX41",
+    "cores": 16,
+    "memory_gb": 32,
+    "disk_gb": 320,
+    "architecture": "arm",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  },
+  {
+    "name": "ccx13",
+    "description": "CCX13 Dedicated CPU",
+    "cores": 2,
+    "memory_gb": 8,
+    "disk_gb": 80,
+    "architecture": "x86",
+    "cpu_type": "dedicated",
+    "category": "general_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "ash",
+      "hil",
+      "sin"
+    ]
+  },
+  {
+    "name": "ccx23",
+    "description": "CCX23 Dedicated CPU",
+    "cores": 4,
+    "memory_gb": 16,
+    "disk_gb": 160,
+    "architecture": "x86",
+    "cpu_type": "dedicated",
+    "category": "general_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "ash",
+      "hil",
+      "sin"
+    ]
+  },
+  {
+    "name": "ccx33",
+    "description": "CCX33 Dedicated CPU",
+    "cores": 8,
+    "memory_gb": 32,
+    "disk_gb": 240,
+    "architecture": "x86",
+    "cpu_type": "dedicated",
+    "category": "general_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "ash",
+      "hil",
+      "sin"
+    ]
+  },
+  {
+    "name": "ccx43",
+    "description": "CCX43 Dedicated CPU",
+    "cores": 16,
+    "memory_gb": 64,
+    "disk_gb": 360,
+    "architecture": "x86",
+    "cpu_type": "dedicated",
+    "category": "general_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "ash",
+      "hil",
+      "sin"
+    ]
+  },
+  {
+    "name": "ccx53",
+    "description": "CCX53 Dedicated CPU",
+    "cores": 32,
+    "memory_gb": 128,
+    "disk_gb": 600,
+    "architecture": "x86",
+    "cpu_type": "dedicated",
+    "category": "general_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "ash",
+      "hil",
+      "sin"
+    ]
+  },
+  {
+    "name": "ccx63",
+    "description": "CCX63 Dedicated CPU",
+    "cores": 48,
+    "memory_gb": 192,
+    "disk_gb": 960,
+    "architecture": "x86",
+    "cpu_type": "dedicated",
+    "category": "general_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "ash",
+      "hil",
+      "sin"
+    ]
+  },
+  {
+    "name": "cpx02",
+    "description": "CPX 02",
+    "cores": 1,
+    "memory_gb": 1,
+    "disk_gb": 20,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "sin"
+    ]
+  },
+  {
+    "name": "cpx11",
+    "description": "CPX 11",
+    "cores": 2,
+    "memory_gb": 2,
+    "disk_gb": 40,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "ash",
+      "hil"
+    ]
+  },
+  {
+    "name": "cpx12",
+    "description": "CPX 12",
+    "cores": 1,
+    "memory_gb": 2,
+    "disk_gb": 40,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "sin"
+    ]
+  },
+  {
+    "name": "cpx21",
+    "description": "CPX 21",
+    "cores": 3,
+    "memory_gb": 4,
+    "disk_gb": 80,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "ash",
+      "hil"
+    ]
+  },
+  {
+    "name": "cpx22",
+    "description": "CPX 22",
+    "cores": 2,
+    "memory_gb": 4,
+    "disk_gb": 80,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "sin"
+    ]
+  },
+  {
+    "name": "cpx31",
+    "description": "CPX 31",
+    "cores": 4,
+    "memory_gb": 8,
+    "disk_gb": 160,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "ash",
+      "hil"
+    ]
+  },
+  {
+    "name": "cpx32",
+    "description": "CPX 32",
+    "cores": 4,
+    "memory_gb": 8,
+    "disk_gb": 160,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "sin"
+    ]
+  },
+  {
+    "name": "cpx41",
+    "description": "CPX 41",
+    "cores": 8,
+    "memory_gb": 16,
+    "disk_gb": 240,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "ash",
+      "hil"
+    ]
+  },
+  {
+    "name": "cpx42",
+    "description": "CPX 42",
+    "cores": 8,
+    "memory_gb": 16,
+    "disk_gb": 320,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "sin"
+    ]
+  },
+  {
+    "name": "cpx51",
+    "description": "CPX 51",
+    "cores": 16,
+    "memory_gb": 32,
+    "disk_gb": 360,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "ash",
+      "hil"
+    ]
+  },
+  {
+    "name": "cpx52",
+    "description": "CPX 52",
+    "cores": 12,
+    "memory_gb": 24,
+    "disk_gb": 480,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "sin"
+    ]
+  },
+  {
+    "name": "cpx62",
+    "description": "CPX 62",
+    "cores": 16,
+    "memory_gb": 32,
+    "disk_gb": 640,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "regular_purpose",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1",
+      "sin"
+    ]
+  },
+  {
+    "name": "cx23",
+    "description": "CX 23",
+    "cores": 2,
+    "memory_gb": 4,
+    "disk_gb": 40,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  },
+  {
+    "name": "cx33",
+    "description": "CX 33",
+    "cores": 4,
+    "memory_gb": 8,
+    "disk_gb": 80,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  },
+  {
+    "name": "cx43",
+    "description": "CX 43",
+    "cores": 8,
+    "memory_gb": 16,
+    "disk_gb": 160,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  },
+  {
+    "name": "cx53",
+    "description": "CX 53",
+    "cores": 16,
+    "memory_gb": 32,
+    "disk_gb": 320,
+    "architecture": "x86",
+    "cpu_type": "shared",
+    "category": "cost_optimized",
+    "locations": [
+      "fsn1",
+      "nbg1",
+      "hel1"
+    ]
+  }
+]

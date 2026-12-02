@@ -1,0 +1,158 @@
+/* ServerSnag design tokens, direction "Rack".
+   L1 primitives -> L2 semantic (light/dark) -> L3 components.
+   Green is reserved for "available"; text on amber is always dark. */
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/IBMPlexSans-Medium-Latin1.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-Regular-Latin1.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-Medium-Latin1.woff2") format("woff2");
+}
+
+:root {
+  /* L1: graphite */
+  --graphite-50: #f3f5f7;
+  --graphite-100: #e9edf1;
+  --graphite-200: #d6dce3;
+  --graphite-300: #b9c2cc;
+  --graphite-400: #8d99a6;
+  --graphite-500: #56606c;
+  --graphite-600: #3a4652;
+  --graphite-700: #27313b;
+  --graphite-800: #1c242c;
+  --graphite-850: #151b21;
+  --graphite-900: #121820;
+  --graphite-950: #0e1216;
+  --white: #ffffff;
+  /* L1: amber (status LED) */
+  --amber-50: #fdf0d5;
+  --amber-300: #ffc865;
+  --amber-400: #ffb83d;
+  --amber-500: #f5a524;
+  --amber-600: #e8950c;
+  --amber-700: #8a4b00;
+  --amber-900: #3a2a0c;
+  /* L1: green (available only) */
+  --green-50: #dcfce7;
+  --green-300: #7cf0a6;
+  --green-400: #4ade80;
+  --green-700: #15803d;
+  --green-800: #14632f;
+  --green-900: #0f2e1b;
+  /* L1: red (errors) */
+  --red-50: #fef3f2;
+  --red-400: #f97066;
+  --red-700: #b42318;
+  --red-900: #3b0d0b;
+
+  /* Type and space */
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: clamp(0.75rem, 0.73rem + 0.1vw, 0.8rem);
+  --text-sm: clamp(0.85rem, 0.82rem + 0.15vw, 0.9rem);
+  --text-base: clamp(0.95rem, 0.92rem + 0.2vw, 1rem);
+  --text-lg: clamp(1.1rem, 1.04rem + 0.3vw, 1.25rem);
+  --text-xl: clamp(1.35rem, 1.2rem + 0.75vw, 1.75rem);
+  --text-2xl: clamp(1.75rem, 1.45rem + 1.5vw, 2.6rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+  --space-10: clamp(3rem, 2rem + 4vw, 5rem);
+  --radius: 6px;
+  --radius-pill: 999px;
+  --transition: 150ms ease;
+
+  /* L2: semantic, light */
+  --color-brand: var(--amber-500);
+  --color-brand-hover: var(--amber-600);
+  --color-brand-soft: var(--amber-50);
+  --color-brand-text: var(--amber-700);
+  --color-on-brand: var(--graphite-900);
+  --color-bg: var(--graphite-50);
+  --color-surface: var(--white);
+  --color-surface-2: var(--graphite-100);
+  --color-text: var(--graphite-900);
+  --color-muted: var(--graphite-500);
+  --color-border: var(--graphite-200);
+  --color-border-strong: var(--graphite-300);
+  --color-available: var(--green-700);
+  --color-available-soft: var(--green-50);
+  --color-available-text: var(--green-800);
+  --color-danger: var(--red-700);
+  --color-danger-soft: var(--red-50);
+  --color-focus: var(--amber-500);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-brand: var(--amber-400);
+  --color-brand-hover: var(--amber-300);
+  --color-brand-soft: var(--amber-900);
+  --color-brand-text: var(--amber-300);
+  --color-on-brand: var(--graphite-950);
+  --color-bg: var(--graphite-950);
+  --color-surface: var(--graphite-850);
+  --color-surface-2: var(--graphite-800);
+  --color-text: #e6ebf0;
+  --color-muted: var(--graphite-400);
+  --color-border: var(--graphite-700);
+  --color-border-strong: #3a4652;
+  --color-available: var(--green-400);
+  --color-available-soft: var(--green-900);
+  --color-available-text: var(--green-300);
+  --color-danger: var(--red-400);
+  --color-danger-soft: var(--red-900);
+  color-scheme: dark;
+}
+
+:root {
+  /* L3: components */
+  --btn-primary-bg: var(--color-brand);
+  --btn-primary-bg-hover: var(--color-brand-hover);
+  --btn-primary-text: var(--color-on-brand);
+  --btn-secondary-bg: var(--color-surface);
+  --btn-secondary-border: var(--color-border);
+  --btn-secondary-text: var(--color-text);
+  --chip-bg: var(--color-bg);
+  --chip-border: var(--color-border);
+  --chip-on-bg: var(--color-brand-soft);
+  --chip-on-border: var(--color-brand);
+  --chip-on-text: var(--color-brand-text);
+  --card-bg: var(--color-surface);
+  --card-border: var(--color-border);
+  --cell-now-bg: var(--color-available-soft);
+  --cell-now-text: var(--color-available-text);
+  --cell-dot: var(--color-available);
+  --cell-was-text: var(--color-muted);
+  --cell-none-text: var(--color-border-strong);
+  --input-bg: var(--color-surface);
+  --input-border: var(--color-border-strong);
+}

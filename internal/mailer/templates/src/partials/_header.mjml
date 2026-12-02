@@ -1,0 +1,7 @@
+<mj-section padding="24px 28px 12px">
+  <mj-column>
+    <mj-text css-class="ss-wordmark" font-size="17px" font-weight="700" padding="0">
+      <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f5a524;margin-right:8px;vertical-align:middle"></span>ServerSnag
+    </mj-text>
+  </mj-column>
+</mj-section>
