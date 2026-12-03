@@ -14,9 +14,15 @@ repos:
       - id: check-toml
       - id: check-merge-conflict
       - id: detect-private-key
+      # Test data is compared byte for byte (rendered emails, recorded API
+      # responses), and a third-party licence is not ours to reformat: the
+      # whitespace hooks leave both alone.
       - id: end-of-file-fixer
+        exclude: &verbatim '(^|/)testdata/|^public/fonts/LICENSE\.txt$'
       - id: mixed-line-ending
+        exclude: *verbatim
       - id: trailing-whitespace
+        exclude: *verbatim
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
     rev: 25d0a52aa8bc0fc242613346792dc8d726c13347 # frozen: v9.26.0
     hooks:
