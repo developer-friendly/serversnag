@@ -15,7 +15,6 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/provider"
-	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
 )
 
 var now = time.Date(2026, 11, 11, 14, 0, 0, 0, time.UTC)
@@ -56,8 +55,8 @@ func testConfig() *config.Config {
 
 func testServer(t *testing.T, mutate func(*Deps)) http.Handler {
 	t.Helper()
-	d := Deps{Snapshot: testSnapshot, Stats: fakeStats{}, Cfg: testConfig(), Log: logger.NopPtr(), Now: func() time.Time { return now },
-		Adapters: map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(nil, logger.NopPtr())}}
+	d := Deps{Snapshot: snapshots, Stats: fakeStats{}, Cfg: testConfig(), Log: logger.NopPtr(), Now: func() time.Time { return now },
+		Adapters: map[provider.ID]provider.Adapter{provider.Hetzner: hetznerAdapter}}
 	if mutate != nil {
 		mutate(&d)
 	}
@@ -77,26 +76,26 @@ func get(t *testing.T, h http.Handler, path string, hdr ...string) *httptest.Res
 
 func TestVerdict(t *testing.T) {
 	s := testSnapshot()
-	v := Verdict(s, now)
+	v := Verdict(s, "Hetzner", now)
 	if v.Headline != "CAX21 is back in Falkenstein." {
 		t.Fatalf("recent comeback headline %q", v.Headline)
 	}
 	if v.Detail != "Hetzner reports 1 of 2 server types orderable somewhere. Checked 3s ago." {
 		t.Fatalf("detail %q", v.Detail)
 	}
-	if v := Verdict(s, now.Add(11*time.Minute)); v.Headline != "1 of 2 server types are orderable right now." {
+	if v := Verdict(s, "Hetzner", now.Add(11*time.Minute)); v.Headline != "1 of 2 server types are orderable right now." {
 		t.Fatalf("no recent comeback: %q", v.Headline)
 	}
 	s.Cells[0].Available = false
-	if v := Verdict(s, now); v.Headline != "Nothing is orderable right now." {
+	if v := Verdict(s, "Hetzner", now); v.Headline != "Nothing is orderable right now." {
 		t.Fatalf("none orderable: %q", v.Headline)
 	}
 	fresh := testSnapshot()
 	fresh.Cells[0].LastFellAt = time.Time{} // first seen, never fell: not a comeback
-	if v := Verdict(fresh, now); v.Headline != "1 of 2 server types are orderable right now." {
+	if v := Verdict(fresh, "Hetzner", now); v.Headline != "1 of 2 server types are orderable right now." {
 		t.Fatalf("baseline is not a comeback: %q", v.Headline)
 	}
-	if v := Verdict(availability.Snapshot{}, now); v.Headline != "Checking Hetzner now." {
+	if v := Verdict(availability.Snapshot{}, "Hetzner", now); v.Headline != "Checking Hetzner now." {
 		t.Fatalf("before first poll: %q", v.Headline)
 	}
 }
@@ -186,7 +185,7 @@ func TestAvailabilityOrdersArmFirst(t *testing.T) {
 		s.Cells = append(s.Cells, availability.Cell{Pair: pair(ty, "fsn1")})
 	}
 	var got []string
-	for _, ty := range AvailabilityBody(s, now).ServerTypes {
+	for _, ty := range AvailabilityBody(s, hetznerAdapter, now).ServerTypes {
 		got = append(got, ty.Name)
 	}
 	if want := "cax11 cax21 ccx13 cx23"; strings.Join(got, " ") != want {

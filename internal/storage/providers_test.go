@@ -15,6 +15,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/db"
+	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
@@ -333,5 +334,41 @@ func TestFailedMigrationLeavesCleanVersion(t *testing.T) {
 				t.Fatalf("after the retry: version %d, dirty %v", version, dirty)
 			}
 		})
+	}
+}
+
+// A destination's watches keep the provider they were made for; one made
+// without is Hetzner's.
+func TestWatchProviderRoundTrips(t *testing.T) {
+	sqlDB := openTest(t)
+	ctx := context.Background()
+	subs := NewSubStore(sqlDB)
+	id, err := subs.CreateActive(ctx, "webhook", "https://example.com/h", "hash", "secret", []models.Watch{
+		{ServerType: "cax21", Location: "fsn1"},
+		{Provider: "ovh", ServerType: "24sk10", Location: "*"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub, err := subs.Get(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []models.Watch{{Provider: "ovh", ServerType: "24sk10", Location: "*"}, {Provider: "hetzner", ServerType: "cax21", Location: "fsn1"}}
+	if len(sub.Watches) != 2 || sub.Watches[0] != want[0] || sub.Watches[1] != want[1] {
+		t.Fatalf("watches %+v, want %+v", sub.Watches, want)
+	}
+	st := NewDispatchStore(sqlDB)
+	for p, pair := range map[provider.ID][2]string{provider.Hetzner: {"cax21", "fsn1"}, provider.OVH: {"24sk10", "gra"}} {
+		if dests, err := st.MatchDestinations(ctx, p, pair[0], pair[1]); err != nil || len(dests) != 1 {
+			t.Fatalf("%s %v matched %d destinations, %v", p, pair, len(dests), err)
+		}
+	}
+	// Replacing them keeps each one's provider too.
+	if err := subs.ReplaceWatches(ctx, id, []models.Watch{{Provider: "ovh", ServerType: "24sk10", Location: "gra"}}); err != nil {
+		t.Fatal(err)
+	}
+	if sub, err = subs.Get(ctx, id); err != nil || len(sub.Watches) != 1 || sub.Watches[0].Provider != "ovh" {
+		t.Fatalf("after replace: %+v, %v", sub.Watches, err)
 	}
 }

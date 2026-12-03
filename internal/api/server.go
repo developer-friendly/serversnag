@@ -28,7 +28,7 @@ type StatsStore interface {
 
 // Deps is everything the API needs. Later features add their own fields.
 type Deps struct {
-	Snapshot func() availability.Snapshot
+	Snapshot func(provider.ID) availability.Snapshot
 	Stats    StatsStore
 	Cfg      *config.Config
 	Log      *logger.Logger
@@ -100,6 +100,7 @@ func notFound(w http.ResponseWriter, _ *http.Request) { httperr.NotFound(w) }
 func (s *server) routes(api chi.Router) {
 	api.Get("/meta", s.meta)
 	api.Get("/availability", s.availability)
+	api.Get("/providers", s.providers)
 	api.Get("/server-types/{name}", s.serverType)
 	if s.Altcha != nil {
 		api.With(s.limChallenge.middleware).Get("/altcha/challenge", s.Altcha.Challenge)

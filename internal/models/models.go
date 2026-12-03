@@ -7,11 +7,13 @@ import (
 	"time"
 )
 
-// Watch is one (server type, location) pair a destination wants; location
-// "*" means every location of the type.
+// Watch is one (server type, location) pair of a provider that a destination
+// wants; location "*" means every location of the type. A watch written
+// without a provider is Hetzner's.
 type Watch struct {
 	ServerType string `json:"server_type"`
 	Location   string `json:"location"`
+	Provider   string `json:"provider"`
 }
 
 // Subscription is a destination with its watches, as the manage API sees it.

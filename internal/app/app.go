@@ -134,10 +134,9 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 
 	hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
 	adapters := map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(hc, log)}
-	snapshot := func() availability.Snapshot { return tracker.Snapshot(provider.Hetzner) }
 	a.dispatcher = dispatch.New(storage.NewDispatchStore(sqlDB), senders, tracker.Snapshot, adapters, tok,
 		dispatch.DefaultConfig(cfg.SiteURL, cfg.APIBaseURL), log)
-	hub := api.NewHub(2000, 10, snapshot, time.Now, log)
+	hub := api.NewHub(2000, 10, tracker.Snapshot, adapters, time.Now, log)
 	a.poller = availability.NewPoller(adapters[provider.Hetzner], tracker, time.Duration(cfg.PollIntervalSeconds)*time.Second, log,
 		a.dispatcher.Handle, hub.Publish)
 
@@ -146,7 +145,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		alertSenders[ch] = s
 	}
 	a.handler = api.NewRouter(api.Deps{
-		Snapshot: snapshot,
+		Snapshot: tracker.Snapshot,
 		Stats:    storage.NewStatsStore(sqlDB),
 		Cfg:      cfg,
 		Log:      log,

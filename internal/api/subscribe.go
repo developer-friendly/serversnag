@@ -1,11 +1,13 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -105,7 +107,7 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 		httperr.BadRequest(w, httperr.MsgChannelDisabled, httperr.CodeChannelDisabled)
 		return
 	}
-	watches, msg, code := validWatches(s.Snapshot(), req.Watches)
+	watches, msg, code := s.validWatches(req.Watches, nil)
 	if code != "" {
 		httperr.BadRequest(w, msg, code)
 		return
@@ -235,24 +237,45 @@ func (s *server) confirm(w http.ResponseWriter, r *http.Request) {
 }
 
 // validWatches lowercases, dedupes and checks every pair against the live
-// board; it returns the cleaned list or an error message and code.
-func validWatches(snap availability.Snapshot, in []models.Watch) (watches []models.Watch, msg, code string) {
+// board of its provider; it returns the cleaned list or an error message and
+// code. A watch without a provider is Hetzner's. A watch of a provider that
+// is not enabled here passes only when the destination already holds it
+// (held), so that editing alerts never drops one.
+func (s *server) validWatches(in, held []models.Watch) (watches []models.Watch, msg, code string) {
 	if len(in) == 0 {
 		return nil, httperr.MsgNoWatches, httperr.CodeNoWatches
 	}
 	if len(in) > maxWatches {
 		return nil, httperr.MsgTooManyWatches, httperr.CodeTooManyWatches
 	}
-	live := map[availability.Pair]bool{}
-	types := map[string]bool{}
-	for _, c := range snap.Cells {
-		live[c.Pair] = true
-		types[c.ServerType] = true
+	type board struct {
+		live  map[availability.Pair]bool
+		types map[string]bool
 	}
+	boards := map[provider.ID]board{}
 	seen := map[models.Watch]bool{}
 	for _, w := range in {
-		w = models.Watch{ServerType: strings.ToLower(strings.TrimSpace(w.ServerType)), Location: strings.ToLower(strings.TrimSpace(w.Location))}
-		ok := types[w.ServerType] && (w.Location == "*" || live[availability.Pair{Provider: provider.Hetzner, ServerType: w.ServerType, Location: w.Location}])
+		w = models.Watch{
+			Provider:   cmp.Or(strings.ToLower(strings.TrimSpace(w.Provider)), string(provider.Hetzner)),
+			ServerType: strings.ToLower(strings.TrimSpace(w.ServerType)),
+			Location:   strings.ToLower(strings.TrimSpace(w.Location)),
+		}
+		id := provider.ID(w.Provider)
+		var ok bool
+		if _, enabled := s.Adapters[id]; enabled {
+			b, loaded := boards[id]
+			if !loaded {
+				b = board{live: map[availability.Pair]bool{}, types: map[string]bool{}}
+				for _, c := range s.Snapshot(id).Cells {
+					b.live[c.Pair] = true
+					b.types[c.ServerType] = true
+				}
+				boards[id] = b
+			}
+			ok = b.types[w.ServerType] && (w.Location == "*" || b.live[availability.Pair{Provider: id, ServerType: w.ServerType, Location: w.Location}])
+		} else {
+			ok = slices.Contains(held, w)
+		}
 		if !ok {
 			return nil, httperr.MsgUnknownPair, httperr.CodeUnknownPair
 		}

@@ -59,13 +59,17 @@ func (s *sseRecorder) Code() int {
 }
 
 func newHub(total, perIP int) *Hub {
-	return NewHub(total, perIP, testSnapshot, func() time.Time { return now }, logger.NopPtr())
+	return NewHub(total, perIP, snapshots, bothAdapters(), func() time.Time { return now }, logger.NopPtr())
 }
 
 // connect runs one stream; cancel ends it.
 func connect(h *Hub, ip string, rec *sseRecorder) (cancel func(), done chan struct{}) {
+	return connectTo(h, ip, "/api/v1/availability/stream", rec)
+}
+
+func connectTo(h *Hub, ip, path string, rec *sseRecorder) (cancel func(), done chan struct{}) {
 	ctx, c := context.WithCancel(context.Background())
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/availability/stream", nil).WithContext(ctx)
+	req := httptest.NewRequest(http.MethodGet, path, nil).WithContext(ctx)
 	req.Header.Set("CF-Connecting-IP", ip)
 	done = make(chan struct{})
 	go func() {

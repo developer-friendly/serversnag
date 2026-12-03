@@ -1,10 +1,12 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -116,7 +118,7 @@ func (s *server) patchMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Watches != nil {
-		ws, msg, code := validWatches(s.Snapshot(), *req.Watches)
+		ws, msg, code := s.validWatches(*req.Watches, sub.Watches)
 		if code != "" {
 			httperr.BadRequest(w, msg, code)
 			return
@@ -204,14 +206,16 @@ func (s *server) testMe(w http.ResponseWriter, r *http.Request) {
 		httperr.BadRequest(w, httperr.MsgChannelDisabled, httperr.CodeChannelDisabled)
 		return
 	}
-	snap := s.Snapshot()
-	p := samplePair(snap, sub.Watches[0])
-	adapter, enabled := s.Adapters[p.Provider]
-	if !enabled {
-		httperr.BadRequest(w, httperr.MsgChannelDisabled, httperr.CodeChannelDisabled)
+	// The first watch of a provider that is enabled here: only its adapter
+	// can say where to order.
+	i := slices.IndexFunc(sub.Watches, func(w models.Watch) bool { _, enabled := s.Adapters[providerOf(w)]; return enabled })
+	if i < 0 {
+		httperr.BadRequest(w, httperr.MsgUnknownProvider, httperr.CodeUnknownProvider)
 		return
 	}
-	a := dispatch.AlertFor(snap, adapter, availability.Change{Pair: p, Available: true, At: time.Now(), Alert: true})
+	watch := sub.Watches[i]
+	snap := s.Snapshot(providerOf(watch))
+	a := dispatch.AlertFor(snap, s.Adapters[snap.Provider], availability.Change{Pair: samplePair(snap, watch), Available: true, At: time.Now(), Alert: true})
 	a.Test = true
 	a.ManageURL = s.manageURL(sub.ID)
 	a.UnsubscribeURL = s.Cfg.APIBaseURL + "/api/v1/unsubscribe?t=" + s.Tok.Token(token.PurposeUnsubscribe, sub.ID)
@@ -224,15 +228,26 @@ func (s *server) testMe(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteBody(w, http.StatusOK, OKResponse{OK: true})
 }
 
-// samplePair resolves a watch to a concrete pair ("*" takes the first location).
+// providerOf is the watch's provider: Hetzner when it names none.
+func providerOf(w models.Watch) provider.ID {
+	return provider.ID(cmp.Or(w.Provider, string(provider.Hetzner)))
+}
+
+// samplePair resolves a watch to a concrete pair of its provider's board s
+// ("*" takes the type's first location).
 func samplePair(s availability.Snapshot, w models.Watch) availability.Pair {
+	p := availability.Pair{Provider: s.Provider, ServerType: w.ServerType, Location: w.Location}
 	if w.Location != "*" {
-		return availability.Pair{Provider: provider.Hetzner, ServerType: w.ServerType, Location: w.Location}
+		return p
 	}
 	for _, c := range s.Cells {
 		if c.ServerType == w.ServerType {
 			return c.Pair
 		}
 	}
-	return availability.Pair{Provider: provider.Hetzner, ServerType: w.ServerType, Location: "fsn1"}
+	// The type is on no board right now: any place the provider sells in.
+	if len(s.Locations) > 0 {
+		p.Location = s.Locations[0].Name
+	}
+	return p
 }

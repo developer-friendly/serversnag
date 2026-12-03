@@ -10,10 +10,11 @@ import (
 
 const comebackWindow = 10 * time.Minute
 
-// Verdict writes the headline and detail for a snapshot.
-func Verdict(s availability.Snapshot, now time.Time) VerdictBody {
+// Verdict writes the headline and detail for a snapshot of the provider
+// called name.
+func Verdict(s availability.Snapshot, name string, now time.Time) VerdictBody {
 	if s.CheckedAt.IsZero() {
-		return VerdictBody{Headline: "Checking Hetzner now.", Detail: "The first check is under way."}
+		return VerdictBody{Headline: "Checking " + name + " now.", Detail: "The first check is under way."}
 	}
 	total, orderable := map[string]bool{}, map[string]bool{}
 	var latest *availability.Cell
@@ -31,7 +32,7 @@ func Verdict(s availability.Snapshot, now time.Time) VerdictBody {
 	}
 	n, m := len(orderable), len(total)
 	ago := max(int(now.Sub(s.CheckedAt).Seconds()), 0)
-	v := VerdictBody{Detail: fmt.Sprintf("Hetzner reports %d of %d server types orderable somewhere. Checked %ds ago.", n, m, ago)}
+	v := VerdictBody{Detail: fmt.Sprintf("%s reports %d of %d server types orderable somewhere. Checked %ds ago.", name, n, m, ago)}
 	switch {
 	case latest != nil:
 		v.Headline = fmt.Sprintf("%s is back in %s.", strings.ToUpper(latest.ServerType), cityOf(s, latest.Location))

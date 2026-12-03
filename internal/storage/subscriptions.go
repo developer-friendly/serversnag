@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -44,7 +45,7 @@ func (s *SubStore) inTx(ctx context.Context, fn func(q *db.Queries) error) (err 
 
 func insertWatches(ctx context.Context, q *db.Queries, id int64, ws []models.Watch) error {
 	for _, w := range ws {
-		if err := q.InsertWatch(ctx, db.InsertWatchParams{DestinationID: id, Provider: string(provider.Hetzner), ServerType: w.ServerType, Location: w.Location}); err != nil {
+		if err := q.InsertWatch(ctx, db.InsertWatchParams{DestinationID: id, Provider: cmp.Or(w.Provider, string(provider.Hetzner)), ServerType: w.ServerType, Location: w.Location}); err != nil {
 			return fmt.Errorf("insert watch: %w", err)
 		}
 	}
@@ -159,7 +160,7 @@ func (s *SubStore) Get(ctx context.Context, id int64) (models.Subscription, erro
 	}
 	sub := models.Subscription{ID: d.ID, Channel: d.Channel, Target: d.Target, Secret: d.Secret, Status: d.Status, Watches: make([]models.Watch, 0, len(rows))}
 	for _, r := range rows {
-		sub.Watches = append(sub.Watches, models.Watch{ServerType: r.ServerType, Location: r.Location})
+		sub.Watches = append(sub.Watches, models.Watch{Provider: r.Provider, ServerType: r.ServerType, Location: r.Location})
 	}
 	return sub, nil
 }
