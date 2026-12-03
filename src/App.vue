@@ -13,7 +13,6 @@ import { site } from "~/shared/site";
     <p class="muted">
       <RouterLink to="/privacy/">Privacy</RouterLink>
       · <a :href="site.sourceUrl">Source</a>
-      · {{ site.disclaimer }}
     </p>
   </footer>
 </template>

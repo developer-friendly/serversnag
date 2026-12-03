@@ -18,7 +18,7 @@ type fakeStore struct {
 }
 
 func (f *fakeStore) ListPairStates(context.Context) ([]Cell, error) { return f.cells, nil }
-func (f *fakeStore) LoadCatalog(context.Context) (Catalog, error)  { return f.catalog, nil }
+func (f *fakeStore) LoadCatalog(context.Context) (Catalog, error)   { return f.catalog, nil }
 func (f *fakeStore) SaveCatalog(_ context.Context, c Catalog) error {
 	f.catalog = c
 	f.catalogs++

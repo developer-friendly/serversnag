@@ -40,7 +40,9 @@ type Altcha struct {
 }
 
 // NewAltcha builds the issuer/verifier.
-func NewAltcha(cfg AltchaConfig, replay ReplayStore) *Altcha { return &Altcha{cfg: cfg, replay: replay} }
+func NewAltcha(cfg AltchaConfig, replay ReplayStore) *Altcha {
+	return &Altcha{cfg: cfg, replay: replay}
+}
 
 // Challenge is GET /api/v1/altcha/challenge.
 func (a *Altcha) Challenge(w http.ResponseWriter, _ *http.Request) {

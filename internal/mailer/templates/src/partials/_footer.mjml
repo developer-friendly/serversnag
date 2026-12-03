@@ -6,8 +6,5 @@
     <mj-text css-class="ss-muted" font-size="12px" color="#56606c" padding="0 0 4px 0">
       {{.LegalName}} &middot; {{.PostalAddress}}
     </mj-text>
-    <mj-text css-class="ss-muted" font-size="12px" color="#56606c" padding="0">
-      Not affiliated with Hetzner Online GmbH.
-    </mj-text>
   </mj-column>
 </mj-section>

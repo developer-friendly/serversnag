@@ -4,8 +4,7 @@ ServerSnag alerts you within seconds when Hetzner Cloud reports a sold-out serve
 again in a location you watch. It is free, needs no account, and delivers to Telegram, browser
 push, email, ntfy, Discord, Slack or a webhook.
 
-This repository is the source of [serversnag.com](https://serversnag.com). ServerSnag is not
-affiliated with Hetzner Online GmbH.
+This repository is the source of [serversnag.com](https://serversnag.com).
 
 ## How it works
 
