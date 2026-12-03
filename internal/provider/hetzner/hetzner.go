@@ -1,0 +1,140 @@
+// Package hetzner reads Hetzner Cloud: which server types can be ordered in
+// which location right now.
+package hetzner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"sync"
+	"time"
+
+	"github.com/developer-friendly/serversnag/internal/hcloud"
+	"github.com/developer-friendly/serversnag/internal/logger"
+	"github.com/developer-friendly/serversnag/internal/provider"
+)
+
+const (
+	locationsEvery = 6 * time.Hour
+	locationsRetry = time.Minute
+)
+
+// Client is the Hetzner Cloud API as the adapter needs it.
+type Client interface {
+	ServerTypes(ctx context.Context) ([]hcloud.ServerType, hcloud.RateLimit, error)
+	Locations(ctx context.Context) ([]hcloud.Location, error)
+}
+
+// Adapter is Hetzner Cloud as a provider.
+type Adapter struct {
+	client Client
+	log    *logger.Logger
+	now    func() time.Time
+
+	mu            sync.Mutex
+	locations     []hcloud.Location
+	nextLocations time.Time
+}
+
+// New builds the adapter.
+func New(client Client, log *logger.Logger) *Adapter {
+	return &Adapter{client: client, log: log, now: time.Now}
+}
+
+// ID is "hetzner".
+func (a *Adapter) ID() provider.ID { return provider.Hetzner }
+
+// Name is how Hetzner is called in a sentence.
+func (a *Adapter) Name() string { return "Hetzner" }
+
+// OrderLabel is the text of the button that opens the console.
+func (a *Adapter) OrderLabel() string { return "Create in Hetzner Console" }
+
+// OrderURL opens the console's create form with the type and location chosen.
+func (a *Adapter) OrderURL(product, location string) string {
+	return "https://console.hetzner.com/create/server?type=" + url.QueryEscape(product) + "&location=" + url.QueryEscape(location)
+}
+
+// Command is a ready-to-run hcloud CLI line.
+func (a *Adapter) Command(product, location string) string {
+	return "hcloud server create --type " + product + " --location " + location + " --image debian-13 --name snagged"
+}
+
+// Observe fetches the server types and folds in the location names, which
+// are refreshed every six hours. A failed location refresh never fails the
+// poll: the last list is used, or none.
+func (a *Adapter) Observe(ctx context.Context) (provider.Observation, error) {
+	locations := a.refreshLocations(ctx)
+	types, rl, err := a.client.ServerTypes(ctx)
+	budget := provider.Budget{Limit: rl.Limit, Remaining: rl.Remaining}
+	var rle *hcloud.RateLimitedError
+	switch {
+	case err == nil:
+	case errors.As(err, &rle):
+		return provider.Observation{Budget: budget}, &provider.RateLimitedError{Reset: rle.Reset}
+	case errors.Is(err, hcloud.ErrEmptyResponse):
+		return provider.Observation{Budget: budget}, fmt.Errorf("%w: %w", provider.ErrEmpty, err)
+	default:
+		return provider.Observation{Budget: budget}, fmt.Errorf("hetzner server types: %w", err)
+	}
+	obs := FromWire(types, locations)
+	obs.Budget = budget
+	return obs, nil
+}
+
+func (a *Adapter) refreshLocations(ctx context.Context) []hcloud.Location {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := a.now()
+	if now.Before(a.nextLocations) {
+		return a.locations
+	}
+	locs, err := a.client.Locations(ctx)
+	if err != nil {
+		a.log.Warn().Err(err).Msg("refresh hetzner locations")
+		a.nextLocations = now.Add(locationsRetry)
+		return a.locations
+	}
+	a.locations, a.nextLocations = locs, now.Add(locationsEvery)
+	return a.locations
+}
+
+// FromWire turns Hetzner's own lists into an observation. A deprecated type,
+// or a location a type is being withdrawn from, is retired instead of offered.
+func FromWire(types []hcloud.ServerType, locs []hcloud.Location) provider.Observation {
+	var obs provider.Observation
+	for _, l := range locs {
+		obs.Locations = append(obs.Locations, provider.Location{Name: l.Name, City: l.City, Country: l.Country})
+	}
+	for _, st := range types {
+		if st.Deprecation != nil {
+			for _, l := range st.Locations {
+				obs.Retired = append(obs.Retired, provider.Ref{Product: st.Name, Location: l.Name})
+			}
+			continue
+		}
+		obs.Products = append(obs.Products, provider.Product{
+			Name: st.Name, Description: st.Description, Architecture: st.Architecture, CPUType: st.CPUType, Category: st.Category,
+			Cores: st.Cores, MemoryGB: st.Memory, DiskGB: st.Disk,
+		})
+		prices := make(map[string]string, len(st.Prices))
+		for _, p := range st.Prices {
+			prices[p.Location] = p.PriceMonthly.Gross
+		}
+		for _, l := range st.Locations {
+			if l.Deprecation != nil {
+				obs.Retired = append(obs.Retired, provider.Ref{Product: st.Name, Location: l.Name})
+				continue
+			}
+			stock := provider.StockUnavailable
+			if l.Available {
+				stock = provider.StockAvailable
+			}
+			obs.Offers = append(obs.Offers, provider.Offer{
+				Product: st.Name, Location: l.Name, Available: l.Available, Stock: stock, PriceMonthly: prices[l.Name],
+			})
+		}
+	}
+	return obs
+}
