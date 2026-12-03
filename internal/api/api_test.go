@@ -15,11 +15,14 @@ import (
 	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 var now = time.Date(2026, 11, 11, 14, 0, 0, 0, time.UTC)
 
-func pair(t, l string) availability.Pair { return availability.Pair{ServerType: t, Location: l} }
+func pair(t, l string) availability.Pair {
+	return availability.Pair{Provider: provider.Hetzner, ServerType: t, Location: l}
+}
 
 func testSnapshot() availability.Snapshot {
 	return availability.Snapshot{
@@ -41,7 +44,7 @@ func testSnapshot() availability.Snapshot {
 
 type fakeStats struct{}
 
-func (fakeStats) TypeStats(context.Context, string, time.Time) ([]models.LocationStats, error) {
+func (fakeStats) TypeStats(context.Context, provider.ID, string, time.Time) ([]models.LocationStats, error) {
 	return []models.LocationStats{{Location: "fsn1", TimesOrderable: 3, MedianWindowMinutes: 4}}, nil
 }
 

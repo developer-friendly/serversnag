@@ -7,6 +7,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/logger"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 type fakeStore struct {
@@ -64,7 +65,7 @@ func newLoaded(t *testing.T, stored ...Cell) (*Tracker, *fakeStore) {
 	return tr, fs
 }
 
-var cax21fsn1 = Pair{"cax21", "fsn1"}
+var cax21fsn1 = Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}
 
 func TestApplyRisingEdgeAlerts(t *testing.T) {
 	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0.Add(-time.Hour)})
@@ -93,8 +94,8 @@ func TestApplyDebounce(t *testing.T) {
 }
 
 func TestApplyFirstSeenPairIsBaseline(t *testing.T) {
-	tr, _ := newLoaded(t, Cell{Pair: Pair{"cx23", "fsn1"}, Available: false, ChangedAt: t0})
-	ch := tr.Apply(context.Background(), types(obs{Pair{"cx23", "fsn1"}: false, cax21fsn1: true}), t0)
+	tr, _ := newLoaded(t, Cell{Pair: Pair{Provider: provider.Hetzner, ServerType: "cx23", Location: "fsn1"}, Available: false, ChangedAt: t0})
+	ch := tr.Apply(context.Background(), types(obs{Pair{Provider: provider.Hetzner, ServerType: "cx23", Location: "fsn1"}: false, cax21fsn1: true}), t0)
 	if len(ch) != 0 {
 		t.Fatalf("first-seen pair must not change or alert: %+v", ch)
 	}
@@ -102,7 +103,7 @@ func TestApplyFirstSeenPairIsBaseline(t *testing.T) {
 
 func TestLoadEmptyStoreIsBaseline(t *testing.T) {
 	tr, _ := newLoaded(t)
-	ch := tr.Apply(context.Background(), types(obs{cax21fsn1: true, {"cx23", "nbg1"}: true}), t0)
+	ch := tr.Apply(context.Background(), types(obs{cax21fsn1: true, {Provider: provider.Hetzner, ServerType: "cx23", Location: "nbg1"}: true}), t0)
 	if len(ch) != 0 {
 		t.Fatalf("fresh install must not alert: %+v", ch)
 	}
@@ -112,7 +113,7 @@ func TestLoadEmptyStoreIsBaseline(t *testing.T) {
 }
 
 func TestApplyMissingPairKeepsState(t *testing.T) {
-	other := Pair{"cx23", "fsn1"}
+	other := Pair{Provider: provider.Hetzner, ServerType: "cx23", Location: "fsn1"}
 	t.Run("stored unavailable comes back unavailable", func(t *testing.T) {
 		tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0}, Cell{Pair: other, Available: false, ChangedAt: t0})
 		ctx := context.Background()
@@ -139,7 +140,7 @@ func TestApplyMissingPairKeepsState(t *testing.T) {
 }
 
 func TestApplyDeprecatedExcluded(t *testing.T) {
-	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0}, Cell{Pair: Pair{"cpx11", "fsn1"}, Available: false, ChangedAt: t0})
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0}, Cell{Pair: Pair{Provider: provider.Hetzner, ServerType: "cpx11", Location: "fsn1"}, Available: false, ChangedAt: t0})
 	ts := []hcloud.ServerType{
 		{Name: "cax21", Locations: []hcloud.TypeLocation{{Name: "fsn1", Available: true, Deprecation: &hcloud.Deprecation{Announced: "x"}}}},
 		{Name: "cpx11", Deprecation: &hcloud.Deprecation{Announced: "x"}, Locations: []hcloud.TypeLocation{{Name: "fsn1", Available: true}}},
@@ -157,7 +158,7 @@ func TestApplyDeprecatedExcluded(t *testing.T) {
 func manyPairs(n int, avail bool) obs {
 	o := obs{}
 	for i := 0; i < n; i++ {
-		o[Pair{"type" + string(rune('a'+i)), "fsn1"}] = avail
+		o[Pair{Provider: provider.Hetzner, ServerType: "type" + string(rune('a'+i)), Location: "fsn1"}] = avail
 	}
 	return o
 }
@@ -209,9 +210,9 @@ func TestApplyMassFlipNeedsConfirmation(t *testing.T) {
 }
 
 func TestApplyStalePairExpires(t *testing.T) {
-	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0.Add(-time.Hour)}, Cell{Pair: Pair{"cx23", "fsn1"}, Available: false, ChangedAt: t0})
+	tr, _ := newLoaded(t, Cell{Pair: cax21fsn1, Available: false, ChangedAt: t0.Add(-time.Hour)}, Cell{Pair: Pair{Provider: provider.Hetzner, ServerType: "cx23", Location: "fsn1"}, Available: false, ChangedAt: t0})
 	ctx := context.Background()
-	only := obs{{"cx23", "fsn1"}: false}
+	only := obs{{Provider: provider.Hetzner, ServerType: "cx23", Location: "fsn1"}: false}
 	tr.Apply(ctx, types(only), t0)
 	if ch := tr.Apply(ctx, types(only), t0.Add(61*time.Minute)); len(ch) != 0 {
 		t.Fatalf("expiry is not a change: %+v", ch)
@@ -219,7 +220,7 @@ func TestApplyStalePairExpires(t *testing.T) {
 	if c := cellOf(tr.Snapshot(), cax21fsn1); c != nil {
 		t.Fatalf("stale pair still in snapshot: %+v", c)
 	}
-	if ch := tr.Apply(ctx, types(obs{{"cx23", "fsn1"}: false, cax21fsn1: true}), t0.Add(62*time.Minute)); len(ch) != 0 {
+	if ch := tr.Apply(ctx, types(obs{{Provider: provider.Hetzner, ServerType: "cx23", Location: "fsn1"}: false, cax21fsn1: true}), t0.Add(62*time.Minute)); len(ch) != 0 {
 		t.Fatalf("reappearing stale pair is a baseline: %+v", ch)
 	}
 }
@@ -297,7 +298,7 @@ func TestCatalogSavedOnlyWhenChanged(t *testing.T) {
 	st := &fakeStore{}
 	tr := NewTracker(st, logger.NopPtr())
 	ctx := context.Background()
-	resp := types(obs{{"cax21", "fsn1"}: false})
+	resp := types(obs{{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}: false})
 	tr.Apply(ctx, resp, t0)
 	tr.Apply(ctx, resp, t0.Add(2*time.Second))
 	if st.catalogs != 1 {

@@ -13,6 +13,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/httperr"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/token"
 	"github.com/developer-friendly/serversnag/internal/tsid"
 )
@@ -251,7 +252,7 @@ func validWatches(snap availability.Snapshot, in []models.Watch) (watches []mode
 	seen := map[models.Watch]bool{}
 	for _, w := range in {
 		w = models.Watch{ServerType: strings.ToLower(strings.TrimSpace(w.ServerType)), Location: strings.ToLower(strings.TrimSpace(w.Location))}
-		ok := types[w.ServerType] && (w.Location == "*" || live[availability.Pair{ServerType: w.ServerType, Location: w.Location}])
+		ok := types[w.ServerType] && (w.Location == "*" || live[availability.Pair{Provider: provider.Hetzner, ServerType: w.ServerType, Location: w.Location}])
 		if !ok {
 			return nil, httperr.MsgUnknownPair, httperr.CodeUnknownPair
 		}

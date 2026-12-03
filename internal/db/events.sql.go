@@ -10,12 +10,13 @@ import (
 )
 
 const insertAvailabilityEvent = `-- name: InsertAvailabilityEvent :exec
-INSERT INTO availability_events (id, server_type, location, available, observed_at, alert)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+INSERT INTO availability_events (id, provider, server_type, location, available, observed_at, alert)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
 `
 
 type InsertAvailabilityEventParams struct {
 	ID         int64  `json:"id"`
+	Provider   string `json:"provider"`
 	ServerType string `json:"server_type"`
 	Location   string `json:"location"`
 	Available  int64  `json:"available"`
@@ -26,6 +27,7 @@ type InsertAvailabilityEventParams struct {
 func (q *Queries) InsertAvailabilityEvent(ctx context.Context, arg InsertAvailabilityEventParams) error {
 	_, err := q.db.ExecContext(ctx, insertAvailabilityEvent,
 		arg.ID,
+		arg.Provider,
 		arg.ServerType,
 		arg.Location,
 		arg.Available,
@@ -38,11 +40,12 @@ func (q *Queries) InsertAvailabilityEvent(ctx context.Context, arg InsertAvailab
 const listTypeEventsSince = `-- name: ListTypeEventsSince :many
 SELECT location, available, observed_at
 FROM availability_events
-WHERE server_type = ?1 AND observed_at >= ?2
+WHERE provider = ?1 AND server_type = ?2 AND observed_at >= ?3
 ORDER BY location, observed_at
 `
 
 type ListTypeEventsSinceParams struct {
+	Provider   string `json:"provider"`
 	ServerType string `json:"server_type"`
 	Since      string `json:"since"`
 }
@@ -54,7 +57,7 @@ type ListTypeEventsSinceRow struct {
 }
 
 func (q *Queries) ListTypeEventsSince(ctx context.Context, arg ListTypeEventsSinceParams) ([]ListTypeEventsSinceRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTypeEventsSince, arg.ServerType, arg.Since)
+	rows, err := q.db.QueryContext(ctx, listTypeEventsSince, arg.Provider, arg.ServerType, arg.Since)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +80,7 @@ func (q *Queries) ListTypeEventsSince(ctx context.Context, arg ListTypeEventsSin
 }
 
 const listUndispatchedAlertEvents = `-- name: ListUndispatchedAlertEvents :many
-SELECT id, server_type, location, available, observed_at
+SELECT id, provider, server_type, location, available, observed_at
 FROM availability_events
 WHERE alert = 1 AND dispatched_at IS NULL AND observed_at >= ?1
 ORDER BY observed_at
@@ -85,6 +88,7 @@ ORDER BY observed_at
 
 type ListUndispatchedAlertEventsRow struct {
 	ID         int64  `json:"id"`
+	Provider   string `json:"provider"`
 	ServerType string `json:"server_type"`
 	Location   string `json:"location"`
 	Available  int64  `json:"available"`
@@ -102,6 +106,7 @@ func (q *Queries) ListUndispatchedAlertEvents(ctx context.Context, since string)
 		var i ListUndispatchedAlertEventsRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Provider,
 			&i.ServerType,
 			&i.Location,
 			&i.Available,

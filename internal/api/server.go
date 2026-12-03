@@ -17,12 +17,13 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
 // StatsStore serves the 30-day history on type pages.
 type StatsStore interface {
-	TypeStats(ctx context.Context, serverType string, since time.Time) ([]models.LocationStats, error)
+	TypeStats(ctx context.Context, id provider.ID, serverType string, since time.Time) ([]models.LocationStats, error)
 }
 
 // Deps is everything the API needs. Later features add their own fields.

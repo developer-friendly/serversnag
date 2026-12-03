@@ -15,6 +15,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
@@ -25,7 +26,7 @@ type Sender interface {
 
 // Store is what the dispatcher reads and writes.
 type Store interface {
-	MatchDestinations(ctx context.Context, serverType, location string) ([]notify.Destination, error)
+	MatchDestinations(ctx context.Context, id provider.ID, serverType, location string) ([]notify.Destination, error)
 	RecordDeliveries(ctx context.Context, ds []models.Delivery) error
 	RecordFailure(ctx context.Context, id int64, code string) (failCount int, err error)
 	ResetFailures(ctx context.Context, id int64) error
@@ -174,7 +175,7 @@ func (d *Dispatcher) Handle(ctx context.Context, changes []availability.Change) 
 		if !c.Alert {
 			continue
 		}
-		dests, err := d.store.MatchDestinations(ctx, c.ServerType, c.Location)
+		dests, err := d.store.MatchDestinations(ctx, c.Provider, c.ServerType, c.Location)
 		if err != nil {
 			d.log.Error().Err(err).Int64("event_id", c.EventID).Msg("match destinations")
 			continue

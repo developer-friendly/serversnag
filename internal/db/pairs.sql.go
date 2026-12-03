@@ -10,19 +10,34 @@ import (
 )
 
 const listPairStates = `-- name: ListPairStates :many
-SELECT server_type, location, available, changed_at, last_available_at, last_fell_at, last_seen_at FROM pair_state
+SELECT provider, server_type, location, available, changed_at, last_available_at, last_fell_at, last_seen_at, stock, lead_time, price_monthly FROM pair_state
 `
 
-func (q *Queries) ListPairStates(ctx context.Context) ([]PairState, error) {
+type ListPairStatesRow struct {
+	Provider        string  `json:"provider"`
+	ServerType      string  `json:"server_type"`
+	Location        string  `json:"location"`
+	Available       int64   `json:"available"`
+	ChangedAt       string  `json:"changed_at"`
+	LastAvailableAt *string `json:"last_available_at"`
+	LastFellAt      *string `json:"last_fell_at"`
+	LastSeenAt      string  `json:"last_seen_at"`
+	Stock           string  `json:"stock"`
+	LeadTime        string  `json:"lead_time"`
+	PriceMonthly    string  `json:"price_monthly"`
+}
+
+func (q *Queries) ListPairStates(ctx context.Context) ([]ListPairStatesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listPairStates)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []PairState{}
+	items := []ListPairStatesRow{}
 	for rows.Next() {
-		var i PairState
+		var i ListPairStatesRow
 		if err := rows.Scan(
+			&i.Provider,
 			&i.ServerType,
 			&i.Location,
 			&i.Available,
@@ -30,6 +45,9 @@ func (q *Queries) ListPairStates(ctx context.Context) ([]PairState, error) {
 			&i.LastAvailableAt,
 			&i.LastFellAt,
 			&i.LastSeenAt,
+			&i.Stock,
+			&i.LeadTime,
+			&i.PriceMonthly,
 		); err != nil {
 			return nil, err
 		}
@@ -45,17 +63,21 @@ func (q *Queries) ListPairStates(ctx context.Context) ([]PairState, error) {
 }
 
 const upsertPairState = `-- name: UpsertPairState :exec
-INSERT INTO pair_state (server_type, location, available, changed_at, last_available_at, last_fell_at, last_seen_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+INSERT INTO pair_state (provider, server_type, location, available, changed_at, last_available_at, last_fell_at, last_seen_at, stock, lead_time, price_monthly)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
 ON CONFLICT (server_type, location) DO UPDATE SET
   available = excluded.available,
   changed_at = excluded.changed_at,
   last_available_at = excluded.last_available_at,
   last_fell_at = excluded.last_fell_at,
-  last_seen_at = excluded.last_seen_at
+  last_seen_at = excluded.last_seen_at,
+  stock = excluded.stock,
+  lead_time = excluded.lead_time,
+  price_monthly = excluded.price_monthly
 `
 
 type UpsertPairStateParams struct {
+	Provider        string  `json:"provider"`
 	ServerType      string  `json:"server_type"`
 	Location        string  `json:"location"`
 	Available       int64   `json:"available"`
@@ -63,10 +85,15 @@ type UpsertPairStateParams struct {
 	LastAvailableAt *string `json:"last_available_at"`
 	LastFellAt      *string `json:"last_fell_at"`
 	LastSeenAt      string  `json:"last_seen_at"`
+	Stock           string  `json:"stock"`
+	LeadTime        string  `json:"lead_time"`
+	PriceMonthly    string  `json:"price_monthly"`
 }
 
+// A pair keeps the provider it was first saved with.
 func (q *Queries) UpsertPairState(ctx context.Context, arg UpsertPairStateParams) error {
 	_, err := q.db.ExecContext(ctx, upsertPairState,
+		arg.Provider,
 		arg.ServerType,
 		arg.Location,
 		arg.Available,
@@ -74,6 +101,9 @@ func (q *Queries) UpsertPairState(ctx context.Context, arg UpsertPairStateParams
 		arg.LastAvailableAt,
 		arg.LastFellAt,
 		arg.LastSeenAt,
+		arg.Stock,
+		arg.LeadTime,
+		arg.PriceMonthly,
 	)
 	return err
 }

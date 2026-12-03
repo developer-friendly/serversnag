@@ -11,6 +11,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/db"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 // AvailabilityStore implements availability.Store.
@@ -28,8 +29,9 @@ func (s *AvailabilityStore) ListPairStates(ctx context.Context) ([]availability.
 	out := make([]availability.Cell, 0, len(rows))
 	for _, r := range rows {
 		c := availability.Cell{
-			Pair:      availability.Pair{ServerType: r.ServerType, Location: r.Location},
+			Pair:      availability.Pair{Provider: provider.ID(r.Provider), ServerType: r.ServerType, Location: r.Location},
 			Available: r.Available != 0,
+			Stock:     provider.Stock(r.Stock), LeadTime: r.LeadTime, PriceMonthly: r.PriceMonthly,
 		}
 		if c.ChangedAt, err = ParseTime(r.ChangedAt); err != nil {
 			return nil, err
@@ -64,6 +66,7 @@ func (s *AvailabilityStore) SaveChanges(ctx context.Context, changes []availabil
 	q := db.New(tx)
 	for _, c := range cells {
 		if err = q.UpsertPairState(ctx, db.UpsertPairStateParams{
+			Provider:        string(c.Provider),
 			ServerType:      c.ServerType,
 			Location:        c.Location,
 			Available:       boolInt(c.Available),
@@ -71,6 +74,9 @@ func (s *AvailabilityStore) SaveChanges(ctx context.Context, changes []availabil
 			LastAvailableAt: FormatTimePtr(c.LastAvailableAt),
 			LastFellAt:      FormatTimePtr(c.LastFellAt),
 			LastSeenAt:      FormatTime(c.LastSeenAt),
+			Stock:           string(c.Stock),
+			LeadTime:        c.LeadTime,
+			PriceMonthly:    c.PriceMonthly,
 		}); err != nil {
 			return fmt.Errorf("upsert pair %s@%s: %w", c.ServerType, c.Location, err)
 		}
@@ -78,6 +84,7 @@ func (s *AvailabilityStore) SaveChanges(ctx context.Context, changes []availabil
 	for _, ch := range changes {
 		if err = q.InsertAvailabilityEvent(ctx, db.InsertAvailabilityEventParams{
 			ID:         ch.EventID,
+			Provider:   string(ch.Provider),
 			ServerType: ch.ServerType,
 			Location:   ch.Location,
 			Available:  boolInt(ch.Available),

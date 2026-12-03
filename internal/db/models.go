@@ -17,6 +17,7 @@ type AvailabilityEvent struct {
 	ObservedAt   string  `json:"observed_at"`
 	Alert        int64   `json:"alert"`
 	DispatchedAt *string `json:"dispatched_at"`
+	Provider     string  `json:"provider"`
 }
 
 type Catalog struct {
@@ -67,10 +68,21 @@ type PairState struct {
 	LastAvailableAt *string `json:"last_available_at"`
 	LastFellAt      *string `json:"last_fell_at"`
 	LastSeenAt      string  `json:"last_seen_at"`
+	Provider        string  `json:"provider"`
+	Stock           string  `json:"stock"`
+	LeadTime        string  `json:"lead_time"`
+	PriceMonthly    string  `json:"price_monthly"`
+}
+
+type ProviderCatalog struct {
+	Provider  string `json:"provider"`
+	Body      string `json:"body"`
+	UpdatedAt string `json:"updated_at"`
 }
 
 type Watch struct {
 	DestinationID int64  `json:"destination_id"`
 	ServerType    string `json:"server_type"`
 	Location      string `json:"location"`
+	Provider      string `json:"provider"`
 }

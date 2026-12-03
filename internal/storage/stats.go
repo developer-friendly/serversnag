@@ -9,6 +9,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/db"
 	"github.com/developer-friendly/serversnag/internal/models"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 // StatsStore implements api.StatsStore.
@@ -17,10 +18,11 @@ type StatsStore struct{ db *sql.DB }
 // NewStatsStore wraps sqlDB.
 func NewStatsStore(sqlDB *sql.DB) *StatsStore { return &StatsStore{db: sqlDB} }
 
-// TypeStats counts how often each location became orderable since since, and
-// the median minutes it stayed orderable (closed windows only).
-func (s *StatsStore) TypeStats(ctx context.Context, serverType string, since time.Time) ([]models.LocationStats, error) {
-	rows, err := db.New(s.db).ListTypeEventsSince(ctx, db.ListTypeEventsSinceParams{ServerType: serverType, Since: FormatTime(since)})
+// TypeStats counts how often each location of a provider's type became
+// orderable since since, and the median minutes it stayed orderable (closed
+// windows only).
+func (s *StatsStore) TypeStats(ctx context.Context, id provider.ID, serverType string, since time.Time) ([]models.LocationStats, error) {
+	rows, err := db.New(s.db).ListTypeEventsSince(ctx, db.ListTypeEventsSinceParams{Provider: string(id), ServerType: serverType, Since: FormatTime(since)})
 	if err != nil {
 		return nil, fmt.Errorf("type events: %w", err)
 	}

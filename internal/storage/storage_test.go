@@ -109,7 +109,7 @@ func addDest(t *testing.T, q *db.Queries, id int64, status string, watches ...[2
 		t.Fatal(err)
 	}
 	for _, w := range watches {
-		if err := q.InsertWatch(ctx, db.InsertWatchParams{DestinationID: id, ServerType: w[0], Location: w[1]}); err != nil {
+		if err := q.InsertWatch(ctx, db.InsertWatchParams{DestinationID: id, Provider: "hetzner", ServerType: w[0], Location: w[1]}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -125,7 +125,7 @@ func TestMatchDestinations(t *testing.T) {
 	addDest(t, q, 4, "disabled", [2]string{"cax21", "fsn1"})
 	addDest(t, q, 5, "pending", [2]string{"cax21", "fsn1"})
 	addDest(t, q, 6, "active", [2]string{"cax31", "fsn1"})
-	rows, err := q.MatchDestinations(ctx, db.MatchDestinationsParams{ServerType: "cax21", Location: "fsn1"})
+	rows, err := q.MatchDestinations(ctx, db.MatchDestinationsParams{Provider: "hetzner", ServerType: "cax21", Location: "fsn1"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
@@ -40,7 +41,7 @@ func newStore(ws ...watch) *fakeStore {
 	return &fakeStore{watches: ws, failures: map[int64]int{}, resets: map[int64]int{}, disabled: map[int64]int{}, dispatched: map[int64]int{}}
 }
 
-func (f *fakeStore) MatchDestinations(_ context.Context, typ, loc string) ([]notify.Destination, error) {
+func (f *fakeStore) MatchDestinations(_ context.Context, _ provider.ID, typ, loc string) ([]notify.Destination, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []notify.Destination
@@ -141,7 +142,7 @@ func settle() {
 }
 
 func change(id int64, loc string) availability.Change {
-	return availability.Change{EventID: id, Pair: availability.Pair{ServerType: "cax21", Location: loc}, Available: true, At: time.Now(), Alert: true}
+	return availability.Change{EventID: id, Pair: availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: loc}, Available: true, At: time.Now(), Alert: true}
 }
 
 func dest(id int64, ch notify.Channel, target string) notify.Destination {

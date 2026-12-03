@@ -13,6 +13,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/httperr"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/token"
 	"github.com/developer-friendly/serversnag/internal/tsid"
 )
@@ -221,12 +222,12 @@ func (s *server) testMe(w http.ResponseWriter, r *http.Request) {
 // samplePair resolves a watch to a concrete pair ("*" takes the first location).
 func samplePair(s availability.Snapshot, w models.Watch) availability.Pair {
 	if w.Location != "*" {
-		return availability.Pair{ServerType: w.ServerType, Location: w.Location}
+		return availability.Pair{Provider: provider.Hetzner, ServerType: w.ServerType, Location: w.Location}
 	}
 	for _, c := range s.Cells {
 		if c.ServerType == w.ServerType {
 			return c.Pair
 		}
 	}
-	return availability.Pair{ServerType: w.ServerType, Location: "fsn1"}
+	return availability.Pair{Provider: provider.Hetzner, ServerType: w.ServerType, Location: "fsn1"}
 }

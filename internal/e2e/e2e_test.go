@@ -24,6 +24,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/storage"
 )
 
@@ -147,7 +148,7 @@ func waitFor(t *testing.T, d time.Duration, cond func() bool) bool {
 	return cond()
 }
 
-var cax21fsn1 = availability.Pair{ServerType: "cax21", Location: "fsn1"}
+var cax21fsn1 = availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}
 
 func TestEndToEndWebhookAlert(t *testing.T) {
 	before := sentCount("webhook")
@@ -180,7 +181,7 @@ func TestEndToEndMassFlipConfirmed(t *testing.T) {
 	var flip []availability.Pair
 	for _, typ := range []string{"cax11", "cax21", "cax31", "cax41"} {
 		for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
-			p := availability.Pair{ServerType: typ, Location: loc}
+			p := availability.Pair{Provider: provider.Hetzner, ServerType: typ, Location: loc}
 			h.fake.Set(p, false)
 			flip = append(flip, p)
 		}

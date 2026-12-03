@@ -14,6 +14,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/logger"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/tsid"
 )
 
@@ -28,8 +29,11 @@ const (
 	StaleAfter = time.Hour
 )
 
-// Pair is one server type in one location.
-type Pair struct{ ServerType, Location string }
+// Pair is one server type of one provider in one location.
+type Pair struct {
+	Provider             provider.ID
+	ServerType, Location string
+}
 
 // Cell is a pair's state. Zero times mean "never".
 type Cell struct {
@@ -39,6 +43,10 @@ type Cell struct {
 	LastAvailableAt time.Time
 	LastFellAt      time.Time
 	LastSeenAt      time.Time
+	// As the provider last reported them; empty when it did not.
+	Stock        provider.Stock
+	LeadTime     string
+	PriceMonthly string
 }
 
 // Change is a pair flipping state. Alert is true for rising edges that must
@@ -246,7 +254,7 @@ func observe(types []hcloud.ServerType) (live map[Pair]bool, deprecated map[Pair
 	live, deprecated = map[Pair]bool{}, map[Pair]struct{}{}
 	for _, st := range types {
 		for _, l := range st.Locations {
-			p := Pair{st.Name, l.Name}
+			p := Pair{Provider: provider.Hetzner, ServerType: st.Name, Location: l.Name}
 			if st.Deprecation != nil || l.Deprecation != nil {
 				deprecated[p] = struct{}{}
 				continue

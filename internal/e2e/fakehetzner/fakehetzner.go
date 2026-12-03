@@ -11,6 +11,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/hcloud"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 type typesResponse struct {
@@ -74,7 +75,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "pair=type@location", http.StatusBadRequest)
 			return
 		}
-		p := availability.Pair{ServerType: typ, Location: loc}
+		p := availability.Pair{Provider: provider.Hetzner, ServerType: typ, Location: loc}
 		s.mu.Lock()
 		cur, set := s.overrides[p]
 		if !set {
@@ -109,7 +110,7 @@ func (s *Server) serverTypes(w http.ResponseWriter) {
 	for i, t := range s.types {
 		t.Locations = append([]hcloud.TypeLocation(nil), t.Locations...)
 		for j, l := range t.Locations {
-			if v, ok := s.overrides[availability.Pair{ServerType: t.Name, Location: l.Name}]; ok {
+			if v, ok := s.overrides[availability.Pair{Provider: provider.Hetzner, ServerType: t.Name, Location: l.Name}]; ok {
 				t.Locations[j].Available = v
 			}
 		}

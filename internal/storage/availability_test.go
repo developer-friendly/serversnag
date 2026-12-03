@@ -7,6 +7,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/hcloud"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 func TestAvailabilityStoreRoundTrip(t *testing.T) {
@@ -14,7 +15,7 @@ func TestAvailabilityStoreRoundTrip(t *testing.T) {
 	st := NewAvailabilityStore(sqlDB)
 	ctx := context.Background()
 	now := time.Date(2026, 11, 11, 10, 0, 0, 0, time.UTC)
-	p := availability.Pair{ServerType: "cax21", Location: "fsn1"}
+	p := availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}
 	cell := availability.Cell{Pair: p, Available: true, ChangedAt: now, LastAvailableAt: now, LastSeenAt: now}
 	ch := availability.Change{EventID: 77, Pair: p, Available: true, At: now, Alert: true}
 	if err := st.SaveChanges(ctx, []availability.Change{ch}, []availability.Cell{cell}); err != nil {

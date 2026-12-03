@@ -10,6 +10,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/db"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/tsid"
 )
 
@@ -43,7 +44,7 @@ func (s *SubStore) inTx(ctx context.Context, fn func(q *db.Queries) error) (err 
 
 func insertWatches(ctx context.Context, q *db.Queries, id int64, ws []models.Watch) error {
 	for _, w := range ws {
-		if err := q.InsertWatch(ctx, db.InsertWatchParams{DestinationID: id, ServerType: w.ServerType, Location: w.Location}); err != nil {
+		if err := q.InsertWatch(ctx, db.InsertWatchParams{DestinationID: id, Provider: string(provider.Hetzner), ServerType: w.ServerType, Location: w.Location}); err != nil {
 			return fmt.Errorf("insert watch: %w", err)
 		}
 	}

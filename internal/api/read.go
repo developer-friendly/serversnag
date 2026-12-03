@@ -12,6 +12,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/httperr"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 const statsWindow = 30 * 24 * time.Hour
@@ -70,7 +71,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 			resp.Cells = append(resp.Cells, c)
 		}
 	}
-	stats, err := s.Stats.TypeStats(r.Context(), name, s.Now().Add(-statsWindow))
+	stats, err := s.Stats.TypeStats(r.Context(), provider.Hetzner, name, s.Now().Add(-statsWindow))
 	if err != nil {
 		s.Log.Error().Err(err).Str("server_type", name).Msg("type stats")
 		httperr.Internal(w)
