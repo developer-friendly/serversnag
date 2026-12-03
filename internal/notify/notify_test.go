@@ -20,6 +20,12 @@ func TestFormat(t *testing.T) {
 	if got := SpecsLine(sample); got != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €4.49/mo · seen 14:02:07 UTC" {
 		t.Errorf("SpecsLine = %q", got)
 	}
+	// An offer that is orderable but not delivered at once says so.
+	later := sample
+	later.LeadTime = "24H"
+	if got := SpecsLine(later); got != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €4.49/mo · delivery in 24H · seen 14:02:07 UTC" {
+		t.Errorf("SpecsLine with a lead time = %q", got)
+	}
 	x86 := sample
 	x86.Architecture, x86.PriceMonthly = "x86", ""
 	if got := SpecsLine(x86); got != "4 vCPU x86 · 8 GB RAM · 80 GB disk · seen 14:02:07 UTC" {

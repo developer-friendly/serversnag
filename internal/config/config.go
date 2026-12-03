@@ -22,8 +22,14 @@ type Config struct {
 	HCloudToken         string   `env:"HCLOUD_TOKEN"`
 	HCloudAPIBaseURL    string   `env:"HCLOUD_API_BASE_URL" envDefault:"https://api.hetzner.cloud/v1"`
 	PollIntervalSeconds int      `env:"POLL_INTERVAL_SECONDS" envDefault:"2"`
-	SiteURL             string   `env:"SITE_URL"`
-	APIBaseURL          string   `env:"API_BASE_URL"`
+
+	// Read only while PROVIDERS lists ovh.
+	OVHAPIBaseURL          string   `env:"OVH_API_BASE_URL" envDefault:"https://eu.api.ovh.com/v1"`
+	OVHRanges              []string `env:"OVH_RANGES" envDefault:"kimsufi,soyoustart,rise"`
+	OVHPollIntervalSeconds int      `env:"OVH_POLL_INTERVAL_SECONDS" envDefault:"60"`
+
+	SiteURL    string `env:"SITE_URL"`
+	APIBaseURL string `env:"API_BASE_URL"`
 
 	TelegramBotToken    string `env:"TELEGRAM_BOT_TOKEN"`
 	TelegramBotUsername string `env:"TELEGRAM_BOT_USERNAME"`
@@ -63,7 +69,10 @@ type Config struct {
 const minKeyLen = 32
 
 // known are the providers this version has an adapter for.
-var known = []provider.ID{provider.Hetzner}
+var known = []provider.ID{provider.Hetzner, provider.OVH}
+
+// ovhRanges are the OVHcloud Eco ranges the adapter can track.
+var ovhRanges = []string{"kimsufi", "soyoustart", "rise"}
 
 // EnabledProviders splits PROVIDERS into the providers this version tracks,
 // in the order listed, and the ids it does not know. Nothing listed means
@@ -84,6 +93,17 @@ func (c *Config) EnabledProviders() (enabled, unknown []provider.ID) {
 		enabled = []provider.ID{provider.Hetzner}
 	}
 	return enabled, unknown
+}
+
+// OVHRangeList is OVH_RANGES, trimmed and lowercased.
+func (c *Config) OVHRangeList() []string {
+	var out []string
+	for _, r := range c.OVHRanges {
+		if r = strings.ToLower(strings.TrimSpace(r)); r != "" {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // Tracks reports whether id is among the enabled providers.
@@ -113,6 +133,9 @@ func (c *Config) Validate() (errs []string) {
 	seen := map[string]bool{}
 	for _, raw := range c.Providers {
 		id := strings.ToLower(strings.TrimSpace(raw))
+		if id == "" {
+			continue
+		}
 		if seen[id] {
 			errs = append(errs, "PROVIDERS lists "+id+" more than once")
 		}
@@ -120,6 +143,28 @@ func (c *Config) Validate() (errs []string) {
 	}
 	if c.Tracks(provider.Hetzner) && c.HCloudToken == "" {
 		errs = append(errs, "HCLOUD_TOKEN is required")
+	}
+	if c.Tracks(provider.OVH) {
+		if !secureURL(c.OVHAPIBaseURL) {
+			errs = append(errs, "OVH_API_BASE_URL must be https")
+		}
+		// Each poll downloads megabytes from a public API with no published
+		// limit. Only a local run against a fake may go faster.
+		fastest := 30
+		if c.DevAllowPrivateTargets {
+			fastest = 1
+		}
+		if c.OVHPollIntervalSeconds < fastest || c.OVHPollIntervalSeconds > 3600 {
+			errs = append(errs, "OVH_POLL_INTERVAL_SECONDS must be 30-3600")
+		}
+		if len(c.OVHRangeList()) == 0 {
+			errs = append(errs, "OVH_RANGES must list at least one of "+strings.Join(ovhRanges, ", "))
+		}
+		for _, r := range c.OVHRangeList() {
+			if !slices.Contains(ovhRanges, r) {
+				errs = append(errs, "OVH_RANGES: "+r+" is not one of "+strings.Join(ovhRanges, ", "))
+			}
+		}
 	}
 	for _, k := range []struct{ name, val string }{
 		{"ALTCHA_HMAC_KEY", c.AltchaHMACKey},

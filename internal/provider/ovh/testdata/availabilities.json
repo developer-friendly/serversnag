@@ -1,0 +1,1014 @@
+[
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.hybridsoftraid-2x960nvme-pcie-gen4-2x1920nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "hybridsoftraid-2x960nvme-pcie-gen4-2x1920nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.hybridsoftraid-2x960nvme-pcie-gen4-2x3840nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "hybridsoftraid-2x960nvme-pcie-gen4-2x3840nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.hybridsoftraid-2x960nvme-pcie-gen4-2x7680nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "hybridsoftraid-2x960nvme-pcie-gen4-2x7680nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.softraid-2x960nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "softraid-2x960nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.softraid-4x1920nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "softraid-4x1920nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.softraid-4x3840nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "softraid-4x3840nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.softraid-4x7680nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "softraid-4x7680nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24adv01-v3.ram-32g-on-die-ecc-5200.softraid-4x960nvme-pcie-gen4",
+  "memory": "ram-32g-on-die-ecc-5200",
+  "planCode": "24adv01-v3",
+  "server": "24adv01",
+  "storage": "softraid-4x960nvme-pcie-gen4",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24rise082.ram-256g-ecc-2933.noraid-0.softraid-2x480ssd-sata-system",
+  "memory": "ram-256g-ecc-2933",
+  "planCode": "24rise082",
+  "server": "24rise08",
+  "storage": "noraid-0",
+  "systemStorage": "softraid-2x480ssd-sata-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-low",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24rise082.ram-256g-ecc-2933.softraid-2x1920nvme.softraid-2x480ssd-sata-system",
+  "memory": "ram-256g-ecc-2933",
+  "planCode": "24rise082",
+  "server": "24rise08",
+  "storage": "softraid-2x1920nvme",
+  "systemStorage": "softraid-2x480ssd-sata-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24rise082.ram-256g-ecc-2933.softraid-2x3840nvme.softraid-2x480ssd-sata-system",
+  "memory": "ram-256g-ecc-2933",
+  "planCode": "24rise082",
+  "server": "24rise08",
+  "storage": "softraid-2x3840nvme",
+  "systemStorage": "softraid-2x480ssd-sata-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24rise082.ram-256g-ecc-2933.softraid-4x1920nvme.softraid-2x480ssd-sata-system",
+  "memory": "ram-256g-ecc-2933",
+  "planCode": "24rise082",
+  "server": "24rise08",
+  "storage": "softraid-4x1920nvme",
+  "systemStorage": "softraid-2x480ssd-sata-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24rise082.ram-256g-ecc-2933.softraid-4x3840nvme.softraid-2x480ssd-sata-system",
+  "memory": "ram-256g-ecc-2933",
+  "planCode": "24rise082",
+  "server": "24rise08",
+  "storage": "softraid-4x3840nvme",
+  "systemStorage": "softraid-2x480ssd-sata-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.hardraid-4x14000sas.softraid-2x480ssd-system",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "hardraid-4x14000sas",
+  "systemStorage": "softraid-2x480ssd-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.hardraid-6x14000sas.softraid-2x480ssd-system",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "hardraid-6x14000sas",
+  "systemStorage": "softraid-2x480ssd-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.softraid-4x14000sas.softraid-2x480ssd",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "softraid-4x14000sas",
+  "systemStorage": "softraid-2x480ssd",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.softraid-4x14000sas.softraid-2x480ssd-system",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "softraid-4x14000sas",
+  "systemStorage": "softraid-2x480ssd-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.softraid-6x14000sas.softraid-2x480ssd",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "softraid-6x14000sas",
+  "systemStorage": "softraid-2x480ssd",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.softraid-6x14000sas.softraid-2x480ssd-system",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "softraid-6x14000sas",
+  "systemStorage": "softraid-2x480ssd-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.softraid-8x14000sas.softraid-2x480ssd",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "softraid-8x14000sas",
+  "systemStorage": "softraid-2x480ssd",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24risestor01-v1.ram-32g-ecc-2933.softraid-8x14000sas.softraid-2x480ssd-system",
+  "memory": "ram-32g-ecc-2933",
+  "planCode": "24risestor01-v1",
+  "server": "24risestor01",
+  "storage": "softraid-8x14000sas",
+  "systemStorage": "softraid-2x480ssd-system",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24sk102.ram-32g-ecc-2133.softraid-2x2000sa",
+  "memory": "ram-32g-ecc-2133",
+  "planCode": "24sk102",
+  "server": "24sk10",
+  "storage": "softraid-2x2000sa",
+  "datacenters": [
+   {
+    "availability": "72H",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "comingSoon",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "24H",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-low",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unknown",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24sk102.ram-32g-ecc-2133.softraid-2x480ssd",
+  "memory": "ram-32g-ecc-2133",
+  "planCode": "24sk102",
+  "server": "24sk10",
+  "storage": "softraid-2x480ssd",
+  "datacenters": [
+   {
+    "availability": "1H-high",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "1H-high",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24sys05-v3.ram-96g-ecc-2400.hybridsoftraid-2x6000sa-2x960nvme",
+  "memory": "ram-96g-ecc-2400",
+  "planCode": "24sys05-v3",
+  "server": "24sys05-1g",
+  "storage": "hybridsoftraid-2x6000sa-2x960nvme",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24sys05-v3.ram-96g-ecc-2400.softraid-2x1920nvme",
+  "memory": "ram-96g-ecc-2400",
+  "planCode": "24sys05-v3",
+  "server": "24sys05-1g",
+  "storage": "softraid-2x1920nvme",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24sys05-v3.ram-96g-ecc-2400.softraid-2x960nvme",
+  "memory": "ram-96g-ecc-2400",
+  "planCode": "24sys05-v3",
+  "server": "24sys05-1g",
+  "storage": "softraid-2x960nvme",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ },
+ {
+  "fqn": "24sys05-v3.ram-96g-ecc-2400.softraid-3x4000sa",
+  "memory": "ram-96g-ecc-2400",
+  "planCode": "24sys05-v3",
+  "server": "24sys05-1g",
+  "storage": "softraid-3x4000sa",
+  "datacenters": [
+   {
+    "availability": "unavailable",
+    "datacenter": "bhs"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "fra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "gra"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "lon"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "rbx"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "sbg"
+   },
+   {
+    "availability": "unavailable",
+    "datacenter": "waw"
+   }
+  ]
+ }
+]

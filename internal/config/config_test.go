@@ -147,9 +147,10 @@ func TestProviders(t *testing.T) {
 		// (or rolling back after) cannot stop this version from starting.
 		{name: "an unknown id is skipped", list: []string{"hetzner", "newcloud"}, enabled: "hetzner", unknow: "newcloud"},
 		{name: "nothing known is refused", list: []string{"newcloud"}, unknow: "newcloud",
-			errs: []string{"PROVIDERS names no provider this version knows (it knows: hetzner)"}},
+			errs: []string{"PROVIDERS names no provider this version knows (it knows: hetzner, ovh)"}},
 		{name: "twice is refused", list: []string{"hetzner", "HETZNER"}, enabled: "hetzner",
 			errs: []string{"PROVIDERS lists hetzner more than once"}},
+		{name: "stray commas are nothing listed", list: []string{"", " "}, enabled: "hetzner"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -202,5 +203,76 @@ func TestProvidersFromEnvironment(t *testing.T) {
 	}
 	if enabled, unknown := c.EnabledProviders(); len(enabled) != 1 || enabled[0] != provider.Hetzner || len(unknown) != 1 || unknown[0] != "newcloud" {
 		t.Fatalf("PROVIDERS=hetzner, newcloud: enabled %v, unknown %v", enabled, unknown)
+	}
+}
+
+// OVH is built in and off: nothing asks its API unless PROVIDERS says so.
+func TestOVHOffByDefault(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Tracks(provider.OVH) || !c.Tracks(provider.Hetzner) {
+		t.Fatalf("default providers: %v", c.Providers)
+	}
+	if c.OVHAPIBaseURL != "https://eu.api.ovh.com/v1" || c.OVHPollIntervalSeconds != 60 || strings.Join(c.OVHRanges, ",") != "kimsufi,soyoustart,rise" {
+		t.Fatalf("OVH defaults: %q every %d s, ranges %v", c.OVHAPIBaseURL, c.OVHPollIntervalSeconds, c.OVHRanges)
+	}
+}
+
+func TestOVHSettings(t *testing.T) {
+	with := func(mutate func(*Config)) Config {
+		c := valid()
+		c.Providers = []string{"hetzner", "ovh"}
+		c.OVHAPIBaseURL, c.OVHPollIntervalSeconds, c.OVHRanges = "https://eu.api.ovh.com/v1", 60, []string{"kimsufi", "rise"}
+		mutate(&c)
+		return c
+	}
+	tests := []struct {
+		name   string
+		mutate func(*Config)
+		want   []string
+	}{
+		{"valid", func(*Config) {}, nil},
+		{"ovh alone needs no hetzner token", func(c *Config) { c.Providers, c.HCloudToken = []string{"ovh"}, "" }, nil},
+		{"plain http", func(c *Config) { c.OVHAPIBaseURL = "http://eu.api.ovh.com/v1" }, []string{"OVH_API_BASE_URL must be https"}},
+		// Each poll downloads megabytes from someone else's public API.
+		{"interval under half a minute", func(c *Config) { c.OVHPollIntervalSeconds = 29 }, []string{"OVH_POLL_INTERVAL_SECONDS must be 30-3600"}},
+		{"interval too long", func(c *Config) { c.OVHPollIntervalSeconds = 3601 }, []string{"OVH_POLL_INTERVAL_SECONDS must be 30-3600"}},
+		{"a local run may poll its fake faster", func(c *Config) {
+			c.OVHPollIntervalSeconds, c.DevAllowPrivateTargets, c.SiteURL = 1, true, "http://localhost:4173"
+		}, nil},
+		{"ranges with spaces and capitals", func(c *Config) { c.OVHRanges = []string{" Rise", "kimsufi "} }, nil},
+		{"no range", func(c *Config) { c.OVHRanges = nil }, []string{"OVH_RANGES must list at least one of kimsufi, soyoustart, rise"}},
+		{"a range it does not track", func(c *Config) { c.OVHRanges = []string{"kimsufi", "advance"} }, []string{"OVH_RANGES: advance is not one of kimsufi, soyoustart, rise"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := with(tt.mutate)
+			got := c.Validate()
+			if len(got) != len(tt.want) {
+				t.Fatalf("errors %q, want %q", got, tt.want)
+			}
+			for _, w := range tt.want {
+				if !slices.Contains(got, w) {
+					t.Errorf("missing %q in %q", w, got)
+				}
+			}
+		})
+	}
+	// With OVH off, its settings are not judged: an old environment file
+	// that never set them stays valid.
+	c := valid()
+	c.OVHAPIBaseURL, c.OVHPollIntervalSeconds, c.OVHRanges = "", 0, nil
+	if got := c.Validate(); len(got) != 0 {
+		t.Fatalf("OVH off: %q", got)
+	}
+}
+
+func TestOVHRangesAreCleaned(t *testing.T) {
+	c := valid()
+	c.OVHRanges = []string{" Rise", "kimsufi "}
+	if got := strings.Join(c.OVHRangeList(), ","); got != "rise,kimsufi" {
+		t.Fatalf("ranges %q", got)
 	}
 }

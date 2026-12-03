@@ -629,3 +629,15 @@ func TestReplaySkipsProviderWithoutAdapter(t *testing.T) {
 		}
 	})
 }
+
+// The lead time a provider states for the pair travels with the alert.
+func TestAlertForCarriesLeadTime(t *testing.T) {
+	s := snap(provider.Hetzner)
+	s.Cells[0].LeadTime = "24H"
+	if a := AlertFor(s, adapters[provider.Hetzner], change(1, "fsn1")); a.LeadTime != "24H" {
+		t.Fatalf("lead time %q", a.LeadTime)
+	}
+	if a := AlertFor(snap(provider.Hetzner), adapters[provider.Hetzner], change(1, "fsn1")); a.LeadTime != "" {
+		t.Fatalf("lead time %q for a pair that states none", a.LeadTime)
+	}
+}

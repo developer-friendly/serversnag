@@ -251,3 +251,45 @@ func TestPollerClearsOnlyItsOwnPairs(t *testing.T) {
 		}
 	})
 }
+
+// panicky is an adapter with a bug: its first poll panics.
+type panicky struct {
+	fakeSource
+	polls int
+}
+
+func (p *panicky) Observe(ctx context.Context) (provider.Observation, error) {
+	p.polls++
+	if p.polls == 1 {
+		panic("a bug in the adapter")
+	}
+	return p.fakeSource.Observe(ctx)
+}
+
+// A bug in one adapter must not take the process, and every other
+// provider's alerts, down with it: the poll fails and the next one runs.
+func TestPollerSurvivesPanickingAdapter(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		before := testutil.ToFloat64(pollErrors.WithLabelValues("hetzner", "panic"))
+		src := &panicky{fakeSource: fakeSource{steps: []step{{obs: okTypes}}}}
+		tr, _ := newLoaded(t)
+		ctx, cancel := context.WithCancel(context.Background())
+		p := NewPoller(src, tr, 2*time.Second, logger.NopPtr())
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			if err := p.Run(ctx); err != nil {
+				t.Errorf("run: %v", err)
+			}
+		}()
+		time.Sleep(3 * time.Second)
+		cancel()
+		<-done
+		if src.polls < 2 || tr.Snapshot(provider.Hetzner).CheckedAt.IsZero() {
+			t.Fatalf("%d polls, checked at %v: the poll after the panic must run and apply", src.polls, tr.Snapshot(provider.Hetzner).CheckedAt)
+		}
+		if got := testutil.ToFloat64(pollErrors.WithLabelValues("hetzner", "panic")) - before; got != 1 {
+			t.Fatalf("panic error metric +%v, want +1", got)
+		}
+	})
+}
