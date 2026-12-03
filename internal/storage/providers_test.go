@@ -229,7 +229,7 @@ func TestPairStateRoundTrips(t *testing.T) {
 		Available: true, ChangedAt: at, LastAvailableAt: at, LastSeenAt: at,
 		Stock: provider.StockLow, LeadTime: "24H", PriceMonthly: "12.29",
 	}
-	if err := st.SaveChanges(ctx, nil, []availability.Cell{cell}); err != nil {
+	if err := st.SaveChanges(ctx, nil, []availability.Cell{cell}, nil); err != nil {
 		t.Fatal(err)
 	}
 	read := func() availability.Cell {
@@ -245,7 +245,7 @@ func TestPairStateRoundTrips(t *testing.T) {
 	}
 	// A later save of the same pair replaces stock, lead time and price.
 	cell.Stock, cell.LeadTime, cell.PriceMonthly = provider.StockAvailable, "", "13.00"
-	if err := st.SaveChanges(ctx, nil, []availability.Cell{cell}); err != nil {
+	if err := st.SaveChanges(ctx, nil, []availability.Cell{cell}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(); got != cell {
@@ -265,7 +265,7 @@ func TestTypeStatsByProvider(t *testing.T) {
 			Available: true, At: t0.Add(time.Duration(i) * time.Minute),
 		})
 	}
-	if err := st.SaveChanges(ctx, changes, nil); err != nil {
+	if err := st.SaveChanges(ctx, changes, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	for p, want := range map[provider.ID]int{provider.Hetzner: 1, provider.OVH: 2} {

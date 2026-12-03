@@ -57,7 +57,7 @@ func TestDispatchStore(t *testing.T) {
 		{EventID: 100, Pair: p, Available: true, At: now.Add(-90 * time.Second), Alert: true},
 		{EventID: 101, Pair: p, Available: false, At: now.Add(-80 * time.Second)},
 		{EventID: 102, Pair: p, Available: true, At: now.Add(-10 * time.Minute), Alert: true},
-	}, nil); err != nil {
+	}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	got, err := st.ListUndispatchedAlertEvents(ctx, now.Add(-2*time.Minute))

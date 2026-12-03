@@ -60,6 +60,18 @@ type EmailSend struct {
 	SentAt  string `json:"sent_at"`
 }
 
+type OfferHistory struct {
+	ID           int64  `json:"id"`
+	Provider     string `json:"provider"`
+	ServerType   string `json:"server_type"`
+	Location     string `json:"location"`
+	Available    int64  `json:"available"`
+	Stock        string `json:"stock"`
+	LeadTime     string `json:"lead_time"`
+	PriceMonthly string `json:"price_monthly"`
+	ObservedAt   string `json:"observed_at"`
+}
+
 type PairState struct {
 	ServerType      string  `json:"server_type"`
 	Location        string  `json:"location"`

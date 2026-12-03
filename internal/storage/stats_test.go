@@ -23,7 +23,7 @@ func TestTypeStats(t *testing.T) {
 		ev(5, "fsn1", true, 2*time.Hour), ev(6, "fsn1", false, 2*time.Hour+4*time.Minute),
 		ev(7, "nbg1", true, 3*time.Hour), // still open
 		{EventID: 8, Pair: availability.Pair{Provider: provider.Hetzner, ServerType: "cx23", Location: "fsn1"}, Available: true, At: t0},
-	}, nil); err != nil {
+	}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	stats, err := NewStatsStore(sqlDB).TypeStats(ctx, provider.Hetzner, "cax21", t0.Add(-time.Hour))

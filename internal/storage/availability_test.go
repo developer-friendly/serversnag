@@ -22,7 +22,7 @@ func TestAvailabilityStoreRoundTrip(t *testing.T) {
 	p := availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}
 	cell := availability.Cell{Pair: p, Available: true, ChangedAt: now, LastAvailableAt: now, LastSeenAt: now}
 	ch := availability.Change{EventID: 77, Pair: p, Available: true, At: now, Alert: true}
-	if err := st.SaveChanges(ctx, []availability.Change{ch}, []availability.Cell{cell}); err != nil {
+	if err := st.SaveChanges(ctx, []availability.Change{ch}, []availability.Cell{cell}, nil); err != nil {
 		t.Fatal(err)
 	}
 	cells, err := st.ListPairStates(ctx)
@@ -38,7 +38,7 @@ func TestAvailabilityStoreRoundTrip(t *testing.T) {
 	}
 	cell.Available = false
 	cell.LastFellAt = now.Add(time.Minute)
-	if err := st.SaveChanges(ctx, nil, []availability.Cell{cell}); err != nil {
+	if err := st.SaveChanges(ctx, nil, []availability.Cell{cell}, nil); err != nil {
 		t.Fatal(err)
 	}
 	cells, err = st.ListPairStates(ctx)

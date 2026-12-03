@@ -257,7 +257,7 @@ func TestReplayAfterRestartCarriesSpecs(t *testing.T) {
 		t.Fatal(err)
 	}
 	ev := availability.Change{EventID: 4242, Pair: cax21fsn1, Available: true, At: time.Now(), Alert: true}
-	if err := storage.NewAvailabilityStore(db).SaveChanges(ctx, []availability.Change{ev}, nil); err != nil {
+	if err := storage.NewAvailabilityStore(db).SaveChanges(ctx, []availability.Change{ev}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Close(); err != nil {

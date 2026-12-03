@@ -53,7 +53,7 @@ func (s *AvailabilityStore) ListPairStates(ctx context.Context) ([]availability.
 }
 
 // SaveChanges writes changed cells and change events in one transaction.
-func (s *AvailabilityStore) SaveChanges(ctx context.Context, changes []availability.Change, cells []availability.Cell) (err error) {
+func (s *AvailabilityStore) SaveChanges(ctx context.Context, changes []availability.Change, cells []availability.Cell, history []availability.Record) (err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
@@ -94,6 +94,20 @@ func (s *AvailabilityStore) SaveChanges(ctx context.Context, changes []availabil
 			Alert:      boolInt(ch.Alert),
 		}); err != nil {
 			return fmt.Errorf("insert event %d: %w", ch.EventID, err)
+		}
+	}
+	for _, r := range history {
+		if err = q.InsertOfferHistory(ctx, db.InsertOfferHistoryParams{
+			Provider:     string(r.Provider),
+			ServerType:   r.ServerType,
+			Location:     r.Location,
+			Available:    boolInt(r.Available),
+			Stock:        string(r.Stock),
+			LeadTime:     r.LeadTime,
+			PriceMonthly: r.PriceMonthly,
+			ObservedAt:   FormatTime(r.At),
+		}); err != nil {
+			return fmt.Errorf("insert history of %s@%s: %w", r.ServerType, r.Location, err)
 		}
 	}
 	if err = tx.Commit(); err != nil {

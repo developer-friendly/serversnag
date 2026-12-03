@@ -65,14 +65,31 @@ type Change struct {
 	Alert     bool
 }
 
-// Store persists pair state and change events (the alert outbox).
+// Store persists pair state, change events (the alert outbox) and the
+// history of every offer.
 type Store interface {
 	ListPairStates(ctx context.Context) ([]Cell, error)
-	SaveChanges(ctx context.Context, changes []Change, cells []Cell) error
+	SaveChanges(ctx context.Context, changes []Change, cells []Cell, history []Record) error
 	// LoadCatalog returns a provider's last saved catalogue (zero when none).
 	LoadCatalog(ctx context.Context, id provider.ID) (Catalog, error)
 	SaveCatalog(ctx context.Context, id provider.ID, c Catalog) error
 }
+
+// Record is one line of an offer's history: what its provider said about it
+// from At until the offer's next line. Every change adds one, not only the
+// flips that make an event.
+type Record struct {
+	Pair
+	Available    bool
+	Stock        provider.Stock
+	LeadTime     string
+	PriceMonthly string
+	At           time.Time
+}
+
+// StockWithdrawn is the stock of the line that closes an offer's history: its
+// provider stopped listing it.
+const StockWithdrawn provider.Stock = "withdrawn"
 
 // Catalog is what one provider sells and where: kept across restarts so the
 // board, the type pages and replayed alerts have it before the first poll
@@ -173,8 +190,15 @@ func (t *Tracker) Apply(ctx context.Context, id provider.ID, obs provider.Observ
 	}
 	b.checkedAt = now
 	t.saveCatalog(ctx, id, b)
+	var history []Record
 	for _, r := range obs.Retired {
-		delete(t.cells, Pair{id, r.Product, r.Location}) // on its way out: off the board, no alerts
+		p := Pair{id, r.Product, r.Location}
+		// A retired pair is named on every poll: only the one that removes it
+		// closes its history.
+		if _, held := t.cells[p]; held {
+			history = append(history, Record{Pair: p, Stock: StockWithdrawn, At: now})
+		}
+		delete(t.cells, p) // on its way out: off the board, no alerts
 	}
 	for p, c := range t.cells {
 		if p.Provider == id && c.LastSeenAt.IsZero() {
@@ -235,6 +259,7 @@ func (t *Tracker) Apply(ctx context.Context, id provider.ID, obs provider.Observ
 	}
 	for p, c := range t.cells {
 		if p.Provider == id && now.Sub(c.LastSeenAt) > StaleAfter {
+			history = append(history, Record{Pair: p, Stock: StockWithdrawn, At: now})
 			delete(t.cells, p)
 		}
 	}
@@ -248,12 +273,14 @@ func (t *Tracker) Apply(ctx context.Context, id provider.ID, obs provider.Observ
 	}
 	sort.Slice(changes, func(i, j int) bool { return less(changes[i].Pair, changes[j].Pair) })
 
-	if len(dirty) > 0 {
+	if len(dirty) > 0 || len(history) > 0 {
 		touched := make([]Cell, 0, len(dirty))
 		for p := range dirty {
-			touched = append(touched, *t.cells[p])
+			c := t.cells[p]
+			touched = append(touched, *c)
+			history = append(history, Record{Pair: p, Available: c.Available, Stock: c.Stock, LeadTime: c.LeadTime, PriceMonthly: c.PriceMonthly, At: now})
 		}
-		if err := t.store.SaveChanges(ctx, changes, touched); err != nil {
+		if err := t.store.SaveChanges(ctx, changes, touched, history); err != nil {
 			t.log.Error().Err(err).Str("provider", string(id)).Int("changes", len(changes)).Msg("persist availability changes")
 		}
 	}

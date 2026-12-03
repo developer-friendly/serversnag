@@ -28,6 +28,9 @@ func (f *fakeStore) DeleteDisabledBefore(_ context.Context, t time.Time) (int64,
 func (f *fakeStore) PruneEventsBefore(_ context.Context, t time.Time) (int64, error) {
 	return f.rec("events", t)
 }
+func (f *fakeStore) PruneHistoryBefore(_ context.Context, t time.Time) (int64, error) {
+	return f.rec("history", t)
+}
 func (f *fakeStore) PruneAltchaUsed(_ context.Context, t time.Time) (int64, error) {
 	return f.rec("altcha", t)
 }
@@ -43,7 +46,8 @@ func TestRunOnce(t *testing.T) {
 		"deliveries": now.Add(-30 * 24 * time.Hour),
 		"unverified": now.Add(-24 * time.Hour),
 		"disabled":   now.Add(-30 * 24 * time.Hour),
-		"events":     now.Add(-400 * 24 * time.Hour),
+		"events":     now.Add(-3650 * 24 * time.Hour),
+		"history":    now.Add(-3650 * 24 * time.Hour),
 		"altcha":     now,
 	}
 	for k, v := range want {
