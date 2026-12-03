@@ -78,9 +78,15 @@ func TestRenderGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	golden(t, "goodbye", bye)
-	for _, want := range []string{"CAX21 available in fsn1", "hcloud server create --type cax21", "Example OÜ", "Not affiliated with Hetzner Online GmbH."} {
+	for _, want := range []string{"CAX21 available in fsn1", "hcloud server create --type cax21", "Example OÜ"} {
 		if !strings.Contains(alert, want) {
 			t.Errorf("alert missing %q", want)
+		}
+	}
+	// The service tracks more than one provider: no email names one in its footer.
+	for name, body := range map[string]string{"alert": alert, "confirm": confirm, "goodbye": bye} {
+		if strings.Contains(strings.ToLower(body), "affiliated") {
+			t.Errorf("%s still carries a provider disclaimer", name)
 		}
 	}
 }

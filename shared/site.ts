@@ -20,6 +20,5 @@ export const site = {
   // PostHog EU project for ServerSnag. The key is public (it ships in every
   // page); empty keeps analytics off.
   posthog: { apiKey: "", apiHost: "https://u.serversnag.com", uiHost: "https://eu.posthog.com" },
-  disclaimer: "Not affiliated with Hetzner Online GmbH.",
   tagline: "Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again.",
 } as const;

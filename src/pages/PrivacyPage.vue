@@ -63,7 +63,6 @@ const { legal } = site;
 
     <h2>Who we are</h2>
     <p>ServerSnag is run by {{ legal.name }} (registry code {{ legal.registryCode }}), {{ legal.addressLine }}.</p>
-    <p class="muted">{{ site.disclaimer }}</p>
   </article>
 </template>
 
