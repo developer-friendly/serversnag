@@ -367,14 +367,13 @@ func (d *Dispatcher) Drain(ctx context.Context) error {
 func AlertFor(s availability.Snapshot, c availability.Change) notify.Alert {
 	a := notify.Alert{EventID: c.EventID, ServerType: c.ServerType, Location: c.Location, DetectedAt: c.At}
 	for _, t := range s.Types {
-		if t.Name != c.ServerType {
-			continue
+		if t.Name == c.ServerType {
+			a.Cores, a.MemoryGB, a.DiskGB, a.Architecture = t.Cores, t.MemoryGB, t.DiskGB, t.Architecture
 		}
-		a.Cores, a.MemoryGB, a.DiskGB, a.Architecture = t.Cores, t.Memory, t.Disk, t.Architecture
-		for _, p := range t.Prices {
-			if p.Location == c.Location {
-				a.PriceMonthly = p.PriceMonthly.Gross
-			}
+	}
+	for _, cell := range s.Cells {
+		if cell.Pair == c.Pair {
+			a.PriceMonthly = cell.PriceMonthly
 		}
 	}
 	for _, l := range s.Locations {

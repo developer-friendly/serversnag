@@ -9,7 +9,6 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
-	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/httperr"
 	"github.com/developer-friendly/serversnag/internal/notify"
 	"github.com/developer-friendly/serversnag/internal/provider"
@@ -83,7 +82,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 }
 
 // AvailabilityBody shapes a snapshot for the board: only types and locations
-// that have a live (non-deprecated) cell, in Hetzner's order.
+// that have a live cell, locations in the provider's order.
 func AvailabilityBody(s availability.Snapshot, now time.Time) AvailabilityResponse {
 	hasType, hasLoc := map[string]bool{}, map[string]bool{}
 	for _, c := range s.Cells {
@@ -104,7 +103,7 @@ func AvailabilityBody(s availability.Snapshot, now time.Time) AvailabilityRespon
 		}
 	}
 	for _, t := range s.Types {
-		if hasType[t.Name] && t.Deprecation == nil {
+		if hasType[t.Name] {
 			out.ServerTypes = append(out.ServerTypes, typeBody(t))
 		}
 	}
@@ -113,7 +112,7 @@ func AvailabilityBody(s availability.Snapshot, now time.Time) AvailabilityRespon
 		return cmp.Or(cmp.Compare(archRank(a.Architecture), archRank(b.Architecture)), cmp.Compare(a.Name, b.Name))
 	})
 	for _, c := range s.Cells {
-		out.Cells = append(out.Cells, cellBody(s, c))
+		out.Cells = append(out.Cells, cellBody(c))
 	}
 	return out
 }
@@ -122,33 +121,23 @@ func AvailabilityBody(s availability.Snapshot, now time.Time) AvailabilityRespon
 func CellBodyFor(s availability.Snapshot, p availability.Pair) CellBody {
 	for _, c := range s.Cells {
 		if c.Pair == p {
-			return cellBody(s, c)
+			return cellBody(c)
 		}
 	}
 	return CellBody{ServerType: p.ServerType, Location: p.Location}
 }
 
-func cellBody(s availability.Snapshot, c availability.Cell) CellBody {
-	b := CellBody{ServerType: c.ServerType, Location: c.Location, Available: c.Available, ChangedAt: rfc(c.ChangedAt)}
+func cellBody(c availability.Cell) CellBody {
+	b := CellBody{ServerType: c.ServerType, Location: c.Location, Available: c.Available, ChangedAt: rfc(c.ChangedAt), PriceMonthly: c.PriceMonthly}
 	if !c.LastAvailableAt.IsZero() {
 		v := rfc(c.LastAvailableAt)
 		b.LastAvailableAt = &v
 	}
-	for _, t := range s.Types {
-		if t.Name != c.ServerType {
-			continue
-		}
-		for _, p := range t.Prices {
-			if p.Location == c.Location {
-				b.PriceMonthly = p.PriceMonthly.Gross
-			}
-		}
-	}
 	return b
 }
 
-func typeBody(t hcloud.ServerType) ServerTypeBody {
-	return ServerTypeBody{Name: t.Name, Description: t.Description, Cores: t.Cores, MemoryGB: t.Memory, DiskGB: t.Disk,
+func typeBody(t provider.Product) ServerTypeBody {
+	return ServerTypeBody{Name: t.Name, Description: t.Description, Cores: t.Cores, MemoryGB: t.MemoryGB, DiskGB: t.DiskGB,
 		Architecture: t.Architecture, CPUType: t.CPUType, Category: t.Category}
 }
 

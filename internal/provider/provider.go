@@ -20,20 +20,25 @@ const (
 	OVH     ID = "ovh"
 )
 
-// Product is one thing a provider sells: a server type or plan.
+// Product is one thing a provider sells: a server type or plan. The JSON
+// names are how a catalogue is saved: never rename one.
 type Product struct {
-	Name         string // the provider's key, lowercase: "cax21", "24sk102"
-	Description  string // the name people know it by
-	Architecture string // "arm" or "x86"
-	CPUType      string
-	Category     string
-	Cores        int
-	MemoryGB     float64
-	DiskGB       int
+	Name         string  `json:"name"`         // the provider's key, lowercase: "cax21", "24sk102"
+	Description  string  `json:"description"`  // the name people know it by
+	Architecture string  `json:"architecture"` // "arm" or "x86"
+	CPUType      string  `json:"cpu_type"`
+	Category     string  `json:"category"`
+	Cores        int     `json:"cores"`
+	MemoryGB     float64 `json:"memory_gb"`
+	DiskGB       int     `json:"disk_gb"`
 }
 
-// Location is a place a provider sells in.
-type Location struct{ Name, City, Country string }
+// Location is a place a provider sells in. Saved like Product.
+type Location struct {
+	Name    string `json:"name"`
+	City    string `json:"city"`
+	Country string `json:"country"`
+}
 
 // Ref points at one product in one location.
 type Ref struct{ Product, Location string }

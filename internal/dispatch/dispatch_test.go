@@ -13,7 +13,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
-	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
@@ -129,9 +128,9 @@ func (s *fakeSender) count() int {
 
 func snap() availability.Snapshot {
 	return availability.Snapshot{
-		Types: []hcloud.ServerType{{Name: "cax21", Cores: 4, Memory: 8, Disk: 80, Architecture: "arm",
-			Prices: []hcloud.Price{{Location: "fsn1", PriceMonthly: hcloud.PriceValue{Gross: "4.49"}}}}},
-		Locations: []hcloud.Location{{Name: "fsn1", City: "Falkenstein"}, {Name: "nbg1", City: "Nuremberg"}, {Name: "hel1", City: "Helsinki"}},
+		Types:     []provider.Product{{Name: "cax21", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "arm"}},
+		Locations: []provider.Location{{Name: "fsn1", City: "Falkenstein"}, {Name: "nbg1", City: "Nuremberg"}, {Name: "hel1", City: "Helsinki"}},
+		Cells:     []availability.Cell{{Pair: availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}, PriceMonthly: "4.49"}},
 	}
 }
 

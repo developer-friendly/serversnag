@@ -62,6 +62,28 @@ func (q *Queries) ListPairStates(ctx context.Context) ([]ListPairStatesRow, erro
 	return items, nil
 }
 
+const setPairPriceIfEmpty = `-- name: SetPairPriceIfEmpty :exec
+UPDATE pair_state SET price_monthly = ?1
+WHERE provider = ?2 AND server_type = ?3 AND location = ?4 AND price_monthly = ''
+`
+
+type SetPairPriceIfEmptyParams struct {
+	PriceMonthly string `json:"price_monthly"`
+	Provider     string `json:"provider"`
+	ServerType   string `json:"server_type"`
+	Location     string `json:"location"`
+}
+
+func (q *Queries) SetPairPriceIfEmpty(ctx context.Context, arg SetPairPriceIfEmptyParams) error {
+	_, err := q.db.ExecContext(ctx, setPairPriceIfEmpty,
+		arg.PriceMonthly,
+		arg.Provider,
+		arg.ServerType,
+		arg.Location,
+	)
+	return err
+}
+
 const upsertPairState = `-- name: UpsertPairState :exec
 INSERT INTO pair_state (provider, server_type, location, available, changed_at, last_available_at, last_fell_at, last_seen_at, stock, lead_time, price_monthly)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)

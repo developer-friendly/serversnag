@@ -12,7 +12,6 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/config"
-	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/provider"
@@ -27,15 +26,15 @@ func pair(t, l string) availability.Pair {
 func testSnapshot() availability.Snapshot {
 	return availability.Snapshot{
 		CheckedAt: now.Add(-3 * time.Second),
-		Types: []hcloud.ServerType{
-			{Name: "cax21", Cores: 4, Memory: 8, Disk: 80, Architecture: "arm", CPUType: "shared", Category: "cost_optimized",
-				Prices: []hcloud.Price{{Location: "fsn1", PriceMonthly: hcloud.PriceValue{Gross: "4.49"}}}},
-			{Name: "cx23", Cores: 2, Memory: 4, Disk: 40, Architecture: "x86"},
-			{Name: "cpx11", Deprecation: &hcloud.Deprecation{Announced: "x"}},
+		Provider:  provider.Hetzner,
+		Types: []provider.Product{
+			{Name: "cax21", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "arm", CPUType: "shared", Category: "cost_optimized"},
+			{Name: "cx23", Cores: 2, MemoryGB: 4, DiskGB: 40, Architecture: "x86"},
+			{Name: "cpx11"}, // sold nowhere: no cell, so not on the board
 		},
-		Locations: []hcloud.Location{{Name: "fsn1", City: "Falkenstein", Country: "DE"}, {Name: "nbg1", City: "Nuremberg", Country: "DE"}, {Name: "ash", City: "Ashburn, VA", Country: "US"}},
+		Locations: []provider.Location{{Name: "fsn1", City: "Falkenstein", Country: "DE"}, {Name: "nbg1", City: "Nuremberg", Country: "DE"}, {Name: "ash", City: "Ashburn, VA", Country: "US"}},
 		Cells: []availability.Cell{
-			{Pair: pair("cax21", "fsn1"), Available: true, ChangedAt: now.Add(-5 * time.Minute), LastFellAt: now.Add(-30 * time.Minute), LastAvailableAt: now},
+			{Pair: pair("cax21", "fsn1"), Available: true, ChangedAt: now.Add(-5 * time.Minute), LastFellAt: now.Add(-30 * time.Minute), LastAvailableAt: now, PriceMonthly: "4.49"},
 			{Pair: pair("cax21", "nbg1"), Available: false, ChangedAt: now.Add(-time.Hour), LastAvailableAt: now.Add(-2 * time.Hour)},
 			{Pair: pair("cx23", "fsn1"), Available: false, ChangedAt: now.Add(-time.Hour)},
 		},
@@ -180,7 +179,7 @@ func TestUnknownRouteIsJSON404(t *testing.T) {
 // Arm64 types lead the board (the audience comes for CAX), then names in order.
 func TestAvailabilityOrdersArmFirst(t *testing.T) {
 	s := testSnapshot()
-	s.Types = []hcloud.ServerType{{Name: "cx23", Architecture: "x86"}, {Name: "cax21", Architecture: "arm"}, {Name: "ccx13", Architecture: "x86"}, {Name: "cax11", Architecture: "arm"}}
+	s.Types = []provider.Product{{Name: "cx23", Architecture: "x86"}, {Name: "cax21", Architecture: "arm"}, {Name: "ccx13", Architecture: "x86"}, {Name: "cax11", Architecture: "arm"}}
 	for _, ty := range []string{"cx23", "cax11", "ccx13"} {
 		s.Cells = append(s.Cells, availability.Cell{Pair: pair(ty, "fsn1")})
 	}

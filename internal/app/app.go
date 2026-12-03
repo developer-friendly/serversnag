@@ -33,6 +33,8 @@ import (
 	"github.com/developer-friendly/serversnag/internal/notify/telegram"
 	"github.com/developer-friendly/serversnag/internal/notify/webhook"
 	"github.com/developer-friendly/serversnag/internal/notify/webpush"
+	"github.com/developer-friendly/serversnag/internal/provider"
+	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
 	"github.com/developer-friendly/serversnag/internal/storage"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
@@ -73,7 +75,11 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 	case err != nil:
 		return nil, errors.Join(err, sqlDB.Close())
 	}
-	tracker := availability.NewTracker(storage.NewAvailabilityStore(sqlDB), log)
+	pairs := storage.NewAvailabilityStore(sqlDB)
+	if err := pairs.BridgeLegacyCatalog(ctx); err != nil {
+		return nil, errors.Join(err, sqlDB.Close())
+	}
+	tracker := availability.NewTracker(pairs, log, provider.Hetzner)
 	if err := tracker.Load(ctx); err != nil {
 		return nil, errors.Join(err, sqlDB.Close())
 	}
@@ -126,11 +132,12 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		confirmMailer = m
 	}
 
-	a.dispatcher = dispatch.New(storage.NewDispatchStore(sqlDB), senders, tracker.Snapshot, tok,
+	snapshot := func() availability.Snapshot { return tracker.Snapshot(provider.Hetzner) }
+	a.dispatcher = dispatch.New(storage.NewDispatchStore(sqlDB), senders, snapshot, tok,
 		dispatch.DefaultConfig(cfg.SiteURL, cfg.APIBaseURL), log)
-	hub := api.NewHub(2000, 10, tracker.Snapshot, time.Now, log)
+	hub := api.NewHub(2000, 10, snapshot, time.Now, log)
 	hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
-	a.poller = availability.NewPoller(hc, tracker, time.Duration(cfg.PollIntervalSeconds)*time.Second, log,
+	a.poller = availability.NewPoller(hetzner.New(hc, log), tracker, time.Duration(cfg.PollIntervalSeconds)*time.Second, log,
 		a.dispatcher.Handle, hub.Publish)
 
 	alertSenders := map[notify.Channel]api.AlertSender{}
@@ -138,7 +145,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		alertSenders[ch] = s
 	}
 	a.handler = api.NewRouter(api.Deps{
-		Snapshot: tracker.Snapshot,
+		Snapshot: snapshot,
 		Stats:    storage.NewStatsStore(sqlDB),
 		Cfg:      cfg,
 		Log:      log,

@@ -13,6 +13,8 @@ const getCatalog = `-- name: GetCatalog :one
 SELECT body FROM catalog WHERE id = 1
 `
 
+// The catalogue the previous release saved (Hetzner's own lists). Read once,
+// on the first start after the upgrade; never written again.
 func (q *Queries) GetCatalog(ctx context.Context) (string, error) {
 	row := q.db.QueryRowContext(ctx, getCatalog)
 	var body string
@@ -20,17 +22,29 @@ func (q *Queries) GetCatalog(ctx context.Context) (string, error) {
 	return body, err
 }
 
-const saveCatalog = `-- name: SaveCatalog :exec
-INSERT INTO catalog (id, body, updated_at) VALUES (1, ?1, ?2)
-ON CONFLICT (id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at
+const getProviderCatalog = `-- name: GetProviderCatalog :one
+SELECT body FROM provider_catalog WHERE provider = ?1
 `
 
-type SaveCatalogParams struct {
-	Body string `json:"body"`
-	Now  string `json:"now"`
+func (q *Queries) GetProviderCatalog(ctx context.Context, provider string) (string, error) {
+	row := q.db.QueryRowContext(ctx, getProviderCatalog, provider)
+	var body string
+	err := row.Scan(&body)
+	return body, err
 }
 
-func (q *Queries) SaveCatalog(ctx context.Context, arg SaveCatalogParams) error {
-	_, err := q.db.ExecContext(ctx, saveCatalog, arg.Body, arg.Now)
+const saveProviderCatalog = `-- name: SaveProviderCatalog :exec
+INSERT INTO provider_catalog (provider, body, updated_at) VALUES (?1, ?2, ?3)
+ON CONFLICT (provider) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at
+`
+
+type SaveProviderCatalogParams struct {
+	Provider string `json:"provider"`
+	Body     string `json:"body"`
+	Now      string `json:"now"`
+}
+
+func (q *Queries) SaveProviderCatalog(ctx context.Context, arg SaveProviderCatalogParams) error {
+	_, err := q.db.ExecContext(ctx, saveProviderCatalog, arg.Provider, arg.Body, arg.Now)
 	return err
 }

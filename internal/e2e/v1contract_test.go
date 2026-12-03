@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/mail"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -28,6 +29,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/app"
 	"github.com/developer-friendly/serversnag/internal/config"
+	"github.com/developer-friendly/serversnag/internal/hcloud"
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
@@ -385,6 +387,64 @@ func TestV1BoardAfterRestart(t *testing.T) {
 	cfg := *h.cfg
 	cfg.HCloudAPIBaseURL = unreachable()
 	// Hetzner is unreachable, so no poll ever lands: this is the saved state alone.
+	v1contract.Compatible(t, "availability-after-restart.json", call(t, rerun(t, &cfg), http.MethodGet, "/api/v1/availability", cfg.SiteURL))
+}
+
+// TestV1BoardAfterUpgrade: the first start of this release on the database
+// v1.0.0 left, with Hetzner unreachable, serves the board v1.0.0 would have:
+// same golden as TestV1BoardAfterRestart. v1.0.0 kept the catalogue, prices
+// included, in one row of its own table, and its pairs carry no price.
+func TestV1BoardAfterUpgrade(t *testing.T) {
+	h := start(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}})
+	h.fake.Set(cax21fsn1, false)
+	ready(t, h)
+	h.stop()
+
+	ctx := context.Background()
+	var types struct {
+		ServerTypes []hcloud.ServerType `json:"server_types"`
+	}
+	var locs struct {
+		Locations []hcloud.Location `json:"locations"`
+	}
+	for path, into := range map[string]any{"../hcloud/testdata/server_types.json": &types, "../hcloud/testdata/locations.json": &locs} {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(b, into); err != nil {
+			t.Fatal(err)
+		}
+	}
+	legacy, err := json.Marshal(struct {
+		Types     []hcloud.ServerType `json:"types"`
+		Locations []hcloud.Location   `json:"locations"`
+	}{types.ServerTypes, locs.Locations})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := storage.Open(ctx, h.cfg.DatabasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM provider_catalog`, nil},
+		{`UPDATE pair_state SET price_monthly = '', stock = '', lead_time = ''`, nil},
+		{`INSERT INTO catalog (id, body, updated_at) VALUES (1, ?, '2026-12-01T10:00:00.000Z')`, []any{string(legacy)}},
+	} {
+		if _, err := db.ExecContext(ctx, q.sql, q.args...); err != nil {
+			t.Fatalf("%s: %v", q.sql, err)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := *h.cfg
+	cfg.HCloudAPIBaseURL = unreachable()
 	v1contract.Compatible(t, "availability-after-restart.json", call(t, rerun(t, &cfg), http.MethodGet, "/api/v1/availability", cfg.SiteURL))
 }
 

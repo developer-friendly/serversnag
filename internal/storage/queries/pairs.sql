@@ -14,3 +14,7 @@ ON CONFLICT (server_type, location) DO UPDATE SET
   stock = excluded.stock,
   lead_time = excluded.lead_time,
   price_monthly = excluded.price_monthly;
+
+-- name: SetPairPriceIfEmpty :exec
+UPDATE pair_state SET price_monthly = sqlc.arg(price_monthly)
+WHERE provider = sqlc.arg(provider) AND server_type = sqlc.arg(server_type) AND location = sqlc.arg(location) AND price_monthly = '';

@@ -218,7 +218,7 @@ func TestStartupUnderTenSeconds(t *testing.T) {
 
 // A restart replays undispatched alerts before Hetzner answers again (here it
 // never does): the alert must still carry the type's specs and the city, from
-// the catalog the previous run saved.
+// the catalog the previous run saved, and the price, from the pair it saved.
 func TestReplayAfterRestartCarriesSpecs(t *testing.T) {
 	h := start(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}})
 	ctx := context.Background()
@@ -232,10 +232,23 @@ func TestReplayAfterRestartCarriesSpecs(t *testing.T) {
 				t.Error(err)
 			}
 		}()
-		c, err := storage.NewAvailabilityStore(db).LoadCatalog(ctx)
-		return err == nil && len(c.Types) > 0 && len(c.Locations) > 0
+		st := storage.NewAvailabilityStore(db)
+		c, err := st.LoadCatalog(ctx, provider.Hetzner)
+		if err != nil || len(c.Products) == 0 || len(c.Locations) == 0 {
+			return false
+		}
+		cells, err := st.ListPairStates(ctx)
+		if err != nil {
+			return false
+		}
+		for _, cell := range cells {
+			if cell.Pair == cax21fsn1 && cell.PriceMonthly != "" {
+				return true
+			}
+		}
+		return false
 	}) {
-		t.Fatal("first run never saved the catalog")
+		t.Fatal("first run never saved the catalog and the pair")
 	}
 	h.stop()
 
