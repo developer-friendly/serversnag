@@ -66,6 +66,7 @@ type Alert struct {
 	OrderURL     string // where to order this type in this location
 	OrderLabel   string // the text of the button that opens OrderURL
 	Command      string // a one-line way to order from a terminal; empty when the provider has none
+	LeadTime     string // the provider's wording when delivery is not immediate ("24H"); empty otherwise
 }
 
 var (

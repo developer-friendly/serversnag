@@ -392,7 +392,7 @@ func AlertFor(s availability.Snapshot, ad provider.Adapter, c availability.Chang
 	}
 	for _, cell := range s.Cells {
 		if cell.Pair == c.Pair {
-			a.PriceMonthly = cell.PriceMonthly
+			a.PriceMonthly, a.LeadTime = cell.PriceMonthly, cell.LeadTime
 		}
 	}
 	for _, l := range s.Locations {

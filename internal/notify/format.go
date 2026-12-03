@@ -29,6 +29,9 @@ func SpecsLine(a Alert) string {
 	if p := price(a.PriceMonthly); p != "" {
 		parts = append(parts, p)
 	}
+	if a.LeadTime != "" {
+		parts = append(parts, "delivery in "+a.LeadTime)
+	}
 	parts = append(parts, "seen "+a.DetectedAt.UTC().Format("15:04:05")+" UTC")
 	return strings.Join(parts, " · ")
 }
