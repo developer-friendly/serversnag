@@ -2,7 +2,6 @@ package notify
 
 import (
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 )
@@ -40,14 +39,4 @@ func price(gross string) string {
 		return ""
 	}
 	return fmt.Sprintf("€%.2f/mo", f)
-}
-
-// Command is the hcloud CLI line that creates the server.
-func Command(a Alert) string {
-	return "hcloud server create --type " + a.ServerType + " --location " + a.Location + " --image debian-13 --name snagged"
-}
-
-// ConsoleURL opens Hetzner Console's create form pre-filled.
-func ConsoleURL(a Alert) string {
-	return "https://console.hetzner.com/create/server?type=" + url.QueryEscape(a.ServerType) + "&location=" + url.QueryEscape(a.Location)
 }

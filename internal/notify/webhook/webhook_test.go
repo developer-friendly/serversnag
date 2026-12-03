@@ -91,3 +91,27 @@ func TestSign(t *testing.T) {
 		t.Fatalf("sign %q", got)
 	}
 }
+
+// Automations tell providers apart by the event's provider.
+func TestWebhookCarriesProvider(t *testing.T) {
+	srv := notifytest.NewServer(t)
+	s := New(srv.Client())
+	for _, tt := range []struct {
+		alert                  notify.Alert
+		provider, url, command string
+	}{
+		{notifytest.Alert, "hetzner", "https://console.hetzner.com/create/server?type=cax21&location=fsn1", "hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged"},
+		{notifytest.Bare, "elsewhere", "https://elsewhere.example/order/cax21", ""},
+	} {
+		if err := s.Send(context.Background(), notify.Destination{Target: srv.URL + "/hook", Secret: "s"}, tt.alert); err != nil {
+			t.Fatal(err)
+		}
+		var got Event
+		if err := json.Unmarshal(srv.Last(t).Body, &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Provider != tt.provider || got.ConsoleURL != tt.url || got.Command != tt.command {
+			t.Fatalf("event %+v", got)
+		}
+	}
+}

@@ -34,6 +34,7 @@ type Event struct {
 	Command    string `json:"command,omitempty"`
 	ManageURL  string `json:"manage_url,omitempty"`
 	Message    string `json:"message,omitempty"`
+	Provider   string `json:"provider,omitempty"`
 }
 
 // Sender posts signed events; pass the anti-SSRF client.
@@ -58,8 +59,9 @@ func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert)
 		City:       a.City,
 		Specs:      notify.SpecsLine(a),
 		DetectedAt: a.DetectedAt.UTC().Format(time.RFC3339),
-		ConsoleURL: notify.ConsoleURL(a),
-		Command:    notify.Command(a),
+		ConsoleURL: a.OrderURL,
+		Command:    a.Command,
+		Provider:   a.Provider,
 		ManageURL:  a.ManageURL,
 	})
 }

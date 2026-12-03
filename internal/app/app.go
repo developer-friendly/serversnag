@@ -132,12 +132,13 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		confirmMailer = m
 	}
 
+	hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
+	adapters := map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(hc, log)}
 	snapshot := func() availability.Snapshot { return tracker.Snapshot(provider.Hetzner) }
-	a.dispatcher = dispatch.New(storage.NewDispatchStore(sqlDB), senders, snapshot, tok,
+	a.dispatcher = dispatch.New(storage.NewDispatchStore(sqlDB), senders, tracker.Snapshot, adapters, tok,
 		dispatch.DefaultConfig(cfg.SiteURL, cfg.APIBaseURL), log)
 	hub := api.NewHub(2000, 10, snapshot, time.Now, log)
-	hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
-	a.poller = availability.NewPoller(hetzner.New(hc, log), tracker, time.Duration(cfg.PollIntervalSeconds)*time.Second, log,
+	a.poller = availability.NewPoller(adapters[provider.Hetzner], tracker, time.Duration(cfg.PollIntervalSeconds)*time.Second, log,
 		a.dispatcher.Handle, hub.Publish)
 
 	alertSenders := map[notify.Channel]api.AlertSender{}
@@ -155,6 +156,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		Testers:  testers,
 		Mailer:   confirmMailer,
 		Tok:      tok,
+		Adapters: adapters,
 		Senders:  alertSenders,
 		Ready:    sqlDB.PingContext,
 		Version:  version,

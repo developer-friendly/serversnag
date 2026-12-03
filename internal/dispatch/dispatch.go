@@ -90,12 +90,13 @@ type outcome struct {
 
 // Dispatcher owns the channel pools.
 type Dispatcher struct {
-	store   Store
-	senders map[notify.Channel]Sender
-	snap    func() availability.Snapshot
-	tok     *token.Deriver
-	cfg     Config
-	log     *logger.Logger
+	store    Store
+	senders  map[notify.Channel]Sender
+	snap     func(provider.ID) availability.Snapshot
+	adapters map[provider.ID]provider.Adapter
+	tok      *token.Deriver
+	cfg      Config
+	log      *logger.Logger
 
 	pools    map[notify.Channel]*pool
 	caps     *capper
@@ -114,7 +115,7 @@ type Dispatcher struct {
 }
 
 // New builds a dispatcher; only channels present in senders get a pool.
-func New(store Store, senders map[notify.Channel]Sender, snap func() availability.Snapshot, tok *token.Deriver, cfg Config, log *logger.Logger) *Dispatcher {
+func New(store Store, senders map[notify.Channel]Sender, snap func(provider.ID) availability.Snapshot, adapters map[provider.ID]provider.Adapter, tok *token.Deriver, cfg Config, log *logger.Logger) *Dispatcher {
 	for _, ch := range notify.Channels {
 		for _, r := range results {
 			alertsTotal.WithLabelValues(string(ch), r)
@@ -122,7 +123,7 @@ func New(store Store, senders map[notify.Channel]Sender, snap func() availabilit
 		alertLatency.WithLabelValues(string(ch))
 	}
 	d := &Dispatcher{
-		store: store, senders: senders, snap: snap, tok: tok, cfg: cfg, log: log,
+		store: store, senders: senders, snap: snap, adapters: adapters, tok: tok, cfg: cfg, log: log,
 		pools:    map[notify.Channel]*pool{},
 		caps:     newCapper(cfg.CapPerHour),
 		outcomes: make(chan outcome, max(2*cfg.QueueSize, 1024)),
@@ -169,18 +170,31 @@ func (d *Dispatcher) Start(ctx context.Context, wg *sync.WaitGroup) {
 // It never blocks: a full queue drops the job and counts it.
 func (d *Dispatcher) Handle(ctx context.Context, changes []availability.Change) {
 	batch := d.batchSeq.Add(1)
-	s := d.snap()
+	snaps := map[provider.ID]availability.Snapshot{}
 	now := time.Now()
 	for _, c := range changes {
 		if !c.Alert {
 			continue
+		}
+		// An event of a provider that is not enabled here (left in the outbox
+		// by a process that had it): nobody can say where to order, so it is
+		// left for a process that can.
+		adapter, enabled := d.adapters[c.Provider]
+		if !enabled {
+			d.log.Warn().Int64("event_id", c.EventID).Str("provider", string(c.Provider)).Msg("alert of a provider that is not enabled; skipped")
+			continue
+		}
+		s, ok := snaps[c.Provider]
+		if !ok {
+			s = d.snap(c.Provider)
+			snaps[c.Provider] = s
 		}
 		dests, err := d.store.MatchDestinations(ctx, c.Provider, c.ServerType, c.Location)
 		if err != nil {
 			d.log.Error().Err(err).Int64("event_id", c.EventID).Msg("match destinations")
 			continue
 		}
-		base := AlertFor(s, c)
+		base := AlertFor(s, adapter, c)
 		var jobs []job
 		for _, dst := range dests {
 			a := base
@@ -363,9 +377,14 @@ func (d *Dispatcher) Drain(ctx context.Context) error {
 	}
 }
 
-// AlertFor builds an alert's facts (specs, price, city) for a change from a snapshot.
-func AlertFor(s availability.Snapshot, c availability.Change) notify.Alert {
-	a := notify.Alert{EventID: c.EventID, ServerType: c.ServerType, Location: c.Location, DetectedAt: c.At}
+// AlertFor builds an alert's facts for a change: specs, price and city from
+// its provider's snapshot, where and how to order from its provider's adapter.
+func AlertFor(s availability.Snapshot, ad provider.Adapter, c availability.Change) notify.Alert {
+	a := notify.Alert{
+		EventID: c.EventID, ServerType: c.ServerType, Location: c.Location, DetectedAt: c.At,
+		Provider: string(ad.ID()), ProviderName: ad.Name(),
+		OrderURL: ad.OrderURL(c.ServerType, c.Location), OrderLabel: ad.OrderLabel(), Command: ad.Command(c.ServerType, c.Location),
+	}
 	for _, t := range s.Types {
 		if t.Name == c.ServerType {
 			a.Cores, a.MemoryGB, a.DiskGB, a.Architecture = t.Cores, t.MemoryGB, t.DiskGB, t.Architecture

@@ -39,7 +39,9 @@ type Deps struct {
 	Testers  map[notify.Channel]Tester
 	Mailer   ConfirmMailer // nil when email is off
 	Tok      *token.Deriver
-	Senders  map[notify.Channel]AlertSender  // for test alerts
+	Senders  map[notify.Channel]AlertSender // for test alerts
+	// Adapters are the enabled providers: where and how to order comes from them.
+	Adapters map[provider.ID]provider.Adapter
 	Ready    func(ctx context.Context) error // /readyz: the database answers
 	Version  string
 	Digest   string

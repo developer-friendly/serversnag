@@ -25,12 +25,6 @@ func TestFormat(t *testing.T) {
 	if got := SpecsLine(x86); got != "4 vCPU x86 · 8 GB RAM · 80 GB disk · seen 14:02:07 UTC" {
 		t.Errorf("SpecsLine without price = %q", got)
 	}
-	if got := Command(sample); got != "hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged" {
-		t.Errorf("Command = %q", got)
-	}
-	if got := ConsoleURL(sample); got != "https://console.hetzner.com/create/server?type=cax21&location=fsn1" {
-		t.Errorf("ConsoleURL = %q", got)
-	}
 }
 
 func TestClassifyHTTP(t *testing.T) {

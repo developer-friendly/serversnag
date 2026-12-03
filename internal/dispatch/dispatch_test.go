@@ -17,6 +17,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
 	"github.com/developer-friendly/serversnag/internal/provider"
+	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
@@ -126,7 +127,10 @@ func (s *fakeSender) count() int {
 	return len(s.sent)
 }
 
-func snap() availability.Snapshot {
+// adapters is what the dispatcher under test has enabled: Hetzner alone.
+var adapters = map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(nil, logger.NopPtr())}
+
+func snap(provider.ID) availability.Snapshot {
 	return availability.Snapshot{
 		Types:     []provider.Product{{Name: "cax21", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "arm"}},
 		Locations: []provider.Location{{Name: "fsn1", City: "Falkenstein"}, {Name: "nbg1", City: "Nuremberg"}, {Name: "hel1", City: "Helsinki"}},
@@ -154,7 +158,7 @@ func start(t *testing.T, store Store, senders map[notify.Channel]Sender, mutate 
 	if mutate != nil {
 		mutate(&cfg)
 	}
-	d := New(store, senders, snap, token.NewDeriver("k"), cfg, logger.NopPtr())
+	d := New(store, senders, snap, adapters, token.NewDeriver("k"), cfg, logger.NopPtr())
 	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
 	d.Start(ctx, &wg)
@@ -555,7 +559,7 @@ func TestLinksFilled(t *testing.T) {
 }
 
 func TestMetricsPreinitialized(t *testing.T) {
-	New(newStore(), nil, snap, token.NewDeriver("k"), DefaultConfig("https://s", "https://a"), logger.NopPtr())
+	New(newStore(), nil, snap, adapters, token.NewDeriver("k"), DefaultConfig("https://s", "https://a"), logger.NopPtr())
 	if n := testutil.CollectAndCount(alertsTotal); n < len(notify.Channels)*len(results) {
 		t.Fatalf("only %d alert series pre-initialized, want %d", n, len(notify.Channels)*len(results))
 	}
@@ -582,6 +586,46 @@ func TestThrottleNotCounted(t *testing.T) {
 		}
 		if got := testutil.ToFloat64(alertsTotal.WithLabelValues("ntfy", "throttled")) - before; got != 4 {
 			t.Fatalf("throttled metric +%v, want 4", got)
+		}
+	})
+}
+
+// An alert carries where and how to order, from the provider that reported it.
+func TestAlertForFillsProviderFields(t *testing.T) {
+	c := change(1, "fsn1")
+	a := AlertFor(snap(provider.Hetzner), adapters[provider.Hetzner], c)
+	want := notify.Alert{
+		EventID: 1, ServerType: "cax21", Location: "fsn1", City: "Falkenstein", Architecture: "arm", Cores: 4, MemoryGB: 8, DiskGB: 80,
+		PriceMonthly: "4.49", DetectedAt: c.At,
+		Provider: "hetzner", ProviderName: "Hetzner",
+		OrderURL:   "https://console.hetzner.com/create/server?type=cax21&location=fsn1",
+		OrderLabel: "Create in Hetzner Console",
+		Command:    "hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged",
+	}
+	if a != want {
+		t.Fatalf("alert\n got %+v\nwant %+v", a, want)
+	}
+}
+
+// After a rollback of PROVIDERS, the outbox may hold events of a provider
+// this process no longer has: it cannot say where to order, so it stays quiet
+// and leaves them for a process that can.
+func TestReplaySkipsProviderWithoutAdapter(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		st := newStore(watch{dest(1, notify.ChannelWebhook, "https://a.example/h"), "cax21", "fsn1"})
+		theirs := change(7, "fsn1")
+		theirs.Provider = "elsewhere"
+		st.replay = []availability.Change{theirs, change(8, "fsn1")}
+		s := &fakeSender{}
+		start(t, st, map[notify.Channel]Sender{notify.ChannelWebhook: s}, nil)
+		settle()
+		if s.count() != 1 || s.sent[0].EventID != 8 {
+			t.Fatalf("sent %d alerts, want only event 8: %+v", s.count(), s.sent)
+		}
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if st.dispatched[7] != 0 {
+			t.Fatal("the skipped event was closed as dispatched")
 		}
 	})
 }

@@ -138,3 +138,18 @@ func TestGetUpdatesUsesPollClient(t *testing.T) {
 		t.Fatalf("poll %d send %d", poll.n.Load(), send.n.Load())
 	}
 }
+
+func TestSendWithoutCommand(t *testing.T) {
+	srv := notifytest.NewServer(t)
+	srv.Body = `{"ok":true}`
+	if err := NewSender(newAPI(srv)).Send(context.Background(), notify.Destination{Target: "-1001"}, notifytest.Bare); err != nil {
+		t.Fatal(err)
+	}
+	body := string(srv.Last(t).Body)
+	if strings.Contains(body, "code") {
+		t.Fatalf("an empty command still makes a code element: %s", body)
+	}
+	if !strings.Contains(body, `"Order at Elsewhere"`) || !strings.Contains(body, "https://elsewhere.example/order/cax21") || strings.Contains(body, "Hetzner") {
+		t.Fatalf("button: %s", body)
+	}
+}

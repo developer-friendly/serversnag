@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/goccy/go-json"
@@ -41,5 +42,27 @@ func TestSendTestAndClassify(t *testing.T) {
 	srv.Status = http.StatusNotFound
 	if err := s.Send(context.Background(), notify.Destination{Target: srv.URL}, notifytest.Alert); !errors.Is(err, notify.ErrPermanent) {
 		t.Fatalf("404: %v", err)
+	}
+}
+
+// The button is the provider's own, and a provider without a one-line
+// command gets no empty code block.
+func TestSendWithoutCommand(t *testing.T) {
+	srv := notifytest.NewServer(t)
+	if err := New(srv.Client()).Send(context.Background(), notify.Destination{Target: srv.URL + "/services/A/B/C"}, notifytest.Bare); err != nil {
+		t.Fatal(err)
+	}
+	var got message
+	if err := json.Unmarshal(srv.Last(t).Body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Blocks) != 3 || got.Blocks[2].Type != "actions" {
+		t.Fatalf("blocks %+v", got.Blocks)
+	}
+	if b := got.Blocks[2].Elements[0]; b.Text.Text != "Order at Elsewhere" || b.URL != "https://elsewhere.example/order/cax21" {
+		t.Fatalf("button %+v", b)
+	}
+	if strings.Contains(string(srv.Last(t).Body), "```") {
+		t.Fatalf("an empty command still makes a code block: %s", srv.Last(t).Body)
 	}
 }

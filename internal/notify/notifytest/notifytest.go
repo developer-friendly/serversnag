@@ -18,7 +18,19 @@ var Alert = notify.Alert{
 	Architecture: "arm", Cores: 4, MemoryGB: 8, DiskGB: 80, PriceMonthly: "4.49",
 	DetectedAt: time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC),
 	ManageURL:  "https://serversnag.com/manage/#t=abc",
+	Provider:   "hetzner", ProviderName: "Hetzner",
+	OrderURL:   "https://console.hetzner.com/create/server?type=cax21&location=fsn1",
+	OrderLabel: "Create in Hetzner Console",
+	Command:    "hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged",
 }
+
+// Bare is Alert from a provider that has no one-line command to offer.
+var Bare = func() notify.Alert {
+	a := Alert
+	a.Provider, a.ProviderName = "elsewhere", "Elsewhere"
+	a.OrderURL, a.OrderLabel, a.Command = "https://elsewhere.example/order/cax21", "Order at Elsewhere", ""
+	return a
+}()
 
 // Request is what a fake provider received.
 type Request struct {

@@ -206,7 +206,12 @@ func (s *server) testMe(w http.ResponseWriter, r *http.Request) {
 	}
 	snap := s.Snapshot()
 	p := samplePair(snap, sub.Watches[0])
-	a := dispatch.AlertFor(snap, availability.Change{Pair: p, Available: true, At: time.Now(), Alert: true})
+	adapter, enabled := s.Adapters[p.Provider]
+	if !enabled {
+		httperr.BadRequest(w, httperr.MsgChannelDisabled, httperr.CodeChannelDisabled)
+		return
+	}
+	a := dispatch.AlertFor(snap, adapter, availability.Change{Pair: p, Available: true, At: time.Now(), Alert: true})
 	a.Test = true
 	a.ManageURL = s.manageURL(sub.ID)
 	a.UnsubscribeURL = s.Cfg.APIBaseURL + "/api/v1/unsubscribe?t=" + s.Tok.Token(token.PurposeUnsubscribe, sub.ID)

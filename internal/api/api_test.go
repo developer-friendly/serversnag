@@ -15,6 +15,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/provider"
+	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
 )
 
 var now = time.Date(2026, 11, 11, 14, 0, 0, 0, time.UTC)
@@ -55,7 +56,8 @@ func testConfig() *config.Config {
 
 func testServer(t *testing.T, mutate func(*Deps)) http.Handler {
 	t.Helper()
-	d := Deps{Snapshot: testSnapshot, Stats: fakeStats{}, Cfg: testConfig(), Log: logger.NopPtr(), Now: func() time.Time { return now }}
+	d := Deps{Snapshot: testSnapshot, Stats: fakeStats{}, Cfg: testConfig(), Log: logger.NopPtr(), Now: func() time.Time { return now },
+		Adapters: map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(nil, logger.NopPtr())}}
 	if mutate != nil {
 		mutate(&d)
 	}
