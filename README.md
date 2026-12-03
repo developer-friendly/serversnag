@@ -55,6 +55,10 @@ Everything is an environment variable.
 one with its meaning and default. Telegram, email and browser push turn on when their settings are
 present; ntfy, Discord, Slack and webhooks need none.
 
+`PROVIDERS` lists the providers an instance tracks; this version has one, `hetzner`. The API
+answers for Hetzner unless a request names another with `?provider=`, and
+`GET /api/v1/providers` lists the ones an instance tracks.
+
 ## Self-hosting
 
 Self-hosting is possible but not supported. If you run your own:

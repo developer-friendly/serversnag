@@ -5,19 +5,25 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
+	"slices"
+	"strings"
 
 	"github.com/caarlos0/env/v11"
+
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 // Config is every setting the service reads from the environment.
 type Config struct {
-	HTTPAddr            string `env:"HTTP_ADDR" envDefault:"127.0.0.1:8080"`
-	DatabasePath        string `env:"DATABASE_PATH" envDefault:"/var/lib/serversnag/serversnag.db"`
-	HCloudToken         string `env:"HCLOUD_TOKEN"`
-	HCloudAPIBaseURL    string `env:"HCLOUD_API_BASE_URL" envDefault:"https://api.hetzner.cloud/v1"`
-	PollIntervalSeconds int    `env:"POLL_INTERVAL_SECONDS" envDefault:"2"`
-	SiteURL             string `env:"SITE_URL"`
-	APIBaseURL          string `env:"API_BASE_URL"`
+	HTTPAddr     string `env:"HTTP_ADDR" envDefault:"127.0.0.1:8080"`
+	DatabasePath string `env:"DATABASE_PATH" envDefault:"/var/lib/serversnag/serversnag.db"`
+	// Providers are the providers to track, by id. See EnabledProviders.
+	Providers           []string `env:"PROVIDERS" envDefault:"hetzner"`
+	HCloudToken         string   `env:"HCLOUD_TOKEN"`
+	HCloudAPIBaseURL    string   `env:"HCLOUD_API_BASE_URL" envDefault:"https://api.hetzner.cloud/v1"`
+	PollIntervalSeconds int      `env:"POLL_INTERVAL_SECONDS" envDefault:"2"`
+	SiteURL             string   `env:"SITE_URL"`
+	APIBaseURL          string   `env:"API_BASE_URL"`
 
 	TelegramBotToken    string `env:"TELEGRAM_BOT_TOKEN"`
 	TelegramBotUsername string `env:"TELEGRAM_BOT_USERNAME"`
@@ -56,6 +62,36 @@ type Config struct {
 
 const minKeyLen = 32
 
+// known are the providers this version has an adapter for.
+var known = []provider.ID{provider.Hetzner}
+
+// EnabledProviders splits PROVIDERS into the providers this version tracks,
+// in the order listed, and the ids it does not know. Nothing listed means
+// Hetzner. An unknown id is skipped, not refused: a newer version may know
+// it, and listing it must not stop this one from starting after a rollback.
+func (c *Config) EnabledProviders() (enabled, unknown []provider.ID) {
+	for _, raw := range c.Providers {
+		id := provider.ID(strings.ToLower(strings.TrimSpace(raw)))
+		switch {
+		case id == "":
+		case !slices.Contains(known, id):
+			unknown = append(unknown, id)
+		case !slices.Contains(enabled, id):
+			enabled = append(enabled, id)
+		}
+	}
+	if len(enabled) == 0 && len(unknown) == 0 {
+		enabled = []provider.ID{provider.Hetzner}
+	}
+	return enabled, unknown
+}
+
+// Tracks reports whether id is among the enabled providers.
+func (c *Config) Tracks(id provider.ID) bool {
+	enabled, _ := c.EnabledProviders()
+	return slices.Contains(enabled, id)
+}
+
 // Load parses the environment. Call Validate on the result.
 func Load() (*Config, error) {
 	var c Config
@@ -67,7 +103,22 @@ func Load() (*Config, error) {
 
 // Validate returns every configuration problem at once.
 func (c *Config) Validate() (errs []string) {
-	if c.HCloudToken == "" {
+	if enabled, _ := c.EnabledProviders(); len(enabled) == 0 {
+		names := make([]string, len(known))
+		for i, id := range known {
+			names[i] = string(id)
+		}
+		errs = append(errs, "PROVIDERS names no provider this version knows (it knows: "+strings.Join(names, ", ")+")")
+	}
+	seen := map[string]bool{}
+	for _, raw := range c.Providers {
+		id := strings.ToLower(strings.TrimSpace(raw))
+		if seen[id] {
+			errs = append(errs, "PROVIDERS lists "+id+" more than once")
+		}
+		seen[id] = true
+	}
+	if c.Tracks(provider.Hetzner) && c.HCloudToken == "" {
 		errs = append(errs, "HCLOUD_TOKEN is required")
 	}
 	for _, k := range []struct{ name, val string }{

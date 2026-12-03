@@ -68,7 +68,7 @@ func start(t *testing.T, watches []models.Watch) *harness {
 
 // startWith boots the app like start. mutate adjusts the configuration before
 // it is validated; seed adds destinations next to the default webhook one.
-func startWith(t *testing.T, watches []models.Watch, mutate func(*config.Config), seedMore func(context.Context, *storage.SubStore)) *harness {
+func startWith(t *testing.T, watches []models.Watch, mutate func(*config.Config), seedMore func(context.Context, *storage.SubStore), opts ...app.Option) *harness {
 	t.Helper()
 	fixture, err := os.ReadFile("../hcloud/testdata/server_types.json")
 	if err != nil {
@@ -103,7 +103,7 @@ func startWith(t *testing.T, watches []models.Watch, mutate func(*config.Config)
 		t.Fatalf("config: %v", errs)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	a, err := app.New(ctx, cfg, logger.NopPtr(), "e2e")
+	a, err := app.New(ctx, cfg, logger.NopPtr(), "e2e", opts...)
 	if err != nil {
 		t.Fatal(err)
 	}

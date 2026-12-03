@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -53,14 +54,29 @@ type App struct {
 	cfg        *config.Config
 	log        *logger.Logger
 	db         *sql.DB
-	poller     *availability.Poller
+	pollers    []*availability.Poller
 	dispatcher *dispatch.Dispatcher
 	bot        *bot.Bot
 	handler    http.Handler
 }
 
+// source is one provider to track and how often to ask it.
+type source struct {
+	adapter  provider.Adapter
+	interval time.Duration
+}
+
+// Option adjusts how the app is built.
+type Option func(*[]source)
+
+// WithAdapter tracks one more provider, asked every interval. The providers
+// of a real run come from PROVIDERS; this is how a test adds its own.
+func WithAdapter(a provider.Adapter, interval time.Duration) Option {
+	return func(s *[]source) { *s = append(*s, source{a, interval}) }
+}
+
 // New opens storage, restores state and builds every component.
-func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version string) (*App, error) {
+func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version string, opts ...Option) (*App, error) {
 	digest, err := buildinfo.ExecutableDigest()
 	if err != nil {
 		log.Warn().Err(err).Msg("executable digest unavailable")
@@ -75,11 +91,33 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 	case err != nil:
 		return nil, errors.Join(err, sqlDB.Close())
 	}
+	// One adapter per provider PROVIDERS lists and this version knows. Each
+	// is polled on its own: a slow or failing one never delays another.
+	fixed := httpclient.New(sendTimeout)
+	var sources []source
+	enabled, unknown := cfg.EnabledProviders()
+	for _, id := range unknown {
+		log.Warn().Str("provider", string(id)).Msg("PROVIDERS names a provider this version does not know; skipped")
+	}
+	if slices.Contains(enabled, provider.Hetzner) {
+		hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
+		sources = append(sources, source{hetzner.New(hc, log), time.Duration(cfg.PollIntervalSeconds) * time.Second})
+	}
+	for _, opt := range opts {
+		opt(&sources)
+	}
+	adapters := map[provider.ID]provider.Adapter{}
+	ids := make([]provider.ID, 0, len(sources))
+	for _, s := range sources {
+		adapters[s.adapter.ID()] = s.adapter
+		ids = append(ids, s.adapter.ID())
+	}
+
 	pairs := storage.NewAvailabilityStore(sqlDB)
 	if err := pairs.BridgeLegacyCatalog(ctx); err != nil {
 		return nil, errors.Join(err, sqlDB.Close())
 	}
-	tracker := availability.NewTracker(pairs, log, provider.Hetzner)
+	tracker := availability.NewTracker(pairs, log, ids...)
 	if err := tracker.Load(ctx); err != nil {
 		return nil, errors.Join(err, sqlDB.Close())
 	}
@@ -91,7 +129,6 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 	if cfg.DevAllowPrivateTargets {
 		userClient = httpclient.New(sendTimeout)
 	}
-	fixed := httpclient.New(sendTimeout)
 
 	senders := map[notify.Channel]dispatch.Sender{}
 	testers := map[notify.Channel]api.Tester{}
@@ -132,13 +169,12 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		confirmMailer = m
 	}
 
-	hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
-	adapters := map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(hc, log)}
 	a.dispatcher = dispatch.New(storage.NewDispatchStore(sqlDB), senders, tracker.Snapshot, adapters, tok,
 		dispatch.DefaultConfig(cfg.SiteURL, cfg.APIBaseURL), log)
 	hub := api.NewHub(2000, 10, tracker.Snapshot, adapters, time.Now, log)
-	a.poller = availability.NewPoller(adapters[provider.Hetzner], tracker, time.Duration(cfg.PollIntervalSeconds)*time.Second, log,
-		a.dispatcher.Handle, hub.Publish)
+	for _, s := range sources {
+		a.pollers = append(a.pollers, availability.NewPoller(s.adapter, tracker, s.interval, log, a.dispatcher.Handle, hub.Publish))
+	}
 
 	alertSenders := map[notify.Channel]api.AlertSender{}
 	for ch, s := range senders {
@@ -195,12 +231,18 @@ func (a *App) Run(ctx context.Context) error {
 			}
 		})
 	}
+	var polls sync.WaitGroup
+	for _, p := range a.pollers {
+		polls.Go(func() {
+			if err := p.Run(ctx); err != nil {
+				a.log.Error().Err(err).Msg("poller")
+			}
+		})
+	}
 	pollDone := make(chan struct{})
 	wg.Go(func() {
 		defer close(pollDone)
-		if err := a.poller.Run(ctx); err != nil {
-			a.log.Error().Err(err).Msg("poller")
-		}
+		polls.Wait()
 	})
 	serveErr := make(chan error, 1)
 	wg.Go(func() {
