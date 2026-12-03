@@ -17,17 +17,18 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
 // StatsStore serves the 30-day history on type pages.
 type StatsStore interface {
-	TypeStats(ctx context.Context, serverType string, since time.Time) ([]models.LocationStats, error)
+	TypeStats(ctx context.Context, id provider.ID, serverType string, since time.Time) ([]models.LocationStats, error)
 }
 
 // Deps is everything the API needs. Later features add their own fields.
 type Deps struct {
-	Snapshot func() availability.Snapshot
+	Snapshot func(provider.ID) availability.Snapshot
 	Stats    StatsStore
 	Cfg      *config.Config
 	Log      *logger.Logger
@@ -38,7 +39,9 @@ type Deps struct {
 	Testers  map[notify.Channel]Tester
 	Mailer   ConfirmMailer // nil when email is off
 	Tok      *token.Deriver
-	Senders  map[notify.Channel]AlertSender  // for test alerts
+	Senders  map[notify.Channel]AlertSender // for test alerts
+	// Adapters are the enabled providers: where and how to order comes from them.
+	Adapters map[provider.ID]provider.Adapter
 	Ready    func(ctx context.Context) error // /readyz: the database answers
 	Version  string
 	Digest   string
@@ -97,6 +100,7 @@ func notFound(w http.ResponseWriter, _ *http.Request) { httperr.NotFound(w) }
 func (s *server) routes(api chi.Router) {
 	api.Get("/meta", s.meta)
 	api.Get("/availability", s.availability)
+	api.Get("/providers", s.providers)
 	api.Get("/server-types/{name}", s.serverType)
 	if s.Altcha != nil {
 		api.With(s.limChallenge.middleware).Get("/altcha/challenge", s.Altcha.Challenge)

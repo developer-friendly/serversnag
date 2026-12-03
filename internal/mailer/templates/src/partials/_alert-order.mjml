@@ -1,0 +1,6 @@
+<mj-section css-class="ss-card" background-color="#ffffff" padding="12px 28px 16px">
+  <mj-column>
+    <mj-button href="{{.Content.ConsoleURL}}">{{- " " -}} {{- .Content.OrderLabel -}} {{- " " -}}</mj-button>
+    <mj-text css-class="ss-muted" font-size="13px" color="#56606c">{{.Content.ProviderName}} reports this type orderable as of the time above. Stock often sells out within minutes. <a href="{{.ManageURL}}" style="color:#56606c;text-decoration:underline">Stop these alerts</a></mj-text>
+  </mj-column>
+</mj-section>

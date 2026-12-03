@@ -10,6 +10,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/db"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/tsid"
 )
 
@@ -19,9 +20,10 @@ type DispatchStore struct{ db *sql.DB }
 // NewDispatchStore wraps sqlDB.
 func NewDispatchStore(sqlDB *sql.DB) *DispatchStore { return &DispatchStore{db: sqlDB} }
 
-// MatchDestinations returns active destinations watching the pair (or the type in any location).
-func (s *DispatchStore) MatchDestinations(ctx context.Context, serverType, location string) ([]notify.Destination, error) {
-	rows, err := db.New(s.db).MatchDestinations(ctx, db.MatchDestinationsParams{ServerType: serverType, Location: location})
+// MatchDestinations returns active destinations watching the provider's pair
+// (or its type in any location).
+func (s *DispatchStore) MatchDestinations(ctx context.Context, id provider.ID, serverType, location string) ([]notify.Destination, error) {
+	rows, err := db.New(s.db).MatchDestinations(ctx, db.MatchDestinationsParams{Provider: string(id), ServerType: serverType, Location: location})
 	if err != nil {
 		return nil, fmt.Errorf("match destinations: %w", err)
 	}
@@ -112,7 +114,7 @@ func (s *DispatchStore) ListUndispatchedAlertEvents(ctx context.Context, since t
 			return nil, err
 		}
 		out = append(out, availability.Change{
-			EventID: r.ID, Pair: availability.Pair{ServerType: r.ServerType, Location: r.Location},
+			EventID: r.ID, Pair: availability.Pair{Provider: provider.ID(r.Provider), ServerType: r.ServerType, Location: r.Location},
 			Available: r.Available != 0, At: at, Alert: true,
 		})
 	}

@@ -1,0 +1,13 @@
+<mjml lang="en">
+  <mj-head>
+    <mj-title>{{.Content.Title}}</mj-title>
+    <mj-preview>{{.Content.ProviderName}} reports {{.Content.Title}}. Create it before it sells out.</mj-preview>
+    <mj-include path="./partials/_head.mjml" />
+  </mj-head>
+  <mj-body background-color="#f3f5f7" width="560px" css-class="ss-body">
+    <mj-include path="./partials/_header.mjml" />
+    <mj-include path="./partials/_alert-title.mjml" />
+    <mj-include path="./partials/_alert-order.mjml" />
+    <mj-include path="./partials/_footer.mjml" />
+  </mj-body>
+</mjml>

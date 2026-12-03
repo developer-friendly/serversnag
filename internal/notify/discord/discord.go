@@ -41,10 +41,14 @@ func New(client *http.Client) *Sender { return &Sender{client: client} }
 
 // Send posts the alert as an embed.
 func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert) error {
+	description := notify.SpecsLine(a)
+	if a.Command != "" {
+		description += "\n```" + a.Command + "```"
+	}
 	return s.post(ctx, d.Target, message{Embeds: []embed{{
 		Title:       notify.Title(a),
-		URL:         notify.ConsoleURL(a),
-		Description: notify.SpecsLine(a) + "\n```" + notify.Command(a) + "```\n[Stop these alerts](" + a.ManageURL + ")",
+		URL:         a.OrderURL,
+		Description: description + "\n[Stop these alerts](" + a.ManageURL + ")",
 		Color:       color,
 		Timestamp:   a.DetectedAt.UTC().Format(time.RFC3339),
 	}}})

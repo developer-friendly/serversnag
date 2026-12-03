@@ -70,7 +70,7 @@ func (m *Mailer) SendGoodbye(ctx context.Context, to string) error {
 
 // SendAlert sends one availability alert with one-click unsubscribe.
 func (m *Mailer) SendAlert(ctx context.Context, to string, a notify.Alert) error {
-	return m.send(ctx, to, notify.Title(a), tplAlert, envelopeFor(m.cfg, a.ManageURL, a.UnsubscribeURL, alertDataFor(a)))
+	return m.send(ctx, to, notify.Title(a), alertTemplate(a), envelopeFor(m.cfg, a.ManageURL, a.UnsubscribeURL, alertDataFor(a)))
 }
 
 func (m *Mailer) send(ctx context.Context, to, subject string, n templateName, env envelope) error {

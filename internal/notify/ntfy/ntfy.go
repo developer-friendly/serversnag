@@ -16,7 +16,7 @@ func New(client *http.Client) *Sender { return &Sender{client: client} }
 
 // Send publishes the alert with urgent priority and action buttons.
 func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert) error {
-	console := notify.ConsoleURL(a)
+	console := a.OrderURL
 	h := http.Header{
 		"Title":    {notify.Title(a)},
 		"Priority": {"urgent"},
@@ -24,7 +24,10 @@ func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert)
 		"Click":    {console},
 		"Actions":  {"view, Create server, " + console + "; view, Stop alerts, " + a.ManageURL},
 	}
-	body := notify.SpecsLine(a) + "\n" + notify.Command(a)
+	body := notify.SpecsLine(a)
+	if a.Command != "" {
+		body += "\n" + a.Command
+	}
 	return notify.PostClassified(ctx, s.client, d.Target, "text/plain; charset=utf-8", []byte(body), h)
 }
 

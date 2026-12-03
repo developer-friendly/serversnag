@@ -1,0 +1,13 @@
+{
+  "status": 404,
+  "header": {
+    "Access-Control-Allow-Origin": "http://localhost:4173",
+    "Cache-Control": "",
+    "Content-Type": "application/json",
+    "Vary": "Origin"
+  },
+  "body": {
+    "error": "Not found.",
+    "code": "not_found"
+  }
+}

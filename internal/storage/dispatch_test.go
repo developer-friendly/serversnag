@@ -9,6 +9,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/db"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 func TestDispatchStore(t *testing.T) {
@@ -18,7 +19,7 @@ func TestDispatchStore(t *testing.T) {
 	addDest(t, q, 1, "active", [2]string{"cax21", "*"})
 	st := NewDispatchStore(sqlDB)
 
-	dests, err := st.MatchDestinations(ctx, "cax21", "fsn1")
+	dests, err := st.MatchDestinations(ctx, provider.Hetzner, "cax21", "fsn1")
 	if err != nil || len(dests) != 1 || dests[0].ID != 1 || dests[0].Channel != notify.ChannelWebhook {
 		t.Fatalf("match %+v %v", dests, err)
 	}
@@ -37,7 +38,7 @@ func TestDispatchStore(t *testing.T) {
 	if err := st.Disable(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
-	if dests, _ := st.MatchDestinations(ctx, "cax21", "fsn1"); len(dests) != 0 {
+	if dests, _ := st.MatchDestinations(ctx, provider.Hetzner, "cax21", "fsn1"); len(dests) != 0 {
 		t.Fatal("disabled destination still matches")
 	}
 
@@ -51,7 +52,7 @@ func TestDispatchStore(t *testing.T) {
 	}
 
 	as := NewAvailabilityStore(sqlDB)
-	p := availability.Pair{ServerType: "cax21", Location: "fsn1"}
+	p := availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}
 	if err := as.SaveChanges(ctx, []availability.Change{
 		{EventID: 100, Pair: p, Available: true, At: now.Add(-90 * time.Second), Alert: true},
 		{EventID: 101, Pair: p, Available: false, At: now.Add(-80 * time.Second)},

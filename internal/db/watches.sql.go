@@ -10,8 +10,8 @@ import (
 )
 
 const copyWatches = `-- name: CopyWatches :exec
-INSERT OR IGNORE INTO watches (destination_id, server_type, location)
-SELECT ?1, src.server_type, src.location FROM watches AS src WHERE src.destination_id = ?2
+INSERT OR IGNORE INTO watches (destination_id, provider, server_type, location)
+SELECT ?1, src.provider, src.server_type, src.location FROM watches AS src WHERE src.destination_id = ?2
 `
 
 type CopyWatchesParams struct {
@@ -45,26 +45,33 @@ func (q *Queries) DeleteWatches(ctx context.Context, destinationID int64) error 
 }
 
 const insertWatch = `-- name: InsertWatch :exec
-INSERT OR IGNORE INTO watches (destination_id, server_type, location)
-VALUES (?1, ?2, ?3)
+INSERT OR IGNORE INTO watches (destination_id, provider, server_type, location)
+VALUES (?1, ?2, ?3, ?4)
 `
 
 type InsertWatchParams struct {
 	DestinationID int64  `json:"destination_id"`
+	Provider      string `json:"provider"`
 	ServerType    string `json:"server_type"`
 	Location      string `json:"location"`
 }
 
 func (q *Queries) InsertWatch(ctx context.Context, arg InsertWatchParams) error {
-	_, err := q.db.ExecContext(ctx, insertWatch, arg.DestinationID, arg.ServerType, arg.Location)
+	_, err := q.db.ExecContext(ctx, insertWatch,
+		arg.DestinationID,
+		arg.Provider,
+		arg.ServerType,
+		arg.Location,
+	)
 	return err
 }
 
 const listWatches = `-- name: ListWatches :many
-SELECT server_type, location FROM watches WHERE destination_id = ?1 ORDER BY server_type, location
+SELECT provider, server_type, location FROM watches WHERE destination_id = ?1 ORDER BY server_type, location
 `
 
 type ListWatchesRow struct {
+	Provider   string `json:"provider"`
 	ServerType string `json:"server_type"`
 	Location   string `json:"location"`
 }
@@ -78,7 +85,7 @@ func (q *Queries) ListWatches(ctx context.Context, destinationID int64) ([]ListW
 	items := []ListWatchesRow{}
 	for rows.Next() {
 		var i ListWatchesRow
-		if err := rows.Scan(&i.ServerType, &i.Location); err != nil {
+		if err := rows.Scan(&i.Provider, &i.ServerType, &i.Location); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -96,10 +103,11 @@ const matchDestinations = `-- name: MatchDestinations :many
 SELECT DISTINCT d.id, d.channel, d.target, d.secret
 FROM destinations d
 JOIN watches w ON w.destination_id = d.id
-WHERE d.status = 'active' AND w.server_type = ?1 AND w.location IN (?2, '*')
+WHERE d.status = 'active' AND w.provider = ?1 AND w.server_type = ?2 AND w.location IN (?3, '*')
 `
 
 type MatchDestinationsParams struct {
+	Provider   string `json:"provider"`
 	ServerType string `json:"server_type"`
 	Location   string `json:"location"`
 }
@@ -112,7 +120,7 @@ type MatchDestinationsRow struct {
 }
 
 func (q *Queries) MatchDestinations(ctx context.Context, arg MatchDestinationsParams) ([]MatchDestinationsRow, error) {
-	rows, err := q.db.QueryContext(ctx, matchDestinations, arg.ServerType, arg.Location)
+	rows, err := q.db.QueryContext(ctx, matchDestinations, arg.Provider, arg.ServerType, arg.Location)
 	if err != nil {
 		return nil, err
 	}

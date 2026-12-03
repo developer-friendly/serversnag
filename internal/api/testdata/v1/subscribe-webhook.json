@@ -1,0 +1,13 @@
+{
+  "status": 201,
+  "body": {
+    "id": "\u003cid\u003e",
+    "status": "active",
+    "next": {
+      "kind": "done",
+      "url": ""
+    },
+    "manage_url": "https://serversnag.com/manage/#t=\u003ctoken\u003e",
+    "webhook_secret": "\u003csecret\u003e"
+  }
+}

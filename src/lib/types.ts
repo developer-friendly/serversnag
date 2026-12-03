@@ -19,6 +19,8 @@ export interface ServerTypeBody {
   architecture: string;
   cpu_type: string;
   category: string;
+  /** The provider that sells it. Absent from an API older than the field. */
+  provider?: string;
 }
 
 export interface CellBody {
@@ -28,6 +30,15 @@ export interface CellBody {
   changed_at: string;
   last_available_at: string | null;
   price_monthly: string;
+  provider?: string;
+  /** available, low, unavailable or unknown; absent when the provider states none. */
+  stock?: string;
+  /** The provider's wording when delivery is not immediate, e.g. "24H". */
+  lead_time?: string;
+  /** Where to order this type in this location. */
+  order_url?: string;
+  /** A one-line way to order from a terminal; absent when the provider has none. */
+  command?: string;
 }
 
 export interface AvailabilityResponse {
@@ -36,6 +47,18 @@ export interface AvailabilityResponse {
   locations: LocationBody[];
   server_types: ServerTypeBody[];
   cells: CellBody[];
+  provider?: string;
+}
+
+export interface ProviderBody {
+  id: string;
+  name: string;
+  checked_at: string;
+  server_types: number;
+}
+
+export interface ProvidersResponse {
+  providers: ProviderBody[];
 }
 
 export interface LocationStats {
@@ -59,6 +82,8 @@ export interface MetaResponse {
 export interface Watch {
   server_type: string;
   location: string;
+  /** Left out, the watch is Hetzner's. The API always answers with it. */
+  provider?: string;
 }
 
 export interface CreateRequest {

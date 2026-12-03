@@ -70,3 +70,22 @@ func TestSendClassifies(t *testing.T) {
 		t.Fatalf("429 body: %v", err)
 	}
 }
+
+func TestSendWithoutCommand(t *testing.T) {
+	srv := notifytest.NewServer(t)
+	d := notify.Destination{Channel: notify.ChannelDiscord, Target: srv.URL + "/api/webhooks/1/tok"}
+	if err := New(srv.Client()).Send(context.Background(), d, notifytest.Bare); err != nil {
+		t.Fatal(err)
+	}
+	var got message
+	if err := json.Unmarshal(srv.Last(t).Body, &got); err != nil {
+		t.Fatal(err)
+	}
+	e := got.Embeds[0]
+	if e.URL != "https://elsewhere.example/order/cax21" || strings.Contains(e.Description, "```") {
+		t.Fatalf("embed %+v", e)
+	}
+	if want := notify.SpecsLine(notifytest.Bare) + "\n[Stop these alerts](https://serversnag.com/manage/#t=abc)"; e.Description != want {
+		t.Fatalf("description %q, want %q", e.Description, want)
+	}
+}

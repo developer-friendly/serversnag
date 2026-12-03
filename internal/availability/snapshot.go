@@ -4,36 +4,34 @@ import (
 	"sort"
 	"time"
 
-	"github.com/developer-friendly/serversnag/internal/hcloud"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
-// Snapshot is a consistent copy of everything the API and dispatcher read.
+// Snapshot is a consistent copy of everything the API and dispatcher read
+// about one provider.
 type Snapshot struct {
+	Provider  provider.ID
 	CheckedAt time.Time
-	Types     []hcloud.ServerType
-	Locations []hcloud.Location
+	Types     []provider.Product
+	Locations []provider.Location
 	Cells     []Cell
 }
 
-// SetLocations stores the location list (city and country names).
-func (t *Tracker) SetLocations(locs []hcloud.Location) {
+// Snapshot copies the current state of one provider, cells sorted by type
+// then location. A provider that is not enabled has an empty one.
+func (t *Tracker) Snapshot(id provider.ID) Snapshot {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.locations = locs
-}
-
-// Snapshot copies the current state, cells sorted by type then location.
-func (t *Tracker) Snapshot() Snapshot {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	s := Snapshot{
-		CheckedAt: t.checkedAt,
-		Types:     append([]hcloud.ServerType(nil), t.types...),
-		Locations: append([]hcloud.Location(nil), t.locations...),
-		Cells:     make([]Cell, 0, len(t.cells)),
+	s := Snapshot{Provider: id, Cells: []Cell{}}
+	if b, ok := t.boards[id]; ok {
+		s.CheckedAt = b.checkedAt
+		s.Types = append([]provider.Product(nil), b.products...)
+		s.Locations = append([]provider.Location(nil), b.locations...)
 	}
-	for _, c := range t.cells {
-		s.Cells = append(s.Cells, *c)
+	for p, c := range t.cells {
+		if p.Provider == id {
+			s.Cells = append(s.Cells, *c)
+		}
 	}
 	sort.Slice(s.Cells, func(i, j int) bool { return less(s.Cells[i].Pair, s.Cells[j].Pair) })
 	return s

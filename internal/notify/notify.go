@@ -59,6 +59,13 @@ type Alert struct {
 	ManageURL      string
 	UnsubscribeURL string
 	Test           bool
+
+	// From the provider that reported the stock.
+	Provider     string // its id: "hetzner"
+	ProviderName string // as written in a sentence: "Hetzner"
+	OrderURL     string // where to order this type in this location
+	OrderLabel   string // the text of the button that opens OrderURL
+	Command      string // a one-line way to order from a terminal; empty when the provider has none
 }
 
 var (

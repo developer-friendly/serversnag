@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "header": {
+    "Access-Control-Allow-Origin": "http://localhost:4173",
+    "Cache-Control": "public, max-age=1",
+    "Content-Type": "application/json",
+    "Vary": "Origin"
+  },
+  "body": {
+    "server_type": {
+      "name": "cax21",
+      "description": "CAX21",
+      "cores": 4,
+      "memory_gb": 8,
+      "disk_gb": 80,
+      "architecture": "arm",
+      "cpu_type": "shared",
+      "category": "cost_optimized"
+    },
+    "cells": [
+      {
+        "server_type": "cax21",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "10.4900000000000000"
+      },
+      {
+        "server_type": "cax21",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "10.4900000000000000"
+      },
+      {
+        "server_type": "cax21",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "10.4900000000000000"
+      }
+    ],
+    "stats": []
+  }
+}

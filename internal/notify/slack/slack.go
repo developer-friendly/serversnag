@@ -42,15 +42,18 @@ func New(client *http.Client) *Sender { return &Sender{client: client} }
 // Send posts the alert as blocks with two buttons.
 func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert) error {
 	title := notify.Title(a)
-	return s.post(ctx, d.Target, message{Text: title, Blocks: []block{
+	blocks := []block{
 		{Type: "header", Text: &text{Type: "plain_text", Text: title}},
 		{Type: "section", Text: &text{Type: "mrkdwn", Text: notify.SpecsLine(a)}},
-		{Type: "section", Text: &text{Type: "mrkdwn", Text: "```" + notify.Command(a) + "```"}},
-		{Type: "actions", Elements: []element{
-			{Type: "button", Text: text{Type: "plain_text", Text: "Create in Hetzner Console"}, URL: notify.ConsoleURL(a)},
-			{Type: "button", Text: text{Type: "plain_text", Text: "Stop these alerts"}, URL: a.ManageURL},
-		}},
+	}
+	if a.Command != "" {
+		blocks = append(blocks, block{Type: "section", Text: &text{Type: "mrkdwn", Text: "```" + a.Command + "```"}})
+	}
+	blocks = append(blocks, block{Type: "actions", Elements: []element{
+		{Type: "button", Text: text{Type: "plain_text", Text: a.OrderLabel}, URL: a.OrderURL},
+		{Type: "button", Text: text{Type: "plain_text", Text: "Stop these alerts"}, URL: a.ManageURL},
 	}})
+	return s.post(ctx, d.Target, message{Text: title, Blocks: blocks})
 }
 
 // SendTest posts the verification message.

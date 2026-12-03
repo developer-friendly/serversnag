@@ -44,3 +44,17 @@ func TestSendTestAndClassify(t *testing.T) {
 		t.Fatalf("410: %v", err)
 	}
 }
+
+func TestSendWithoutCommand(t *testing.T) {
+	srv := notifytest.NewServer(t)
+	if err := New(srv.Client()).Send(context.Background(), notify.Destination{Target: srv.URL + "/serversnag-abc"}, notifytest.Bare); err != nil {
+		t.Fatal(err)
+	}
+	r := srv.Last(t)
+	if string(r.Body) != notify.SpecsLine(notifytest.Bare) {
+		t.Fatalf("body %q: want the specs line alone, no trailing blank line", r.Body)
+	}
+	if r.Header.Get("Click") != "https://elsewhere.example/order/cax21" || !strings.HasPrefix(r.Header.Get("Actions"), "view, Create server, https://elsewhere.example/order/cax21;") {
+		t.Fatalf("headers %+v", r.Header)
+	}
+}

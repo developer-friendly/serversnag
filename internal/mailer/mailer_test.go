@@ -21,6 +21,10 @@ var sampleAlert = notify.Alert{
 	PriceMonthly: "4.49", DetectedAt: time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC),
 	ManageURL:      "https://serversnag.com/manage/#t=MANAGE",
 	UnsubscribeURL: "https://api.serversnag.com/api/v1/unsubscribe?t=UNSUB",
+	Provider:       "hetzner", ProviderName: "Hetzner",
+	OrderURL:   "https://console.hetzner.com/create/server?type=cax21&location=fsn1",
+	OrderLabel: "Create in Hetzner Console",
+	Command:    "hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged",
 }
 
 func testConfig(host string, port int) Config {
@@ -140,5 +144,35 @@ func TestPlainTextPart(t *testing.T) {
 	body := string(srv.Messages()[0].Body)
 	if !strings.Contains(body, "Content-Type: text/plain") || !strings.Contains(body, "Content-Type: text/html") {
 		t.Fatal("want both text and html parts")
+	}
+}
+
+// The alert email names the provider that reported the stock, links to its
+// order page, and has no empty code box for a provider without a command.
+func TestAlertFromAnotherProvider(t *testing.T) {
+	m, err := New(testConfig("localhost", 25))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := sampleAlert
+	a.Provider, a.ProviderName = "elsewhere", "Elsewhere"
+	a.OrderURL, a.OrderLabel, a.Command = "https://elsewhere.example/order/cax21", "Order at Elsewhere", ""
+	body, err := m.render(alertTemplate(a), envelopeFor(m.cfg, a.ManageURL, a.UnsubscribeURL, alertDataFor(a)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "alert-bare", body)
+	if alertTemplate(sampleAlert) != tplAlert {
+		t.Error("an alert with a command must keep the template it always had")
+	}
+	for _, want := range []string{"Elsewhere reports CAX21 available in fsn1", "Elsewhere reports this type orderable", "> Order at Elsewhere </a>", `href="https://elsewhere.example/order/cax21"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("alert missing %q", want)
+		}
+	}
+	for _, not := range []string{"Hetzner", "hcloud", `ss-code"`} {
+		if strings.Contains(body, not) {
+			t.Errorf("alert from another provider still contains %q", not)
+		}
 	}
 }

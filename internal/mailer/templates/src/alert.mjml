@@ -1,30 +1,18 @@
 <mjml lang="en">
   <mj-head>
     <mj-title>{{.Content.Title}}</mj-title>
-    <mj-preview>Hetzner reports {{.Content.Title}}. Create it before it sells out.</mj-preview>
+    <mj-preview>{{.Content.ProviderName}} reports {{.Content.Title}}. Create it before it sells out.</mj-preview>
     <mj-include path="./partials/_head.mjml" />
   </mj-head>
   <mj-body background-color="#f3f5f7" width="560px" css-class="ss-body">
     <mj-include path="./partials/_header.mjml" />
-    <mj-section css-class="ss-card" background-color="#ffffff" padding="28px 28px 8px" border-radius="6px">
-      <mj-column>
-        <mj-text font-size="20px" font-weight="600">
-          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#15803d;margin-right:8px;vertical-align:middle"></span>{{.Content.Title}}
-        </mj-text>
-        <mj-text css-class="ss-muted" font-size="14px" color="#56606c">{{.Content.Specs}}</mj-text>
-      </mj-column>
-    </mj-section>
+    <mj-include path="./partials/_alert-title.mjml" />
     <mj-section css-class="ss-card" background-color="#ffffff" padding="0 28px 8px">
       <mj-column css-class="ss-code" background-color="#e9edf1" padding="10px 12px" border-radius="6px">
         <mj-text font-size="13px" padding="0">{{.Content.Command}}</mj-text>
       </mj-column>
     </mj-section>
-    <mj-section css-class="ss-card" background-color="#ffffff" padding="12px 28px 16px">
-      <mj-column>
-        <mj-button href="{{.Content.ConsoleURL}}">Create in Hetzner Console</mj-button>
-        <mj-text css-class="ss-muted" font-size="13px" color="#56606c">Hetzner reports this type orderable as of the time above. Stock often sells out within minutes. <a href="{{.ManageURL}}" style="color:#56606c;text-decoration:underline">Stop these alerts</a></mj-text>
-      </mj-column>
-    </mj-section>
+    <mj-include path="./partials/_alert-order.mjml" />
     <mj-include path="./partials/_footer.mjml" />
   </mj-body>
 </mjml>

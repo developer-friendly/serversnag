@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/bot\u003cbot-token\u003e/sendMessage",
+  "header": {
+    "Content-Type": "application/json",
+    "User-Agent": "ServerSnag/1 (+https://github.com/developer-friendly/serversnag)"
+  },
+  "body": ""
+}

@@ -18,10 +18,16 @@ type templateName string
 const (
 	tplConfirm templateName = "confirm"
 	tplAlert   templateName = "alert"
-	tplGoodbye templateName = "goodbye"
+	// tplAlertBare is the alert of a provider that has no one-line command:
+	// the same email without the code box. A second template and not a
+	// condition in the first, because a condition changes the bytes the
+	// compiler emits around it, and the alert people already receive must not
+	// change.
+	tplAlertBare templateName = "alert-bare"
+	tplGoodbye   templateName = "goodbye"
 )
 
-var allTemplates = []templateName{tplConfirm, tplAlert, tplGoodbye}
+var allTemplates = []templateName{tplConfirm, tplAlert, tplAlertBare, tplGoodbye}
 
 // envelope is what every template sees; Content is the per-template data.
 type envelope struct {
@@ -38,10 +44,12 @@ type envelope struct {
 type confirmData struct{ ConfirmURL string }
 
 type alertData struct {
-	Title      string
-	Specs      string
-	Command    string
-	ConsoleURL string
+	Title        string
+	Specs        string
+	Command      string
+	ConsoleURL   string
+	OrderLabel   string
+	ProviderName string
 }
 
 type goodbyeData struct{}
@@ -59,12 +67,21 @@ func envelopeFor(cfg Config, manageURL, unsubscribeURL string, content any) enve
 	}
 }
 
+func alertTemplate(a notify.Alert) templateName {
+	if a.Command == "" {
+		return tplAlertBare
+	}
+	return tplAlert
+}
+
 func alertDataFor(a notify.Alert) alertData {
 	return alertData{
-		Title:      notify.Title(a),
-		Specs:      notify.SpecsLine(a),
-		Command:    notify.Command(a),
-		ConsoleURL: notify.ConsoleURL(a),
+		Title:        notify.Title(a),
+		Specs:        notify.SpecsLine(a),
+		Command:      a.Command,
+		ConsoleURL:   a.OrderURL,
+		OrderLabel:   a.OrderLabel,
+		ProviderName: a.ProviderName,
 	}
 }
 

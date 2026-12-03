@@ -1,0 +1,12 @@
+{
+  "content": null,
+  "embeds": [
+    {
+      "title": "CAX21 available in fsn1",
+      "url": "https://console.hetzner.com/create/server?type=cax21\u0026location=fsn1",
+      "description": "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €10.49/mo · seen <clock> UTC\n```hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged```\n[Stop these alerts](http://localhost:4173/manage/#t=<token>)",
+      "color": 16098596,
+      "timestamp": "<time>"
+    }
+  ]
+}

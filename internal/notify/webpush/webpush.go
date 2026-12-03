@@ -49,7 +49,7 @@ func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert)
 	body, err := json.Marshal(payload{
 		Title:     notify.Title(a),
 		Body:      notify.SpecsLine(a),
-		URL:       notify.ConsoleURL(a),
+		URL:       a.OrderURL,
 		ManageURL: a.ManageURL,
 		Tag:       topic,
 	})

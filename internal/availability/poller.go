@@ -6,8 +6,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/developer-friendly/serversnag/internal/hcloud"
+	"github.com/prometheus/client_golang/prometheus"
+
 	"github.com/developer-friendly/serversnag/internal/logger"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 const (
@@ -16,23 +18,16 @@ const (
 	minRateLimitWait  = 5 * time.Second
 	maxWait           = 60 * time.Second
 	errorBackoffBase  = 2 * time.Second
-	locationsEvery    = 6 * time.Hour
-	locationsRetry    = time.Minute
 )
-
-// Source is the Hetzner API as the poller needs it.
-type Source interface {
-	ServerTypes(ctx context.Context) ([]hcloud.ServerType, hcloud.RateLimit, error)
-	Locations(ctx context.Context) ([]hcloud.Location, error)
-}
 
 // Handler receives the changes of one poll. It must not block: the dispatcher
 // and the SSE hub only enqueue.
 type Handler func(ctx context.Context, changes []Change)
 
-// Poller fetches server types on an interval and feeds the tracker.
+// Poller asks one provider on an interval and feeds the tracker.
 type Poller struct {
-	src         Source
+	adapter     provider.Adapter
+	id          string
 	tracker     *Tracker
 	interval    time.Duration
 	log         *logger.Logger
@@ -41,8 +36,12 @@ type Poller struct {
 }
 
 // NewPoller builds a poller; handlers run in order after each poll with changes.
-func NewPoller(src Source, t *Tracker, interval time.Duration, log *logger.Logger, handlers ...Handler) *Poller {
-	return &Poller{src: src, tracker: t, interval: interval, log: log, handlers: handlers}
+func NewPoller(a provider.Adapter, t *Tracker, interval time.Duration, log *logger.Logger, handlers ...Handler) *Poller {
+	id := string(a.ID())
+	for _, r := range []string{"rate_limited", "empty", "request"} {
+		pollErrors.WithLabelValues(id, r)
+	}
+	return &Poller{adapter: a, id: id, tracker: t, interval: interval, log: log, handlers: handlers}
 }
 
 // LastSuccess is the start time of the last successful poll (zero if none).
@@ -55,9 +54,10 @@ func (p *Poller) LastSuccess() time.Time {
 }
 
 // Run polls until ctx ends. The interval runs from the start of one request
-// to the start of the next, and requests never overlap.
+// to the start of the next, and requests never overlap. Whatever a poll asks
+// to wait (a backoff, a rate limit, a low budget), the provider is never
+// asked sooner than its interval.
 func (p *Poller) Run(ctx context.Context) error {
-	var nextLocations time.Time
 	errStreak := 0
 	timer := time.NewTimer(0)
 	defer timer.Stop()
@@ -68,66 +68,49 @@ func (p *Poller) Run(ctx context.Context) error {
 		case <-timer.C:
 		}
 		start := time.Now()
-		if !start.Before(nextLocations) {
-			nextLocations = start.Add(p.refreshLocations(ctx))
-		}
-		wait := p.pollOnce(ctx, start, &errStreak)
-		next := wait - time.Since(start)
-		if next < 0 {
-			next = 0
-		}
-		timer.Reset(next)
+		wait := max(p.pollOnce(ctx, start, &errStreak), p.interval)
+		timer.Reset(max(wait-time.Since(start), 0))
 	}
 }
 
-func (p *Poller) refreshLocations(ctx context.Context) time.Duration {
-	locs, err := p.src.Locations(ctx)
-	if err != nil {
-		p.log.Warn().Err(err).Msg("refresh hetzner locations")
-		return locationsRetry
-	}
-	p.tracker.SetLocations(locs)
-	return locationsEvery
-}
-
-// pollOnce fetches and applies one response and returns how long to wait
+// pollOnce fetches and applies one observation and returns how long to wait
 // before the next request.
 func (p *Poller) pollOnce(ctx context.Context, start time.Time, errStreak *int) time.Duration {
-	types, rl, err := p.src.ServerTypes(ctx)
-	if rl.Limit > 0 {
-		rateLimitRemaining.Set(float64(rl.Remaining))
+	obs, err := p.adapter.Observe(ctx)
+	if obs.Budget.Limit > 0 {
+		rateLimitRemaining.Set(float64(obs.Budget.Remaining))
 	}
-	var rle *hcloud.RateLimitedError
+	var rle *provider.RateLimitedError
 	switch {
 	case err == nil:
 		*errStreak = 0
 	case errors.As(err, &rle):
-		pollErrors.WithLabelValues("rate_limited").Inc()
-		p.log.Warn().Time("reset", rle.Reset).Msg("hetzner rate limit hit")
+		pollErrors.WithLabelValues(p.id, "rate_limited").Inc()
+		p.log.Warn().Str("provider", p.id).Time("reset", rle.Reset).Msg("provider rate limit hit")
 		return clamp(time.Until(rle.Reset), minRateLimitWait, maxWait)
-	case errors.Is(err, hcloud.ErrEmptyResponse):
-		pollErrors.WithLabelValues("empty").Inc()
+	case errors.Is(err, provider.ErrEmpty):
+		pollErrors.WithLabelValues(p.id, "empty").Inc()
 		*errStreak++
-		p.log.Warn().Msg("hetzner returned no server types; ignored")
+		p.log.Warn().Str("provider", p.id).Msg("provider listed nothing; ignored")
 		return backoff(*errStreak)
 	default:
-		pollErrors.WithLabelValues("request").Inc()
+		pollErrors.WithLabelValues(p.id, "request").Inc()
 		*errStreak++
-		p.log.Warn().Err(err).Int("streak", *errStreak).Msg("poll hetzner")
+		p.log.Warn().Err(err).Str("provider", p.id).Int("streak", *errStreak).Msg("poll provider")
 		return backoff(*errStreak)
 	}
 
-	changes := p.tracker.Apply(ctx, types, start)
-	pollDuration.Observe(time.Since(start).Seconds())
+	changes := p.tracker.Apply(ctx, p.adapter.ID(), obs, start)
+	pollDuration.WithLabelValues(p.id).Observe(time.Since(start).Seconds())
 	p.lastSuccess.Store(start.UnixNano())
-	lastPollSuccess.Set(float64(start.Unix()))
+	lastPollSuccess.WithLabelValues(p.id).Set(float64(start.Unix()))
 	p.recordPairs(changes)
 	if len(changes) > 0 {
 		for _, h := range p.handlers {
 			h(ctx, changes)
 		}
 	}
-	if rl.Limit > 0 && rl.Remaining < lowBudget {
+	if obs.Budget.Limit > 0 && obs.Budget.Remaining < lowBudget {
 		return lowBudgetInterval
 	}
 	return p.interval
@@ -141,13 +124,13 @@ func (p *Poller) recordPairs(changes []Change) {
 		}
 		availabilityChanges.WithLabelValues(dir).Inc()
 	}
-	pairAvailable.Reset()
-	for _, c := range p.tracker.Snapshot().Cells {
+	pairAvailable.DeletePartialMatch(prometheus.Labels{"provider": p.id})
+	for _, c := range p.tracker.Snapshot(p.adapter.ID()).Cells {
 		v := 0.0
 		if c.Available {
 			v = 1
 		}
-		pairAvailable.WithLabelValues(c.ServerType, c.Location).Set(v)
+		pairAvailable.WithLabelValues(p.id, c.ServerType, c.Location).Set(v)
 	}
 }
 

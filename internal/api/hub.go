@@ -14,6 +14,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/httperr"
 	"github.com/developer-friendly/serversnag/internal/logger"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 const (
@@ -26,10 +27,12 @@ var sseClients = promauto.NewGauge(prometheus.GaugeOpts{
 	Help: "Open live availability streams.",
 })
 
-// Hub fans availability changes out to SSE clients.
+// Hub fans availability changes out to SSE clients. A stream follows one
+// provider.
 type Hub struct {
 	maxTotal, maxPerIP int
-	snap               func() availability.Snapshot
+	snap               func(provider.ID) availability.Snapshot
+	adapters           map[provider.ID]provider.Adapter
 	now                func() time.Time
 	log                *logger.Logger
 
@@ -40,13 +43,14 @@ type Hub struct {
 }
 
 type sseClient struct {
-	key string
-	ch  chan []byte
+	key      string
+	provider provider.ID
+	ch       chan []byte
 }
 
 // NewHub builds a hub capped at maxTotal streams and maxPerIP per client.
-func NewHub(maxTotal, maxPerIP int, snap func() availability.Snapshot, now func() time.Time, log *logger.Logger) *Hub {
-	return &Hub{maxTotal: maxTotal, maxPerIP: maxPerIP, snap: snap, now: now, log: log,
+func NewHub(maxTotal, maxPerIP int, snap func(provider.ID) availability.Snapshot, adapters map[provider.ID]provider.Adapter, now func() time.Time, log *logger.Logger) *Hub {
+	return &Hub{maxTotal: maxTotal, maxPerIP: maxPerIP, snap: snap, adapters: adapters, now: now, log: log,
 		clients: map[*sseClient]struct{}{}, perIP: map[string]int{}}
 }
 
@@ -60,28 +64,37 @@ func (h *Hub) Clients() int {
 // Wait blocks until every stream handler has returned.
 func (h *Hub) Wait() { h.wg.Wait() }
 
-// Publish sends each change to every stream. It never blocks: a client whose
-// buffer is full is disconnected.
+// Publish sends each change to every stream of its provider. It never
+// blocks: a client whose buffer is full is disconnected.
 func (h *Hub) Publish(_ context.Context, changes []availability.Change) {
-	if len(changes) == 0 {
-		return
-	}
-	s := h.snap()
-	var msgs [][]byte
+	msgs := map[provider.ID][][]byte{}
+	snaps := map[provider.ID]availability.Snapshot{}
 	for _, c := range changes {
-		cell := CellBodyFor(s, c.Pair)
+		a, ok := h.adapters[c.Provider]
+		if !ok {
+			continue
+		}
+		s, ok := snaps[c.Provider]
+		if !ok {
+			s = h.snap(c.Provider)
+			snaps[c.Provider] = s
+		}
+		cell := CellBodyFor(s, a, c.Pair)
 		cell.Available = c.Available
 		if m, err := event("change", cell); err == nil {
-			msgs = append(msgs, m)
+			msgs[c.Provider] = append(msgs[c.Provider], m)
 		} else {
 			h.log.Error().Err(err).Msg("encode change event")
 		}
+	}
+	if len(msgs) == 0 {
+		return
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for c := range h.clients {
 	send:
-		for _, m := range msgs {
+		for _, m := range msgs[c.provider] {
 			select {
 			case c.ch <- m:
 			default:
@@ -92,13 +105,13 @@ func (h *Hub) Publish(_ context.Context, changes []availability.Change) {
 	}
 }
 
-func (h *Hub) register(key string) (*sseClient, bool) {
+func (h *Hub) register(key string, id provider.ID) (*sseClient, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if len(h.clients) >= h.maxTotal || h.perIP[key] >= h.maxPerIP {
 		return nil, false
 	}
-	c := &sseClient{key: key, ch: make(chan []byte, clientBuffer)}
+	c := &sseClient{key: key, provider: id, ch: make(chan []byte, clientBuffer)}
 	h.clients[c] = struct{}{}
 	h.perIP[key]++
 	sseClients.Set(float64(len(h.clients)))
@@ -128,7 +141,11 @@ func (h *Hub) dropLocked(c *sseClient) {
 func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.wg.Add(1)
 	defer h.wg.Done()
-	c, ok := h.register(RateKey(ClientIP(r)))
+	a, ok := adapterOf(w, r, h.adapters)
+	if !ok {
+		return
+	}
+	c, ok := h.register(RateKey(ClientIP(r)), a.ID())
 	if !ok {
 		httperr.Unavailable(w, "30")
 		return
@@ -146,7 +163,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return rc.Flush() == nil
 	}
-	snap, err := event("snapshot", AvailabilityBody(h.snap(), h.now()))
+	snap, err := event("snapshot", AvailabilityBody(h.snap(a.ID()), a, h.now()))
 	if err != nil || !write(snap) {
 		return
 	}

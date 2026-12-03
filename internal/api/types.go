@@ -25,6 +25,7 @@ type ServerTypeBody struct {
 	Architecture string  `json:"architecture"`
 	CPUType      string  `json:"cpu_type"`
 	Category     string  `json:"category"`
+	Provider     string  `json:"provider"`
 }
 
 // CellBody is one pair's state.
@@ -35,6 +36,16 @@ type CellBody struct {
 	ChangedAt       string  `json:"changed_at"`
 	LastAvailableAt *string `json:"last_available_at"`
 	PriceMonthly    string  `json:"price_monthly"`
+	Provider        string  `json:"provider"`
+	// Stock is available, low, unavailable or unknown; left out when the
+	// provider states none.
+	Stock string `json:"stock,omitempty"`
+	// LeadTime is the provider's wording when delivery is not immediate.
+	LeadTime string `json:"lead_time,omitempty"`
+	OrderURL string `json:"order_url"`
+	// Command is a one-line way to order from a terminal; left out when the
+	// provider has none.
+	Command string `json:"command,omitempty"`
 }
 
 // AvailabilityResponse is GET /availability and the SSE snapshot event.
@@ -44,6 +55,20 @@ type AvailabilityResponse struct {
 	Locations   []LocationBody   `json:"locations"`
 	ServerTypes []ServerTypeBody `json:"server_types"`
 	Cells       []CellBody       `json:"cells"`
+	Provider    string           `json:"provider"`
+}
+
+// ProviderBody is one provider this instance tracks.
+type ProviderBody struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	CheckedAt   string `json:"checked_at"`   // empty before its first check
+	ServerTypes int    `json:"server_types"` // types on its board
+}
+
+// ProvidersResponse is GET /providers.
+type ProvidersResponse struct {
+	Providers []ProviderBody `json:"providers"`
 }
 
 // MetaResponse tells the site which channels it may offer.

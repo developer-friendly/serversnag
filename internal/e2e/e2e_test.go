@@ -24,6 +24,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/storage"
 )
 
@@ -62,6 +63,13 @@ type harness struct {
 
 func start(t *testing.T, watches []models.Watch) *harness {
 	t.Helper()
+	return startWith(t, watches, nil, nil)
+}
+
+// startWith boots the app like start. mutate adjusts the configuration before
+// it is validated; seed adds destinations next to the default webhook one.
+func startWith(t *testing.T, watches []models.Watch, mutate func(*config.Config), seedMore func(context.Context, *storage.SubStore), opts ...app.Option) *harness {
+	t.Helper()
 	fixture, err := os.ReadFile("../hcloud/testdata/server_types.json")
 	if err != nil {
 		t.Fatal(err)
@@ -88,11 +96,14 @@ func start(t *testing.T, watches []models.Watch) *harness {
 		SMTPPort: 587, SMTPTLSPolicy: "mandatory", AltchaHMACKey: key, TokenHMACKey: key, LogLevel: "error", EmailDailyCap: 500,
 		DevAllowPrivateTargets: true,
 	}
+	if mutate != nil {
+		mutate(cfg)
+	}
 	if errs := cfg.Validate(); len(errs) > 0 {
 		t.Fatalf("config: %v", errs)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	a, err := app.New(ctx, cfg, logger.NopPtr(), "e2e")
+	a, err := app.New(ctx, cfg, logger.NopPtr(), "e2e", opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,6 +114,9 @@ func start(t *testing.T, watches []models.Watch) *harness {
 	target := rs.URL + "/hook"
 	if _, err := storage.NewSubStore(seed).CreateActive(ctx, notify.ChannelWebhook, target, notify.TargetHash(notify.ChannelWebhook, target), "e2e-secret", watches); err != nil {
 		t.Fatal(err)
+	}
+	if seedMore != nil {
+		seedMore(ctx, storage.NewSubStore(seed))
 	}
 	if err := seed.Close(); err != nil {
 		t.Fatal(err)
@@ -134,7 +148,7 @@ func waitFor(t *testing.T, d time.Duration, cond func() bool) bool {
 	return cond()
 }
 
-var cax21fsn1 = availability.Pair{ServerType: "cax21", Location: "fsn1"}
+var cax21fsn1 = availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}
 
 func TestEndToEndWebhookAlert(t *testing.T) {
 	before := sentCount("webhook")
@@ -167,7 +181,7 @@ func TestEndToEndMassFlipConfirmed(t *testing.T) {
 	var flip []availability.Pair
 	for _, typ := range []string{"cax11", "cax21", "cax31", "cax41"} {
 		for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
-			p := availability.Pair{ServerType: typ, Location: loc}
+			p := availability.Pair{Provider: provider.Hetzner, ServerType: typ, Location: loc}
 			h.fake.Set(p, false)
 			flip = append(flip, p)
 		}
@@ -204,7 +218,7 @@ func TestStartupUnderTenSeconds(t *testing.T) {
 
 // A restart replays undispatched alerts before Hetzner answers again (here it
 // never does): the alert must still carry the type's specs and the city, from
-// the catalog the previous run saved.
+// the catalog the previous run saved, and the price, from the pair it saved.
 func TestReplayAfterRestartCarriesSpecs(t *testing.T) {
 	h := start(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}})
 	ctx := context.Background()
@@ -218,10 +232,23 @@ func TestReplayAfterRestartCarriesSpecs(t *testing.T) {
 				t.Error(err)
 			}
 		}()
-		c, err := storage.NewAvailabilityStore(db).LoadCatalog(ctx)
-		return err == nil && len(c.Types) > 0 && len(c.Locations) > 0
+		st := storage.NewAvailabilityStore(db)
+		c, err := st.LoadCatalog(ctx, provider.Hetzner)
+		if err != nil || len(c.Products) == 0 || len(c.Locations) == 0 {
+			return false
+		}
+		cells, err := st.ListPairStates(ctx)
+		if err != nil {
+			return false
+		}
+		for _, cell := range cells {
+			if cell.Pair == cax21fsn1 && cell.PriceMonthly != "" {
+				return true
+			}
+		}
+		return false
 	}) {
-		t.Fatal("first run never saved the catalog")
+		t.Fatal("first run never saved the catalog and the pair")
 	}
 	h.stop()
 

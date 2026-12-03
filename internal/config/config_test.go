@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 func valid() Config {
@@ -121,5 +123,84 @@ func TestNoOperatorDefaults(t *testing.T) {
 		if !strings.Contains(errs, want) {
 			t.Errorf("missing %q in:\n%s", want, errs)
 		}
+	}
+}
+
+func TestProviders(t *testing.T) {
+	ids := func(ps []provider.ID) string {
+		s := make([]string, len(ps))
+		for i, p := range ps {
+			s[i] = string(p)
+		}
+		return strings.Join(s, ",")
+	}
+	tests := []struct {
+		name            string
+		list            []string
+		enabled, unknow string
+		errs            []string
+	}{
+		{name: "unset is hetzner", list: nil, enabled: "hetzner"},
+		{name: "hetzner", list: []string{"hetzner"}, enabled: "hetzner"},
+		{name: "case and spaces are forgiven", list: []string{" Hetzner "}, enabled: "hetzner"},
+		// An id a newer version would know: skipped, so that listing it early
+		// (or rolling back after) cannot stop this version from starting.
+		{name: "an unknown id is skipped", list: []string{"hetzner", "newcloud"}, enabled: "hetzner", unknow: "newcloud"},
+		{name: "nothing known is refused", list: []string{"newcloud"}, unknow: "newcloud",
+			errs: []string{"PROVIDERS names no provider this version knows (it knows: hetzner)"}},
+		{name: "twice is refused", list: []string{"hetzner", "HETZNER"}, enabled: "hetzner",
+			errs: []string{"PROVIDERS lists hetzner more than once"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := valid()
+			c.Providers = tt.list
+			enabled, unknown := c.EnabledProviders()
+			if ids(enabled) != tt.enabled || ids(unknown) != tt.unknow {
+				t.Fatalf("enabled %q unknown %q, want %q and %q", ids(enabled), ids(unknown), tt.enabled, tt.unknow)
+			}
+			got := c.Validate()
+			if len(got) != len(tt.errs) {
+				t.Fatalf("errors %q, want %q", got, tt.errs)
+			}
+			for _, w := range tt.errs {
+				if !slices.Contains(got, w) {
+					t.Errorf("missing %q in %q", w, got)
+				}
+			}
+		})
+	}
+}
+
+// Hetzner's token is needed only by an instance that tracks Hetzner.
+func TestHetznerTokenOnlyWithHetzner(t *testing.T) {
+	known = append(known, "newcloud")
+	t.Cleanup(func() { known = known[:len(known)-1] })
+	c := valid()
+	c.HCloudToken = ""
+	c.Providers = []string{"newcloud"}
+	if got := c.Validate(); len(got) != 0 {
+		t.Fatalf("without hetzner: %q", got)
+	}
+	c.Providers = []string{"newcloud", "hetzner"}
+	if got := c.Validate(); !slices.Contains(got, "HCLOUD_TOKEN is required") {
+		t.Fatalf("with hetzner: %q", got)
+	}
+}
+
+func TestProvidersFromEnvironment(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if enabled, _ := c.EnabledProviders(); len(enabled) != 1 || enabled[0] != provider.Hetzner {
+		t.Fatalf("PROVIDERS unset: %v", enabled)
+	}
+	t.Setenv("PROVIDERS", "hetzner, newcloud")
+	if c, err = Load(); err != nil {
+		t.Fatal(err)
+	}
+	if enabled, unknown := c.EnabledProviders(); len(enabled) != 1 || enabled[0] != provider.Hetzner || len(unknown) != 1 || unknown[0] != "newcloud" {
+		t.Fatalf("PROVIDERS=hetzner, newcloud: enabled %v, unknown %v", enabled, unknown)
 	}
 }

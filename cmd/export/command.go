@@ -17,6 +17,7 @@ import (
 
 	"github.com/developer-friendly/serversnag/internal/api"
 	"github.com/developer-friendly/serversnag/internal/hcloud"
+	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
 )
 
 // Entry is one server type as the site needs it.
@@ -115,21 +116,19 @@ func fromFile(raw []byte) ([]Entry, error) {
 	return fromTypes(f.ServerTypes), nil
 }
 
+// fromTypes lists what Hetzner sells and where, as the adapter reads it: a
+// type or location being withdrawn is left out.
 func fromTypes(types []hcloud.ServerType) []Entry {
+	obs := hetzner.FromWire(types, nil)
+	locs := map[string][]string{}
+	for _, o := range obs.Offers {
+		locs[o.Product] = append(locs[o.Product], o.Location)
+	}
 	var out []Entry
-	for _, t := range types {
-		if t.Deprecation != nil {
-			continue
-		}
-		e := Entry{Name: t.Name, Description: t.Description, Cores: t.Cores, MemoryGB: t.Memory, DiskGB: t.Disk,
-			Architecture: t.Architecture, CPUType: t.CPUType, Category: t.Category, Locations: []string{}}
-		for _, l := range t.Locations {
-			if l.Deprecation == nil {
-				e.Locations = append(e.Locations, l.Name)
-			}
-		}
-		if len(e.Locations) > 0 {
-			out = append(out, e)
+	for _, p := range obs.Products {
+		if len(locs[p.Name]) > 0 {
+			out = append(out, Entry{Name: p.Name, Description: p.Description, Cores: p.Cores, MemoryGB: p.MemoryGB, DiskGB: p.DiskGB,
+				Architecture: p.Architecture, CPUType: p.CPUType, Category: p.Category, Locations: locs[p.Name]})
 		}
 	}
 	return sorted(out)
