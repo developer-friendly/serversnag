@@ -34,6 +34,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/storage"
 	"github.com/developer-friendly/serversnag/internal/testharness/smtpfake"
 	"github.com/developer-friendly/serversnag/internal/testharness/v1contract"
+	"github.com/developer-friendly/serversnag/internal/token"
 )
 
 // response is what a client sees of one API call.
@@ -343,22 +344,13 @@ func TestV1Alerts(t *testing.T) {
 	v1contract.Exact(t, "alert-email.html", v1contract.Normalize(html))
 }
 
-// TestV1BoardAfterRestart: the board a client gets from a process that has
-// just started and cannot reach Hetzner comes from what the last one saved.
-func TestV1BoardAfterRestart(t *testing.T) {
-	h := start(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}})
-	h.fake.Set(cax21fsn1, false)
-	ready(t, h)
-	h.stop()
-
-	dead := httptest.NewServer(http.NotFoundHandler())
-	dead.Close()
-	cfg := *h.cfg
-	cfg.HCloudAPIBaseURL = dead.URL
+// rerun starts the app again on cfg (the same database) and returns its API.
+func rerun(t *testing.T, cfg *config.Config) http.Handler {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	a, err := app.New(ctx, &cfg, logger.NopPtr(), "e2e")
+	a, err := app.New(ctx, cfg, logger.NopPtr(), "e2e")
 	if err != nil {
+		cancel()
 		t.Fatal(err)
 	}
 	done := make(chan struct{})
@@ -368,10 +360,100 @@ func TestV1BoardAfterRestart(t *testing.T) {
 			t.Errorf("run: %v", err)
 		}
 	}()
-	defer func() {
+	t.Cleanup(func() {
 		cancel()
 		<-done
-	}()
+	})
+	return a.Handler()
+}
+
+// unreachable is a Hetzner API address nothing answers on.
+func unreachable() string {
+	dead := httptest.NewServer(http.NotFoundHandler())
+	dead.Close()
+	return dead.URL
+}
+
+// TestV1BoardAfterRestart: the board a client gets from a process that has
+// just started and cannot reach Hetzner comes from what the last one saved.
+func TestV1BoardAfterRestart(t *testing.T) {
+	h := start(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}})
+	h.fake.Set(cax21fsn1, false)
+	ready(t, h)
+	h.stop()
+
+	cfg := *h.cfg
+	cfg.HCloudAPIBaseURL = unreachable()
 	// Hetzner is unreachable, so no poll ever lands: this is the saved state alone.
-	v1contract.Compatible(t, "availability-after-restart.json", call(t, a.Handler(), http.MethodGet, "/api/v1/availability", cfg.SiteURL))
+	v1contract.Compatible(t, "availability-after-restart.json", call(t, rerun(t, &cfg), http.MethodGet, "/api/v1/availability", cfg.SiteURL))
+}
+
+// TestV1BoardDropsRetiredPairInStore: a pair saved before Hetzner started
+// withdrawing it (cpx11 in fsn1, in the fixture) leaves the board with the
+// first poll after a restart.
+func TestV1BoardDropsRetiredPairInStore(t *testing.T) {
+	h := start(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}})
+	h.fake.Set(cax21fsn1, false)
+	ready(t, h)
+	h.stop()
+
+	ctx := context.Background()
+	db, err := storage.Open(ctx, h.cfg.DatabasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO pair_state (server_type, location, available, changed_at, last_seen_at, price_monthly)
+		VALUES ('cpx11', 'fsn1', 1, '2026-11-01T10:00:00.000Z', '2026-11-01T10:00:00.000Z', '5.4900000000000000')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	api := rerun(t, h.cfg)
+	polled := h.fake.Requests()
+	if !waitFor(t, 5*time.Second, func() bool { return h.fake.Requests() >= polled+2 }) {
+		t.Fatal("the restarted app never polled")
+	}
+	v1contract.Compatible(t, "availability-retired-pair-in-store.json", call(t, api, http.MethodGet, "/api/v1/availability", h.cfg.SiteURL))
+}
+
+// TestV1TestAlert: the alert "send me a test" delivers, which is built for a
+// sample pair of the destination's first watch.
+func TestV1TestAlert(t *testing.T) {
+	ch := &channels{}
+	cs := httptest.NewServer(ch)
+	t.Cleanup(cs.Close)
+	watch := []models.Watch{{ServerType: "cax21", Location: "fsn1"}}
+	var id int64
+	h := startWith(t, watch, nil, func(ctx context.Context, subs *storage.SubStore) {
+		target := cs.URL + "/ntfy/serversnag-v1"
+		var err error
+		if id, err = subs.CreateActive(ctx, notify.ChannelNtfy, target, notify.TargetHash(notify.ChannelNtfy, target), "", watch); err != nil {
+			t.Fatal(err)
+		}
+	})
+	h.fake.Set(cax21fsn1, false)
+	ready(t, h)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/subscriptions/me/test", nil)
+	req.Header.Set("Authorization", "Bearer "+token.NewDeriver(h.cfg.TokenHMACKey).Token(token.PurposeManage, id))
+	rec := httptest.NewRecorder()
+	h.app.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("test alert answered %d: %s", rec.Code, rec.Body.String())
+	}
+	s, ok := ch.to("/ntfy/")
+	if !ok {
+		t.Fatal("the test alert never reached the channel")
+	}
+	for k, v := range s.Header {
+		s.Header[k] = v1contract.Normalize(v)
+	}
+	s.Body = v1contract.Normalize(s.Body)
+	envelope, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v1contract.Exact(t, "test-alert-ntfy.json", string(envelope)+"\n")
 }

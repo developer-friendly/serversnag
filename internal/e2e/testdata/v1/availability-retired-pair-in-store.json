@@ -1,0 +1,1096 @@
+{
+  "status": 200,
+  "header": {
+    "Access-Control-Allow-Origin": "http://localhost:4173",
+    "Cache-Control": "public, max-age=1",
+    "Content-Type": "application/json",
+    "Vary": "Origin"
+  },
+  "body": {
+    "checked_at": "\u003ctime\u003e",
+    "verdict": {
+      "headline": "18 of 26 server types are orderable right now.",
+      "detail": "Hetzner reports 18 of 26 server types orderable somewhere. Checked \u003cn\u003es ago."
+    },
+    "locations": [
+      {
+        "name": "fsn1",
+        "city": "Falkenstein",
+        "country": "DE"
+      },
+      {
+        "name": "nbg1",
+        "city": "Nuremberg",
+        "country": "DE"
+      },
+      {
+        "name": "hel1",
+        "city": "Helsinki",
+        "country": "FI"
+      },
+      {
+        "name": "ash",
+        "city": "Ashburn, VA",
+        "country": "US"
+      },
+      {
+        "name": "hil",
+        "city": "Hillsboro, OR",
+        "country": "US"
+      },
+      {
+        "name": "sin",
+        "city": "Singapore",
+        "country": "SG"
+      }
+    ],
+    "server_types": [
+      {
+        "name": "cax11",
+        "description": "CAX11",
+        "cores": 2,
+        "memory_gb": 4,
+        "disk_gb": 40,
+        "architecture": "arm",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      },
+      {
+        "name": "cax21",
+        "description": "CAX21",
+        "cores": 4,
+        "memory_gb": 8,
+        "disk_gb": 80,
+        "architecture": "arm",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      },
+      {
+        "name": "cax31",
+        "description": "CAX31",
+        "cores": 8,
+        "memory_gb": 16,
+        "disk_gb": 160,
+        "architecture": "arm",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      },
+      {
+        "name": "cax41",
+        "description": "CAX41",
+        "cores": 16,
+        "memory_gb": 32,
+        "disk_gb": 320,
+        "architecture": "arm",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      },
+      {
+        "name": "ccx13",
+        "description": "CCX13 Dedicated CPU",
+        "cores": 2,
+        "memory_gb": 8,
+        "disk_gb": 80,
+        "architecture": "x86",
+        "cpu_type": "dedicated",
+        "category": "general_purpose"
+      },
+      {
+        "name": "ccx23",
+        "description": "CCX23 Dedicated CPU",
+        "cores": 4,
+        "memory_gb": 16,
+        "disk_gb": 160,
+        "architecture": "x86",
+        "cpu_type": "dedicated",
+        "category": "general_purpose"
+      },
+      {
+        "name": "ccx33",
+        "description": "CCX33 Dedicated CPU",
+        "cores": 8,
+        "memory_gb": 32,
+        "disk_gb": 240,
+        "architecture": "x86",
+        "cpu_type": "dedicated",
+        "category": "general_purpose"
+      },
+      {
+        "name": "ccx43",
+        "description": "CCX43 Dedicated CPU",
+        "cores": 16,
+        "memory_gb": 64,
+        "disk_gb": 360,
+        "architecture": "x86",
+        "cpu_type": "dedicated",
+        "category": "general_purpose"
+      },
+      {
+        "name": "ccx53",
+        "description": "CCX53 Dedicated CPU",
+        "cores": 32,
+        "memory_gb": 128,
+        "disk_gb": 600,
+        "architecture": "x86",
+        "cpu_type": "dedicated",
+        "category": "general_purpose"
+      },
+      {
+        "name": "ccx63",
+        "description": "CCX63 Dedicated CPU",
+        "cores": 48,
+        "memory_gb": 192,
+        "disk_gb": 960,
+        "architecture": "x86",
+        "cpu_type": "dedicated",
+        "category": "general_purpose"
+      },
+      {
+        "name": "cpx02",
+        "description": "CPX 02",
+        "cores": 1,
+        "memory_gb": 1,
+        "disk_gb": 20,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx11",
+        "description": "CPX 11",
+        "cores": 2,
+        "memory_gb": 2,
+        "disk_gb": 40,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx12",
+        "description": "CPX 12",
+        "cores": 1,
+        "memory_gb": 2,
+        "disk_gb": 40,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx21",
+        "description": "CPX 21",
+        "cores": 3,
+        "memory_gb": 4,
+        "disk_gb": 80,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx22",
+        "description": "CPX 22",
+        "cores": 2,
+        "memory_gb": 4,
+        "disk_gb": 80,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx31",
+        "description": "CPX 31",
+        "cores": 4,
+        "memory_gb": 8,
+        "disk_gb": 160,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx32",
+        "description": "CPX 32",
+        "cores": 4,
+        "memory_gb": 8,
+        "disk_gb": 160,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx41",
+        "description": "CPX 41",
+        "cores": 8,
+        "memory_gb": 16,
+        "disk_gb": 240,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx42",
+        "description": "CPX 42",
+        "cores": 8,
+        "memory_gb": 16,
+        "disk_gb": 320,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx51",
+        "description": "CPX 51",
+        "cores": 16,
+        "memory_gb": 32,
+        "disk_gb": 360,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx52",
+        "description": "CPX 52",
+        "cores": 12,
+        "memory_gb": 24,
+        "disk_gb": 480,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cpx62",
+        "description": "CPX 62",
+        "cores": 16,
+        "memory_gb": 32,
+        "disk_gb": 640,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "regular_purpose"
+      },
+      {
+        "name": "cx23",
+        "description": "CX 23",
+        "cores": 2,
+        "memory_gb": 4,
+        "disk_gb": 40,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      },
+      {
+        "name": "cx33",
+        "description": "CX 33",
+        "cores": 4,
+        "memory_gb": 8,
+        "disk_gb": 80,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      },
+      {
+        "name": "cx43",
+        "description": "CX 43",
+        "cores": 8,
+        "memory_gb": 16,
+        "disk_gb": 160,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      },
+      {
+        "name": "cx53",
+        "description": "CX 53",
+        "cores": 16,
+        "memory_gb": 32,
+        "disk_gb": 320,
+        "architecture": "x86",
+        "cpu_type": "shared",
+        "category": "cost_optimized"
+      }
+    ],
+    "cells": [
+      {
+        "server_type": "cax11",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "5.9900000000000000"
+      },
+      {
+        "server_type": "cax11",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "5.9900000000000000"
+      },
+      {
+        "server_type": "cax11",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "5.9900000000000000"
+      },
+      {
+        "server_type": "cax21",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "10.4900000000000000"
+      },
+      {
+        "server_type": "cax21",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "10.4900000000000000"
+      },
+      {
+        "server_type": "cax21",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "10.4900000000000000"
+      },
+      {
+        "server_type": "cax31",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "20.9900000000000000"
+      },
+      {
+        "server_type": "cax31",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "20.9900000000000000"
+      },
+      {
+        "server_type": "cax31",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "20.9900000000000000"
+      },
+      {
+        "server_type": "cax41",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "40.9900000000000000"
+      },
+      {
+        "server_type": "cax41",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "40.9900000000000000"
+      },
+      {
+        "server_type": "cax41",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "40.9900000000000000"
+      },
+      {
+        "server_type": "ccx13",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "43.4900000000000000"
+      },
+      {
+        "server_type": "ccx13",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "42.9900000000000000"
+      },
+      {
+        "server_type": "ccx13",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "36.4900000000000000"
+      },
+      {
+        "server_type": "ccx13",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "43.4900000000000000"
+      },
+      {
+        "server_type": "ccx13",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "42.9900000000000000"
+      },
+      {
+        "server_type": "ccx13",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "53.9900000000000000"
+      },
+      {
+        "server_type": "ccx23",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "87.4900000000000000"
+      },
+      {
+        "server_type": "ccx23",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "85.9900000000000000"
+      },
+      {
+        "server_type": "ccx23",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "72.9900000000000000"
+      },
+      {
+        "server_type": "ccx23",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "87.4900000000000000"
+      },
+      {
+        "server_type": "ccx23",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "85.9900000000000000"
+      },
+      {
+        "server_type": "ccx23",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "108.4900000000000000"
+      },
+      {
+        "server_type": "ccx33",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "140.9900000000000000"
+      },
+      {
+        "server_type": "ccx33",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "138.4900000000000000"
+      },
+      {
+        "server_type": "ccx33",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "117.4900000000000000"
+      },
+      {
+        "server_type": "ccx33",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "140.9900000000000000"
+      },
+      {
+        "server_type": "ccx33",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "138.4900000000000000"
+      },
+      {
+        "server_type": "ccx33",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "174.4900000000000000"
+      },
+      {
+        "server_type": "ccx43",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "279.4900000000000000"
+      },
+      {
+        "server_type": "ccx43",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "275.9900000000000000"
+      },
+      {
+        "server_type": "ccx43",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "234.4900000000000000"
+      },
+      {
+        "server_type": "ccx43",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "279.4900000000000000"
+      },
+      {
+        "server_type": "ccx43",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "275.9900000000000000"
+      },
+      {
+        "server_type": "ccx43",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "340.9900000000000000"
+      },
+      {
+        "server_type": "ccx53",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "538.4900000000000000"
+      },
+      {
+        "server_type": "ccx53",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "533.4900000000000000"
+      },
+      {
+        "server_type": "ccx53",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "452.9900000000000000"
+      },
+      {
+        "server_type": "ccx53",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "538.4900000000000000"
+      },
+      {
+        "server_type": "ccx53",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "533.4900000000000000"
+      },
+      {
+        "server_type": "ccx53",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "651.9900000000000000"
+      },
+      {
+        "server_type": "ccx63",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "859.9900000000000000"
+      },
+      {
+        "server_type": "ccx63",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "853.4900000000000000"
+      },
+      {
+        "server_type": "ccx63",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "724.9900000000000000"
+      },
+      {
+        "server_type": "ccx63",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "859.9900000000000000"
+      },
+      {
+        "server_type": "ccx63",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "853.4900000000000000"
+      },
+      {
+        "server_type": "ccx63",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "1036.4900000000000000"
+      },
+      {
+        "server_type": "cpx02",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "5.9900000000000000"
+      },
+      {
+        "server_type": "cpx02",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "4.9900000000000000"
+      },
+      {
+        "server_type": "cpx02",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "5.9900000000000000"
+      },
+      {
+        "server_type": "cpx02",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "7.4900000000000000"
+      },
+      {
+        "server_type": "cpx11",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "17.4900000000000000"
+      },
+      {
+        "server_type": "cpx11",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "17.4900000000000000"
+      },
+      {
+        "server_type": "cpx12",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "11.4900000000000000"
+      },
+      {
+        "server_type": "cpx12",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "9.4900000000000000"
+      },
+      {
+        "server_type": "cpx12",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "11.4900000000000000"
+      },
+      {
+        "server_type": "cpx12",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "15.4900000000000000"
+      },
+      {
+        "server_type": "cpx21",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "31.9900000000000000"
+      },
+      {
+        "server_type": "cpx21",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "31.9900000000000000"
+      },
+      {
+        "server_type": "cpx22",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "19.4900000000000000"
+      },
+      {
+        "server_type": "cpx22",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "16.4900000000000000"
+      },
+      {
+        "server_type": "cpx22",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "19.4900000000000000"
+      },
+      {
+        "server_type": "cpx22",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "26.4900000000000000"
+      },
+      {
+        "server_type": "cpx31",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "62.4900000000000000"
+      },
+      {
+        "server_type": "cpx31",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "62.4900000000000000"
+      },
+      {
+        "server_type": "cpx32",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "35.4900000000000000"
+      },
+      {
+        "server_type": "cpx32",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "29.9900000000000000"
+      },
+      {
+        "server_type": "cpx32",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "35.4900000000000000"
+      },
+      {
+        "server_type": "cpx32",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "48.9900000000000000"
+      },
+      {
+        "server_type": "cpx41",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "120.4900000000000000"
+      },
+      {
+        "server_type": "cpx41",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "120.4900000000000000"
+      },
+      {
+        "server_type": "cpx42",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "69.4900000000000000"
+      },
+      {
+        "server_type": "cpx42",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "58.9900000000000000"
+      },
+      {
+        "server_type": "cpx42",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "69.4900000000000000"
+      },
+      {
+        "server_type": "cpx42",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "93.4900000000000000"
+      },
+      {
+        "server_type": "cpx51",
+        "location": "ash",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "237.9900000000000000"
+      },
+      {
+        "server_type": "cpx51",
+        "location": "hil",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "237.9900000000000000"
+      },
+      {
+        "server_type": "cpx52",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "100.4900000000000000"
+      },
+      {
+        "server_type": "cpx52",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "84.9900000000000000"
+      },
+      {
+        "server_type": "cpx52",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "100.4900000000000000"
+      },
+      {
+        "server_type": "cpx52",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "134.4900000000000000"
+      },
+      {
+        "server_type": "cpx62",
+        "location": "fsn1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "129.9900000000000000"
+      },
+      {
+        "server_type": "cpx62",
+        "location": "hel1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "110.4900000000000000"
+      },
+      {
+        "server_type": "cpx62",
+        "location": "nbg1",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "129.9900000000000000"
+      },
+      {
+        "server_type": "cpx62",
+        "location": "sin",
+        "available": true,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": "\u003ctime\u003e",
+        "price_monthly": "171.9900000000000000"
+      },
+      {
+        "server_type": "cx23",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "5.4900000000000000"
+      },
+      {
+        "server_type": "cx23",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "5.4900000000000000"
+      },
+      {
+        "server_type": "cx23",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "5.4900000000000000"
+      },
+      {
+        "server_type": "cx33",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "8.4900000000000000"
+      },
+      {
+        "server_type": "cx33",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "8.4900000000000000"
+      },
+      {
+        "server_type": "cx33",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "8.4900000000000000"
+      },
+      {
+        "server_type": "cx43",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "15.9900000000000000"
+      },
+      {
+        "server_type": "cx43",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "15.9900000000000000"
+      },
+      {
+        "server_type": "cx43",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "15.9900000000000000"
+      },
+      {
+        "server_type": "cx53",
+        "location": "fsn1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "29.4900000000000000"
+      },
+      {
+        "server_type": "cx53",
+        "location": "hel1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "29.4900000000000000"
+      },
+      {
+        "server_type": "cx53",
+        "location": "nbg1",
+        "available": false,
+        "changed_at": "\u003ctime\u003e",
+        "last_available_at": null,
+        "price_monthly": "29.4900000000000000"
+      }
+    ]
+  }
+}
