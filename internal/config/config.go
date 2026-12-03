@@ -95,6 +95,17 @@ func (c *Config) EnabledProviders() (enabled, unknown []provider.ID) {
 	return enabled, unknown
 }
 
+// OVHRangeList is OVH_RANGES, trimmed and lowercased.
+func (c *Config) OVHRangeList() []string {
+	var out []string
+	for _, r := range c.OVHRanges {
+		if r = strings.ToLower(strings.TrimSpace(r)); r != "" {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // Tracks reports whether id is among the enabled providers.
 func (c *Config) Tracks(id provider.ID) bool {
 	enabled, _ := c.EnabledProviders()
@@ -122,6 +133,9 @@ func (c *Config) Validate() (errs []string) {
 	seen := map[string]bool{}
 	for _, raw := range c.Providers {
 		id := strings.ToLower(strings.TrimSpace(raw))
+		if id == "" {
+			continue
+		}
 		if seen[id] {
 			errs = append(errs, "PROVIDERS lists "+id+" more than once")
 		}
@@ -134,13 +148,19 @@ func (c *Config) Validate() (errs []string) {
 		if !secureURL(c.OVHAPIBaseURL) {
 			errs = append(errs, "OVH_API_BASE_URL must be https")
 		}
-		if c.OVHPollIntervalSeconds < 1 || c.OVHPollIntervalSeconds > 3600 {
-			errs = append(errs, "OVH_POLL_INTERVAL_SECONDS must be 1-3600")
+		// Each poll downloads megabytes from a public API with no published
+		// limit. Only a local run against a fake may go faster.
+		fastest := 30
+		if c.DevAllowPrivateTargets {
+			fastest = 1
 		}
-		if len(c.OVHRanges) == 0 {
+		if c.OVHPollIntervalSeconds < fastest || c.OVHPollIntervalSeconds > 3600 {
+			errs = append(errs, "OVH_POLL_INTERVAL_SECONDS must be 30-3600")
+		}
+		if len(c.OVHRangeList()) == 0 {
 			errs = append(errs, "OVH_RANGES must list at least one of "+strings.Join(ovhRanges, ", "))
 		}
-		for _, r := range c.OVHRanges {
+		for _, r := range c.OVHRangeList() {
 			if !slices.Contains(ovhRanges, r) {
 				errs = append(errs, "OVH_RANGES: "+r+" is not one of "+strings.Join(ovhRanges, ", "))
 			}

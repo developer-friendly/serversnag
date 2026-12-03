@@ -3,6 +3,8 @@ package availability
 import (
 	"context"
 	"errors"
+	"fmt"
+	"runtime/debug"
 	"sync/atomic"
 	"time"
 
@@ -38,7 +40,7 @@ type Poller struct {
 // NewPoller builds a poller; handlers run in order after each poll with changes.
 func NewPoller(a provider.Adapter, t *Tracker, interval time.Duration, log *logger.Logger, handlers ...Handler) *Poller {
 	id := string(a.ID())
-	for _, r := range []string{"rate_limited", "empty", "request"} {
+	for _, r := range []string{"rate_limited", "empty", "request", "panic"} {
 		pollErrors.WithLabelValues(id, r)
 	}
 	return &Poller{adapter: a, id: id, tracker: t, interval: interval, log: log, handlers: handlers}
@@ -76,7 +78,7 @@ func (p *Poller) Run(ctx context.Context) error {
 // pollOnce fetches and applies one observation and returns how long to wait
 // before the next request.
 func (p *Poller) pollOnce(ctx context.Context, start time.Time, errStreak *int) time.Duration {
-	obs, err := p.adapter.Observe(ctx)
+	obs, err := p.observe(ctx)
 	if obs.Budget.Limit > 0 {
 		rateLimitRemaining.Set(float64(obs.Budget.Remaining))
 	}
@@ -92,6 +94,9 @@ func (p *Poller) pollOnce(ctx context.Context, start time.Time, errStreak *int) 
 		pollErrors.WithLabelValues(p.id, "empty").Inc()
 		*errStreak++
 		p.log.Warn().Str("provider", p.id).Msg("provider listed nothing; ignored")
+		return backoff(*errStreak)
+	case errors.Is(err, errPanic):
+		*errStreak++
 		return backoff(*errStreak)
 	default:
 		pollErrors.WithLabelValues(p.id, "request").Inc()
@@ -114,6 +119,23 @@ func (p *Poller) pollOnce(ctx context.Context, start time.Time, errStreak *int) 
 		return lowBudgetInterval
 	}
 	return p.interval
+}
+
+// errPanic marks a poll whose adapter panicked.
+var errPanic = errors.New("adapter panicked")
+
+// observe asks the adapter, and turns a panic in it into a failed poll: a
+// bug in one provider's adapter must not take the process, and with it every
+// other provider's alerts, down.
+func (p *Poller) observe(ctx context.Context) (obs provider.Observation, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			pollErrors.WithLabelValues(p.id, "panic").Inc()
+			p.log.Error().Str("provider", p.id).Interface("panic", r).Bytes("stack", debug.Stack()).Msg("provider adapter panicked")
+			obs, err = provider.Observation{}, fmt.Errorf("%w: %v", errPanic, r)
+		}
+	}()
+	return p.adapter.Observe(ctx)
 }
 
 func (p *Poller) recordPairs(changes []Change) {

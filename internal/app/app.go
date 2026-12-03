@@ -100,12 +100,17 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 	for _, id := range unknown {
 		log.Warn().Str("provider", string(id)).Msg("PROVIDERS names a provider this version does not know; skipped")
 	}
+	if !slices.Contains(enabled, provider.Hetzner) {
+		// The site and every older client ask without naming a provider,
+		// which means Hetzner: say loudly that those requests now get a 404.
+		log.Warn().Msg("PROVIDERS does not list hetzner: its board and alerts are off, and requests without ?provider= are answered 404. To add a provider, list it next to hetzner")
+	}
 	if slices.Contains(enabled, provider.Hetzner) {
 		hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
 		sources = append(sources, source{hetzner.New(hc, log), time.Duration(cfg.PollIntervalSeconds) * time.Second})
 	}
 	if slices.Contains(enabled, provider.OVH) {
-		sources = append(sources, source{ovh.New(cfg.OVHAPIBaseURL, cfg.OVHRanges, log), time.Duration(cfg.OVHPollIntervalSeconds) * time.Second})
+		sources = append(sources, source{ovh.New(cfg.OVHAPIBaseURL, cfg.OVHRangeList(), log), time.Duration(cfg.OVHPollIntervalSeconds) * time.Second})
 	}
 	for _, opt := range opts {
 		opt(&sources)

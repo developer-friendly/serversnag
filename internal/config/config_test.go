@@ -150,6 +150,7 @@ func TestProviders(t *testing.T) {
 			errs: []string{"PROVIDERS names no provider this version knows (it knows: hetzner, ovh)"}},
 		{name: "twice is refused", list: []string{"hetzner", "HETZNER"}, enabled: "hetzner",
 			errs: []string{"PROVIDERS lists hetzner more than once"}},
+		{name: "stray commas are nothing listed", list: []string{"", " "}, enabled: "hetzner"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -235,8 +236,13 @@ func TestOVHSettings(t *testing.T) {
 		{"valid", func(*Config) {}, nil},
 		{"ovh alone needs no hetzner token", func(c *Config) { c.Providers, c.HCloudToken = []string{"ovh"}, "" }, nil},
 		{"plain http", func(c *Config) { c.OVHAPIBaseURL = "http://eu.api.ovh.com/v1" }, []string{"OVH_API_BASE_URL must be https"}},
-		{"interval zero", func(c *Config) { c.OVHPollIntervalSeconds = 0 }, []string{"OVH_POLL_INTERVAL_SECONDS must be 1-3600"}},
-		{"interval too long", func(c *Config) { c.OVHPollIntervalSeconds = 3601 }, []string{"OVH_POLL_INTERVAL_SECONDS must be 1-3600"}},
+		// Each poll downloads megabytes from someone else's public API.
+		{"interval under half a minute", func(c *Config) { c.OVHPollIntervalSeconds = 29 }, []string{"OVH_POLL_INTERVAL_SECONDS must be 30-3600"}},
+		{"interval too long", func(c *Config) { c.OVHPollIntervalSeconds = 3601 }, []string{"OVH_POLL_INTERVAL_SECONDS must be 30-3600"}},
+		{"a local run may poll its fake faster", func(c *Config) {
+			c.OVHPollIntervalSeconds, c.DevAllowPrivateTargets, c.SiteURL = 1, true, "http://localhost:4173"
+		}, nil},
+		{"ranges with spaces and capitals", func(c *Config) { c.OVHRanges = []string{" Rise", "kimsufi "} }, nil},
 		{"no range", func(c *Config) { c.OVHRanges = nil }, []string{"OVH_RANGES must list at least one of kimsufi, soyoustart, rise"}},
 		{"a range it does not track", func(c *Config) { c.OVHRanges = []string{"kimsufi", "advance"} }, []string{"OVH_RANGES: advance is not one of kimsufi, soyoustart, rise"}},
 	}
@@ -260,5 +266,13 @@ func TestOVHSettings(t *testing.T) {
 	c.OVHAPIBaseURL, c.OVHPollIntervalSeconds, c.OVHRanges = "", 0, nil
 	if got := c.Validate(); len(got) != 0 {
 		t.Fatalf("OVH off: %q", got)
+	}
+}
+
+func TestOVHRangesAreCleaned(t *testing.T) {
+	c := valid()
+	c.OVHRanges = []string{" Rise", "kimsufi "}
+	if got := strings.Join(c.OVHRangeList(), ","); got != "rise,kimsufi" {
+		t.Fatalf("ranges %q", got)
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,7 +60,7 @@ type Adapter struct {
 // slower than what the shared one allows.
 func New(baseURL string, ranges []string, log *logger.Logger) *Adapter {
 	return &Adapter{
-		base: baseURL, ranges: ranges, log: log, now: time.Now, maxBody: maxBody,
+		base: strings.TrimRight(baseURL, "/"), ranges: ranges, log: log, now: time.Now, maxBody: maxBody,
 		client: &http.Client{Timeout: requestTimeout}, unlisted: map[string]bool{},
 	}
 }
@@ -206,11 +207,12 @@ func (a *Adapter) reportUnlisted(planCode string) {
 }
 
 // currentCatalog returns the catalogue, refreshed every 12 hours. A failed
-// refresh keeps the previous one and is tried again 10 minutes later; with
-// none yet, it is an error, since availability cannot be read without it.
+// refresh keeps the previous one and is tried again 10 minutes later. With
+// none yet it is an error, since availability cannot be read without it, and
+// it is asked for again on every poll until there is one.
 func (a *Adapter) currentCatalog(ctx context.Context) (*catalog, error) {
 	a.mu.Lock()
-	cat, due := a.catalog, !a.now().Before(a.nextCatalog)
+	cat, due := a.catalog, a.catalog == nil || !a.now().Before(a.nextCatalog)
 	a.mu.Unlock()
 	if !due {
 		return cat, nil

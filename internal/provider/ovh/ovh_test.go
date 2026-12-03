@@ -361,11 +361,28 @@ func TestObserveErrors(t *testing.T) {
 	t.Run("no catalogue yet", func(t *testing.T) {
 		f, srv := newFake(t)
 		f.set(func(f *fakeOVH) { f.catalogStatus = http.StatusServiceUnavailable })
-		if _, err := New(srv.URL, allRanges, logger.NopPtr()).Observe(context.Background()); err == nil {
-			t.Fatal("observed without ever having a catalogue")
+		a := New(srv.URL, allRanges, logger.NopPtr())
+		// Poll after poll while OVH's catalogue is down: an error each time,
+		// never a crash, and never a guess at availability without it.
+		for poll := 1; poll <= 3; poll++ {
+			if _, err := a.Observe(context.Background()); err == nil {
+				t.Fatalf("poll %d observed without ever having a catalogue", poll)
+			}
 		}
 		if _, avail := f.calls(); avail != 0 {
 			t.Fatalf("asked for availability %d times without a catalogue to read it against", avail)
+		}
+		// With none yet, it is asked for on every poll, not after a wait: the
+		// first poll after OVH recovers works.
+		f.set(func(f *fakeOVH) { f.catalogStatus = 0 })
+		if obs := observe(t, a); len(obs.Products) != 5 {
+			t.Fatalf("after the catalogue came back: %d products", len(obs.Products))
+		}
+	})
+	t.Run("a base address with a trailing slash", func(t *testing.T) {
+		_, srv := newFake(t)
+		if obs := observe(t, New(srv.URL+"/", allRanges, logger.NopPtr())); len(obs.Products) != 5 {
+			t.Fatalf("%d products", len(obs.Products))
 		}
 	})
 }
