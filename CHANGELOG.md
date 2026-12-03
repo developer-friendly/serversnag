@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.0](https://github.com/developer-friendly/serversnag/compare/v1.0.0...v1.1.0) (2026-12-03)
+
+
+### Features
+
+* keep a history of every change of an offer ([#11](https://github.com/developer-friendly/serversnag/issues/11)) ([d583c07](https://github.com/developer-friendly/serversnag/commit/d583c078f83eea3f17ac5ba816b853577984eeae))
+* OVHcloud Eco adapter, off by default ([#9](https://github.com/developer-friendly/serversnag/issues/9)) ([e268f35](https://github.com/developer-friendly/serversnag/commit/e268f356cd1f92165537f28b2d5665d490a9c633))
+* provider-neutral backend ([#8](https://github.com/developer-friendly/serversnag/issues/8)) ([6aa1cd1](https://github.com/developer-friendly/serversnag/commit/6aa1cd10a2db307b20450a8ebe299cd02dc31df2))
+
+
+### Bug Fixes
+
+* drop the Hetzner disclaimer ([#7](https://github.com/developer-friendly/serversnag/issues/7)) ([997309a](https://github.com/developer-friendly/serversnag/commit/997309a2f0352388bd9f767b14e9edb38eaaecdc))
+
+
+### Chores
+
+* **release:** follow semantic-release bumps ([d0cad9b](https://github.com/developer-friendly/serversnag/commit/d0cad9bd7da3496a061d2794facdbcf7b043186c))
+
 ## 1.0.0 (2026-12-02)
 
 
