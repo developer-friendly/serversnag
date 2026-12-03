@@ -36,6 +36,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/notify/webpush"
 	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
+	"github.com/developer-friendly/serversnag/internal/provider/ovh"
 	"github.com/developer-friendly/serversnag/internal/storage"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
@@ -102,6 +103,9 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 	if slices.Contains(enabled, provider.Hetzner) {
 		hc := hcloud.New(cfg.HCloudToken, hcloud.WithBaseURL(cfg.HCloudAPIBaseURL), hcloud.WithHTTPClient(fixed))
 		sources = append(sources, source{hetzner.New(hc, log), time.Duration(cfg.PollIntervalSeconds) * time.Second})
+	}
+	if slices.Contains(enabled, provider.OVH) {
+		sources = append(sources, source{ovh.New(cfg.OVHAPIBaseURL, cfg.OVHRanges, log), time.Duration(cfg.OVHPollIntervalSeconds) * time.Second})
 	}
 	for _, opt := range opts {
 		opt(&sources)

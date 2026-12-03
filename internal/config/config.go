@@ -22,8 +22,14 @@ type Config struct {
 	HCloudToken         string   `env:"HCLOUD_TOKEN"`
 	HCloudAPIBaseURL    string   `env:"HCLOUD_API_BASE_URL" envDefault:"https://api.hetzner.cloud/v1"`
 	PollIntervalSeconds int      `env:"POLL_INTERVAL_SECONDS" envDefault:"2"`
-	SiteURL             string   `env:"SITE_URL"`
-	APIBaseURL          string   `env:"API_BASE_URL"`
+
+	// Read only while PROVIDERS lists ovh.
+	OVHAPIBaseURL          string   `env:"OVH_API_BASE_URL" envDefault:"https://eu.api.ovh.com/v1"`
+	OVHRanges              []string `env:"OVH_RANGES" envDefault:"kimsufi,soyoustart,rise"`
+	OVHPollIntervalSeconds int      `env:"OVH_POLL_INTERVAL_SECONDS" envDefault:"60"`
+
+	SiteURL    string `env:"SITE_URL"`
+	APIBaseURL string `env:"API_BASE_URL"`
 
 	TelegramBotToken    string `env:"TELEGRAM_BOT_TOKEN"`
 	TelegramBotUsername string `env:"TELEGRAM_BOT_USERNAME"`
@@ -63,7 +69,10 @@ type Config struct {
 const minKeyLen = 32
 
 // known are the providers this version has an adapter for.
-var known = []provider.ID{provider.Hetzner}
+var known = []provider.ID{provider.Hetzner, provider.OVH}
+
+// ovhRanges are the OVHcloud Eco ranges the adapter can track.
+var ovhRanges = []string{"kimsufi", "soyoustart", "rise"}
 
 // EnabledProviders splits PROVIDERS into the providers this version tracks,
 // in the order listed, and the ids it does not know. Nothing listed means
@@ -120,6 +129,22 @@ func (c *Config) Validate() (errs []string) {
 	}
 	if c.Tracks(provider.Hetzner) && c.HCloudToken == "" {
 		errs = append(errs, "HCLOUD_TOKEN is required")
+	}
+	if c.Tracks(provider.OVH) {
+		if !secureURL(c.OVHAPIBaseURL) {
+			errs = append(errs, "OVH_API_BASE_URL must be https")
+		}
+		if c.OVHPollIntervalSeconds < 1 || c.OVHPollIntervalSeconds > 3600 {
+			errs = append(errs, "OVH_POLL_INTERVAL_SECONDS must be 1-3600")
+		}
+		if len(c.OVHRanges) == 0 {
+			errs = append(errs, "OVH_RANGES must list at least one of "+strings.Join(ovhRanges, ", "))
+		}
+		for _, r := range c.OVHRanges {
+			if !slices.Contains(ovhRanges, r) {
+				errs = append(errs, "OVH_RANGES: "+r+" is not one of "+strings.Join(ovhRanges, ", "))
+			}
+		}
 	}
 	for _, k := range []struct{ name, val string }{
 		{"ALTCHA_HMAC_KEY", c.AltchaHMACKey},

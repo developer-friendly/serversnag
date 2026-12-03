@@ -1,0 +1,377 @@
+[
+ {
+  "plan": "24rise01-v2",
+  "memory": "ram-32g-ecc-3200-24rise01-v2",
+  "storage": "softraid-2x512nvme-24rise01-v2"
+ },
+ {
+  "plan": "24rise01-v2-mum",
+  "memory": "ram-32g-ecc-3200-24rise01-v2",
+  "storage": "softraid-2x512nvme-24rise01-v2"
+ },
+ {
+  "plan": "24rise01-v2-sgp",
+  "memory": "ram-32g-ecc-3200-24rise01-v2",
+  "storage": "softraid-2x512nvme-24rise01-v2"
+ },
+ {
+  "plan": "24rise02-v2",
+  "memory": "ram-32g-ecc-3200-24rise02-v2",
+  "storage": "softraid-2x512nvme-24rise02-v2"
+ },
+ {
+  "plan": "24rise02-v2-mum",
+  "memory": "ram-32g-ecc-3200-24rise02-v2",
+  "storage": "softraid-2x512nvme-24rise02-v2"
+ },
+ {
+  "plan": "24rise02-v2-sgp",
+  "memory": "ram-32g-ecc-3200-24rise02-v2",
+  "storage": "softraid-2x512nvme-24rise02-v2"
+ },
+ {
+  "plan": "24rise03-v2",
+  "memory": "ram-32g-ecc-3200-24rise03-v2",
+  "storage": "softraid-2x512nvme-24rise03-v2"
+ },
+ {
+  "plan": "24rise03-v2-mum",
+  "memory": "ram-32g-ecc-3200-24rise03-v2",
+  "storage": "softraid-2x512nvme-24rise03-v2"
+ },
+ {
+  "plan": "24rise03-v2-sgp",
+  "memory": "ram-32g-ecc-3200-24rise03-v2",
+  "storage": "softraid-2x512nvme-24rise03-v2"
+ },
+ {
+  "plan": "24rise04-v2",
+  "memory": "ram-64g-ecc-3200-24rise04-v2",
+  "storage": "softraid-2x960nvme-24rise04-v2"
+ },
+ {
+  "plan": "24rise04-v2-mum",
+  "memory": "ram-64g-ecc-3200-24rise04-v2",
+  "storage": "softraid-2x960nvme-24rise04-v2"
+ },
+ {
+  "plan": "24rise04-v2-sgp",
+  "memory": "ram-64g-ecc-3200-24rise04-v2",
+  "storage": "softraid-2x960nvme-24rise04-v2"
+ },
+ {
+  "plan": "24rise05-v2",
+  "memory": "ram-128g-ecc-3200-24rise05-v2",
+  "storage": "softraid-2x960nvme-24rise05-v2"
+ },
+ {
+  "plan": "24rise05-v2-mum",
+  "memory": "ram-128g-ecc-3200-24rise05-v2",
+  "storage": "softraid-2x960nvme-24rise05-v2"
+ },
+ {
+  "plan": "24rise05-v2-sgp",
+  "memory": "ram-128g-ecc-3200-24rise05-v2",
+  "storage": "softraid-2x960nvme-24rise05-v2"
+ },
+ {
+  "plan": "24rise06-v2",
+  "memory": "ram-128g-ecc-3200-24rise06-v2",
+  "storage": "softraid-2x960nvme-24rise06-v2"
+ },
+ {
+  "plan": "24rise06-v2-sgp",
+  "memory": "ram-128g-ecc-3200-24rise06-v2",
+  "storage": "softraid-2x960nvme-24rise06-v2"
+ },
+ {
+  "plan": "24rise07-v1",
+  "memory": "ram-128g-ecc-2933-24rise07-v1",
+  "storage": "noraid-0-24rise07-v1"
+ },
+ {
+  "plan": "24rise07-v1-sgp",
+  "memory": "ram-128g-ecc-2933-24rise07-v1",
+  "storage": "noraid-0-24rise07-v1"
+ },
+ {
+  "plan": "24rise082",
+  "memory": "ram-256g-ecc-2933-24rise08",
+  "storage": "softraid-0disk-24rise"
+ },
+ {
+  "plan": "24rise092",
+  "memory": "ram-256g-ecc-2933-24rise09",
+  "storage": "softraid-0disk-24rise"
+ },
+ {
+  "plan": "24risegame012",
+  "memory": "ram-32g-ecc-2400-24risegame01",
+  "storage": "softraid-2x512nvme-24risegame"
+ },
+ {
+  "plan": "24risegame012-sgp",
+  "memory": "ram-32g-ecc-2400-24risegame01",
+  "storage": "softraid-2x512nvme-24risegame"
+ },
+ {
+  "plan": "24risegame012-syd",
+  "memory": "ram-32g-ecc-2400-24risegame01",
+  "storage": "softraid-2x512nvme-24risegame"
+ },
+ {
+  "plan": "24risegame022",
+  "memory": "ram-64g-ecc-2400-24risegame02",
+  "storage": "softraid-2x960nvme-24risegame"
+ },
+ {
+  "plan": "24risegame022-sgp",
+  "memory": "ram-64g-ecc-2400-24risegame02",
+  "storage": "softraid-2x960nvme-24risegame"
+ },
+ {
+  "plan": "24risegame022-syd",
+  "memory": "ram-64g-ecc-2400-24risegame02",
+  "storage": "softraid-2x960nvme-24risegame"
+ },
+ {
+  "plan": "24risestor01-v1",
+  "memory": "ram-32g-ecc-2933-24risestor01-v1",
+  "storage": "softraid-4x14000sas-24risestor01-v1"
+ },
+ {
+  "plan": "24risestor01-v1-mum",
+  "memory": "ram-32g-ecc-2933-24risestor01-v1",
+  "storage": "softraid-4x14000sas-24risestor01-v1"
+ },
+ {
+  "plan": "24risestor01-v1-sgp",
+  "memory": "ram-32g-ecc-2933-24risestor01-v1",
+  "storage": "softraid-4x14000sas-24risestor01-v1"
+ },
+ {
+  "plan": "24sk102",
+  "memory": "ram-32g-ecc-2133-24sk10",
+  "storage": "softraid-2x2000sa-24sk10"
+ },
+ {
+  "plan": "24sk202",
+  "memory": "ram-32g-ecc-2133-24sk20",
+  "storage": "softraid-4x2000sa-24sk20"
+ },
+ {
+  "plan": "24sk202-sgp",
+  "memory": "ram-32g-ecc-2133-24sk20",
+  "storage": "softraid-2x2000sa-24sk20"
+ },
+ {
+  "plan": "24sk202-syd",
+  "memory": "ram-32g-ecc-2133-24sk20",
+  "storage": "softraid-2x2000sa-24sk20"
+ },
+ {
+  "plan": "24sk302",
+  "memory": "ram-32g-ecc-2133-24sk30",
+  "storage": "softraid-2x2000sa-24sk30"
+ },
+ {
+  "plan": "24sk302-sgp",
+  "memory": "ram-32g-ecc-2133-24sk30",
+  "storage": "softraid-2x2000sa-24sk30"
+ },
+ {
+  "plan": "24sk302-syd",
+  "memory": "ram-32g-ecc-2133-24sk30",
+  "storage": "softraid-2x2000sa-24sk30"
+ },
+ {
+  "plan": "24sk40-v1",
+  "memory": "ram-16g-ecc-2133-24sk40-v1",
+  "storage": "softraid-2x2000sa-24sk40-v1"
+ },
+ {
+  "plan": "24sk40-v1-sgp",
+  "memory": "ram-16g-ecc-2133-24sk40-v1",
+  "storage": "softraid-2x2000sa-24sk40-v1"
+ },
+ {
+  "plan": "24sk40-v1-syd",
+  "memory": "ram-16g-ecc-2133-24sk40-v1",
+  "storage": "softraid-2x2000sa-24sk40-v1"
+ },
+ {
+  "plan": "24sk50-v1",
+  "memory": "ram-32g-ecc-2400-24sk50-v1",
+  "storage": "softraid-2x2000sa-24sk50-v1"
+ },
+ {
+  "plan": "24sk50-v1-sgp",
+  "memory": "ram-32g-ecc-2400-24sk50-v1",
+  "storage": "softraid-2x2000sa-24sk50-v1"
+ },
+ {
+  "plan": "24sk50-v1-syd",
+  "memory": "ram-32g-ecc-2400-24sk50-v1",
+  "storage": "softraid-2x2000sa-24sk50-v1"
+ },
+ {
+  "plan": "24sk602",
+  "memory": "ram-128g-ecc-2400-24sk60",
+  "storage": "softraid-2x4000sa-24sk60"
+ },
+ {
+  "plan": "24sk702",
+  "memory": "ram-128g-ecc-2400-24sk70",
+  "storage": "softraid-2x4000sa-24sk70"
+ },
+ {
+  "plan": "24ska012-sgp",
+  "memory": "ram-32g-noecc-2133-24ska01",
+  "storage": "softraid-1x480ssd-24ska01"
+ },
+ {
+  "plan": "24skgame012",
+  "memory": "ram-32g-noecc-2133-24skgame01",
+  "storage": "softraid-2x450nvme-24skgame"
+ },
+ {
+  "plan": "24skgame012-sgp",
+  "memory": "ram-32g-noecc-2133-24skgame01",
+  "storage": "hybridsoftraid-2x450nvme-1x4000sa-24skgame"
+ },
+ {
+  "plan": "24skgame012-syd",
+  "memory": "ram-32g-noecc-2133-24skgame01",
+  "storage": "hybridsoftraid-2x450nvme-1x4000sa-24skgame"
+ },
+ {
+  "plan": "24skstor01-v1",
+  "memory": "ram-16g-ecc-2133-24skstor01-v1",
+  "storage": "hybridsoftraid-4x4000sa-1x500nvme-24skstor01-v1"
+ },
+ {
+  "plan": "24sys01-v1",
+  "memory": "ram-32g-ecc-2666-24sys01-v1",
+  "storage": "softraid-2x512nvme-24sys01-v1"
+ },
+ {
+  "plan": "24sys01-v1-sgp",
+  "memory": "ram-32g-ecc-2666-24sys01-v1",
+  "storage": "softraid-2x512nvme-24sys01-v1"
+ },
+ {
+  "plan": "24sys01-v1-syd",
+  "memory": "ram-32g-ecc-2666-24sys01-v1",
+  "storage": "softraid-2x512nvme-24sys01-v1"
+ },
+ {
+  "plan": "24sys02-v3",
+  "memory": "ram-32g-ecc-2133-24sys02-v3",
+  "storage": "softraid-2x512nvme-24sys02-v3"
+ },
+ {
+  "plan": "24sys03-v3",
+  "memory": "ram-32g-ecc-2666-24sys03-v3",
+  "storage": "softraid-2x960nvme-24sys03-v3"
+ },
+ {
+  "plan": "24sys04-v3",
+  "memory": "ram-128g-ecc-2400-24sys04-v3",
+  "storage": "softraid-2x960nvme-24sys04-v3"
+ },
+ {
+  "plan": "24sys05-v3",
+  "memory": "ram-96g-ecc-2400-24sys05-v3",
+  "storage": "softraid-2x960nvme-24sys05-v3"
+ },
+ {
+  "plan": "24sys3p22",
+  "memory": "ram-96g-ecc-2400-24sys",
+  "storage": "softraid-2x1920nvme-24sys3p"
+ },
+ {
+  "plan": "24sysgame012",
+  "memory": "ram-32g-ecc-2666-24sysgame01",
+  "storage": "softraid-2x512nvme-24sysgame"
+ },
+ {
+  "plan": "24sysgame022",
+  "memory": "ram-64g-ecc-2666-24sysgame02",
+  "storage": "softraid-2x960nvme-24sysgame"
+ },
+ {
+  "plan": "24sysstor01-v3",
+  "memory": "ram-32g-ecc-2933-24sysstor01-v3",
+  "storage": "softraid-4x6000sa-24sysstor01-v3"
+ },
+ {
+  "plan": "24sysstor01-v3-mum",
+  "memory": "ram-32g-ecc-2933-24sysstor01-v3",
+  "storage": "softraid-4x6000sa-24sysstor01-v3"
+ },
+ {
+  "plan": "24sysstor01-v3-sgp",
+  "memory": "ram-32g-ecc-2933-24sysstor01-v3",
+  "storage": "softraid-4x6000sa-24sysstor01-v3"
+ },
+ {
+  "plan": "25risel01-v1",
+  "memory": "ram-128g-on-die-ecc-3600-25risel01-v1",
+  "storage": "softraid-2x960nvme-25risel01-v1"
+ },
+ {
+  "plan": "25risem01-v2",
+  "memory": "ram-64g-ddr5-on-die-ecc-3600-25risem01-v2",
+  "storage": "softraid-2x512nvme-25risem01-v2"
+ },
+ {
+  "plan": "25rises01-v2",
+  "memory": "ram-64g-ddr5-on-die-ecc-3600-25rises01-v2",
+  "storage": "softraid-2x512nvme-25rises01-v2"
+ },
+ {
+  "plan": "25risexl01-v1",
+  "memory": "ram-128g-on-die-ecc-4800-25risexl01-v1",
+  "storage": "softraid-2x1920nvme-25risexl01-v1"
+ },
+ {
+  "plan": "25sk602b",
+  "memory": "ram-64g-ecc-2133-24sk60b",
+  "storage": "softraid-2x480ssd-24sk60b"
+ },
+ {
+  "plan": "25skb012",
+  "memory": "ram-32g-ecc-1333-25skb01",
+  "storage": "noraid-1x120ssd-25skb01"
+ },
+ {
+  "plan": "25skc012",
+  "memory": "ram-32g-ecc-1333-25skc01",
+  "storage": "noraid-1x120ssd-25skc01"
+ },
+ {
+  "plan": "25sys06-v3",
+  "memory": "ram-96g-ecc-2666-25sys06-v3",
+  "storage": "softraid-2x960nvme-25sys06-v3"
+ },
+ {
+  "plan": "26risegpu01-v1",
+  "memory": "ram-64g-ecc-2666-26risegpu01-v1",
+  "storage": "softraid-2x960nvme-26risegpu01-v1"
+ },
+ {
+  "plan": "26sk10b-v1",
+  "memory": "ram-32g-ecc-2400-26sk10b-v1",
+  "storage": "softraid-2x4000sa-26sk10b-v1"
+ },
+ {
+  "plan": "26sk50a-v1",
+  "memory": "ram-32g-ecc-2666-26sk50a-v1",
+  "storage": "softraid-2x960nvme-26sk50a-v1"
+ },
+ {
+  "plan": "26sk50b-v1",
+  "memory": "ram-16g-ecc-2133-26sk50b-v1",
+  "storage": "softraid-2x450nvme-26sk50b-v1"
+ }
+]
