@@ -37,6 +37,36 @@ func (q *Queries) InsertAvailabilityEvent(ctx context.Context, arg InsertAvailab
 	return err
 }
 
+const insertOfferHistory = `-- name: InsertOfferHistory :exec
+INSERT INTO offer_history (provider, server_type, location, available, stock, lead_time, price_monthly, observed_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+`
+
+type InsertOfferHistoryParams struct {
+	Provider     string `json:"provider"`
+	ServerType   string `json:"server_type"`
+	Location     string `json:"location"`
+	Available    int64  `json:"available"`
+	Stock        string `json:"stock"`
+	LeadTime     string `json:"lead_time"`
+	PriceMonthly string `json:"price_monthly"`
+	ObservedAt   string `json:"observed_at"`
+}
+
+func (q *Queries) InsertOfferHistory(ctx context.Context, arg InsertOfferHistoryParams) error {
+	_, err := q.db.ExecContext(ctx, insertOfferHistory,
+		arg.Provider,
+		arg.ServerType,
+		arg.Location,
+		arg.Available,
+		arg.Stock,
+		arg.LeadTime,
+		arg.PriceMonthly,
+		arg.ObservedAt,
+	)
+	return err
+}
+
 const listTypeEventsSince = `-- name: ListTypeEventsSince :many
 SELECT location, available, observed_at
 FROM availability_events
@@ -145,6 +175,20 @@ DELETE FROM availability_events WHERE observed_at < ?1
 
 func (q *Queries) PruneEventsBefore(ctx context.Context, cutoff string) (int64, error) {
 	result, err := q.db.ExecContext(ctx, pruneEventsBefore, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const pruneOfferHistoryBefore = `-- name: PruneOfferHistoryBefore :execrows
+DELETE FROM offer_history WHERE observed_at < ?1
+`
+
+// ponytail: no index on observed_at alone, so this scans the table once an
+// hour. Add one if the scan ever shows up in the retention job's duration.
+func (q *Queries) PruneOfferHistoryBefore(ctx context.Context, cutoff string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, pruneOfferHistoryBefore, cutoff)
 	if err != nil {
 		return 0, err
 	}

@@ -16,7 +16,7 @@ const (
 	deliveriesKeep = 30 * 24 * time.Hour
 	unverifiedKeep = 24 * time.Hour
 	disabledKeep   = 30 * 24 * time.Hour
-	eventsKeep     = 400 * 24 * time.Hour
+	historyKeep    = 10 * 365 * 24 * time.Hour // availability events and offer history
 )
 
 var destinations = promauto.NewGaugeVec(prometheus.GaugeOpts{
@@ -37,6 +37,7 @@ type Store interface {
 	DeleteUnverifiedBefore(ctx context.Context, cutoff time.Time) (int64, error)
 	DeleteDisabledBefore(ctx context.Context, cutoff time.Time) (int64, error)
 	PruneEventsBefore(ctx context.Context, cutoff time.Time) (int64, error)
+	PruneHistoryBefore(ctx context.Context, cutoff time.Time) (int64, error)
 	PruneAltchaUsed(ctx context.Context, now time.Time) (int64, error)
 	CountDestinations(ctx context.Context) ([]DestinationCount, error)
 }
@@ -65,7 +66,8 @@ func RunOnce(ctx context.Context, st Store, now time.Time, log *logger.Logger) {
 		{"deliveries", func() (int64, error) { return st.PruneDeliveriesBefore(ctx, now.Add(-deliveriesKeep)) }},
 		{"unverified destinations", func() (int64, error) { return st.DeleteUnverifiedBefore(ctx, now.Add(-unverifiedKeep)) }},
 		{"disabled destinations", func() (int64, error) { return st.DeleteDisabledBefore(ctx, now.Add(-disabledKeep)) }},
-		{"availability events", func() (int64, error) { return st.PruneEventsBefore(ctx, now.Add(-eventsKeep)) }},
+		{"availability events", func() (int64, error) { return st.PruneEventsBefore(ctx, now.Add(-historyKeep)) }},
+		{"offer history", func() (int64, error) { return st.PruneHistoryBefore(ctx, now.Add(-historyKeep)) }},
 		{"altcha signatures", func() (int64, error) { return st.PruneAltchaUsed(ctx, now) }},
 	}
 	for _, s := range steps {

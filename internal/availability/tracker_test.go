@@ -16,6 +16,7 @@ type fakeStore struct {
 	cells    []Cell
 	saved    []Change
 	upserts  []Cell
+	history  []Record
 	catalog  map[provider.ID]Catalog
 	catalogs int
 }
@@ -32,9 +33,10 @@ func (f *fakeStore) SaveCatalog(_ context.Context, id provider.ID, c Catalog) er
 	f.catalogs++
 	return nil
 }
-func (f *fakeStore) SaveChanges(_ context.Context, ch []Change, cells []Cell) error {
+func (f *fakeStore) SaveChanges(_ context.Context, ch []Change, cells []Cell, history []Record) error {
 	f.saved = append(f.saved, ch...)
 	f.upserts = append(f.upserts, cells...)
+	f.history = append(f.history, history...)
 	return nil
 }
 

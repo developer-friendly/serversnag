@@ -36,6 +36,11 @@ func (s *JobsStore) PruneEventsBefore(ctx context.Context, cutoff time.Time) (in
 	return db.New(s.db).PruneEventsBefore(ctx, FormatTime(cutoff))
 }
 
+// PruneHistoryBefore deletes offer history older than cutoff.
+func (s *JobsStore) PruneHistoryBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	return db.New(s.db).PruneOfferHistoryBefore(ctx, FormatTime(cutoff))
+}
+
 // PruneAltchaUsed forgets expired challenge signatures.
 func (s *JobsStore) PruneAltchaUsed(ctx context.Context, now time.Time) (int64, error) {
 	return db.New(s.db).PruneAltchaUsed(ctx, FormatTime(now))
