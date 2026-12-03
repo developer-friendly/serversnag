@@ -1,0 +1,7 @@
+From: "ServerSnag" <alerts@localhost.test>
+To: <you@example.com>
+Reply-To: 
+Subject: CAX21 available in fsn1
+List-Unsubscribe: <http://localhost:8080/api/v1/unsubscribe?t=<token>>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+X-Mailer: ServerSnag/1

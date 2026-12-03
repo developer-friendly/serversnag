@@ -62,6 +62,13 @@ type harness struct {
 
 func start(t *testing.T, watches []models.Watch) *harness {
 	t.Helper()
+	return startWith(t, watches, nil, nil)
+}
+
+// startWith boots the app like start. mutate adjusts the configuration before
+// it is validated; seed adds destinations next to the default webhook one.
+func startWith(t *testing.T, watches []models.Watch, mutate func(*config.Config), seedMore func(context.Context, *storage.SubStore)) *harness {
+	t.Helper()
 	fixture, err := os.ReadFile("../hcloud/testdata/server_types.json")
 	if err != nil {
 		t.Fatal(err)
@@ -88,6 +95,9 @@ func start(t *testing.T, watches []models.Watch) *harness {
 		SMTPPort: 587, SMTPTLSPolicy: "mandatory", AltchaHMACKey: key, TokenHMACKey: key, LogLevel: "error", EmailDailyCap: 500,
 		DevAllowPrivateTargets: true,
 	}
+	if mutate != nil {
+		mutate(cfg)
+	}
 	if errs := cfg.Validate(); len(errs) > 0 {
 		t.Fatalf("config: %v", errs)
 	}
@@ -103,6 +113,9 @@ func start(t *testing.T, watches []models.Watch) *harness {
 	target := rs.URL + "/hook"
 	if _, err := storage.NewSubStore(seed).CreateActive(ctx, notify.ChannelWebhook, target, notify.TargetHash(notify.ChannelWebhook, target), "e2e-secret", watches); err != nil {
 		t.Fatal(err)
+	}
+	if seedMore != nil {
+		seedMore(ctx, storage.NewSubStore(seed))
 	}
 	if err := seed.Close(); err != nil {
 		t.Fatal(err)

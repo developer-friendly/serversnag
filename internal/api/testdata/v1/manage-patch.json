@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "body": {
+    "id": "\u003cid\u003e",
+    "channel": "webhook",
+    "target_label": "example.com",
+    "status": "active",
+    "watches": [
+      {
+        "server_type": "cax21",
+        "location": "*"
+      },
+      {
+        "server_type": "cx23",
+        "location": "fsn1"
+      }
+    ]
+  }
+}

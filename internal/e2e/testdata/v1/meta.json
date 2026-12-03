@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "header": {
+    "Access-Control-Allow-Origin": "http://localhost:4173",
+    "Cache-Control": "",
+    "Content-Type": "application/json",
+    "Vary": "Origin"
+  },
+  "body": {
+    "channels": [
+      "ntfy",
+      "discord",
+      "slack",
+      "webhook"
+    ],
+    "vapid_public_key": "",
+    "telegram_bot": ""
+  }
+}

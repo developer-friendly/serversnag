@@ -1,0 +1,12 @@
+{
+  "type": "availability.available",
+  "event_id": "<id>",
+  "server_type": "cax21",
+  "location": "fsn1",
+  "city": "Falkenstein",
+  "specs": "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €10.49/mo · seen <clock> UTC",
+  "detected_at": "<time>",
+  "console_url": "https://console.hetzner.com/create/server?type=cax21\u0026location=fsn1",
+  "command": "hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged",
+  "manage_url": "http://localhost:4173/manage/#t=<token>"
+}

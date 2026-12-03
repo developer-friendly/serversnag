@@ -1,0 +1,15 @@
+ServerSnag
+
+CAX21 available in fsn1
+
+4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €10.49/mo · seen <clock> UTC
+
+hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged
+
+Create in Hetzner Console (https://console.hetzner.com/create/server?type=cax21&location=fsn1)
+
+Hetzner reports this type orderable as of the time above. Stock often sells out within minutes. Stop these alerts (http://localhost:4173/manage/#t=<token>)
+
+Manage or stop these alerts (http://localhost:4173/manage/#t=<token>) · Privacy (http://localhost:4173/privacy/)
+
+Example OÜ · 1 Example Street, Tallinn

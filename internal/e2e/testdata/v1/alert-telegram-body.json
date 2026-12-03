@@ -1,0 +1,22 @@
+{
+  "chat_id": "4242",
+  "text": "\u003cb\u003eCAX21 available in fsn1\u003c/b\u003e\n4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €10.49/mo · seen <clock> UTC\n\u003ccode\u003ehcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged\u003c/code\u003e",
+  "parse_mode": "HTML",
+  "link_preview_options": {
+    "is_disabled": true
+  },
+  "reply_markup": {
+    "inline_keyboard": [
+      [
+        {
+          "text": "Create in Hetzner Console",
+          "url": "https://console.hetzner.com/create/server?type=cax21\u0026location=fsn1"
+        },
+        {
+          "text": "Stop these alerts",
+          "url": "http://localhost:4173/manage/#t=<token>"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "path": "/webhook",
+  "header": {
+    "Content-Type": "application/json",
+    "User-Agent": "ServerSnag/1 (+https://github.com/developer-friendly/serversnag)",
+    "X-Serversnag-Event": "availability.available",
+    "X-Serversnag-Signature": "sha256=\u003csig\u003e"
+  },
+  "body": ""
+}
