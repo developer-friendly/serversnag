@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/developer-friendly/serversnag/compare/v1.1.0...v1.1.1) (2026-12-04)
+
+
+### Features
+
+* turn on site analytics ([#12](https://github.com/developer-friendly/serversnag/issues/12)) ([64cabe2](https://github.com/developer-friendly/serversnag/commit/64cabe24472b0e120e9ea9164a7acbd46b6fb782))
+
 ## [1.1.0](https://github.com/developer-friendly/serversnag/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
