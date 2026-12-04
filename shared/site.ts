@@ -19,6 +19,6 @@ export const site = {
   legal,
   // PostHog EU project for ServerSnag. The key is public (it ships in every
   // page); empty keeps analytics off.
-  posthog: { apiKey: "", apiHost: "https://u.serversnag.com", uiHost: "https://eu.posthog.com" },
+  posthog: { apiKey: "phc_tnJuEQE3rNLynFKi8woSACGoLh37c5UyvtkjRkanLoYu", apiHost: "https://u.serversnag.com", uiHost: "https://eu.posthog.com" }, // gitleaks:allow
   tagline: "Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again.",
 } as const;
