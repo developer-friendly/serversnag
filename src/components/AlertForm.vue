@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AltchaWidgetElement } from "altcha";
 import { nextTick, onMounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useAlertSetup } from "../composables/useAlertSetup";
 import { apiPrefix } from "../lib/api";
 import { trackAltcha } from "../lib/altcha";
@@ -18,6 +18,7 @@ const props = defineProps<{ data?: AvailabilityResponse; defaultType?: string }>
 
 const { meta, state, submit } = useAlertSetup();
 const route = useRoute();
+const router = useRouter();
 const form = ref<HTMLFormElement>();
 const widget = ref<AltchaWidgetElement>();
 const watches = ref<Watch[]>([]);
@@ -34,7 +35,7 @@ const pickerKey = ref(0);
 // The widget touches the DOM on import, so it loads in the browser only.
 onMounted(() => {
   void import("altcha");
-  const r = takeSetupDraft();
+  const r = takeSetupDraft(router);
   if (r.kind === "ignored") notice.value = "That setup link couldn't be used, so the form is empty. Pick what to watch below.";
   else if (r.kind === "ok") pending.value = r.draft;
 });
@@ -108,6 +109,9 @@ async function onSubmit() {
 function again() {
   state.value = { kind: "editing" };
   watches.value = [];
+  // The draft is spent: the next form starts empty, without its card.
+  applied.value = false;
+  prefill.value = "";
 }
 </script>
 

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
 import { onMounted, ref, shallowRef } from "vue";
+import { useRouter } from "vue-router";
 import LinkBox from "../components/LinkBox.vue";
 import { useConfirm } from "../composables/useConfirm";
 import { dropFragment, readFragmentToken } from "../lib/fragment";
 
 useHead({ title: "Confirm your alerts | ServerSnag", meta: [{ name: "robots", content: "noindex" }] });
 
+const router = useRouter();
 const token = ref<string | null>(null);
 const ready = ref(false);
 const flow = shallowRef<ReturnType<typeof useConfirm>>();
@@ -14,7 +16,7 @@ const flow = shallowRef<ReturnType<typeof useConfirm>>();
 onMounted(() => {
   token.value = readFragmentToken(location.hash);
   if (token.value) {
-    dropFragment();
+    void dropFragment(router);
     flow.value = useConfirm(token.value);
   }
   ready.value = true;

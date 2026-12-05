@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
 import { onMounted, ref, shallowRef } from "vue";
+import { useRouter } from "vue-router";
 import { useUnsubscribe } from "../composables/useUnsubscribe";
 import { dropFragment, readFragmentToken } from "../lib/fragment";
 
 useHead({ title: "Stop your alerts | ServerSnag", meta: [{ name: "robots", content: "noindex" }] });
 
+const router = useRouter();
 const ready = ref(false);
 const flow = shallowRef<ReturnType<typeof useUnsubscribe>>();
 
 onMounted(() => {
   const token = readFragmentToken(location.hash);
   if (token) {
-    dropFragment();
+    void dropFragment(router);
     flow.value = useUnsubscribe(token);
   }
   ready.value = true;

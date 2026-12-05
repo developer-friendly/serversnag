@@ -91,7 +91,7 @@ test("an agent's setup link pre-fills the form and clears the fragment", async (
   await expect(page.getByRole("list", { name: "Watching" })).toContainText("CAX21 · Falkenstein");
   await expect(page.getByRole("radio", { name: "Webhook" })).toBeChecked();
   await expect(page.getByLabel("Your HTTPS endpoint")).toHaveValue(target);
-  expect(page.url()).not.toContain("#setup");
+  await expect(page).not.toHaveURL(/#setup/);
   expect(posts).toBe(0);
 
   await page.reload();
@@ -109,9 +109,48 @@ test("a setup link cannot inject markup", async ({ page }) => {
 test("a broken setup link shows a gentle notice", async ({ page }) => {
   await page.goto("/#setup=%%%");
   await expect(page.getByText("That setup link couldn't be used, so the form is empty. Pick what to watch below.")).toBeVisible();
-  expect(page.url()).not.toContain("#setup");
+  await expect(page).not.toHaveURL(/#setup/);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("list", { name: "Watching" })).toBeVisible();
+});
+
+// Session history must not keep a secret fragment: Back would put it in the
+// address bar again and re-apply it.
+async function leaveAndComeBack(page: Page, secret: string): Promise<string[]> {
+  await expect(page).not.toHaveURL(new RegExp(secret));
+  const urls: string[] = [];
+  page.on("framenavigated", (f) => {
+    if (f === page.mainFrame()) urls.push(f.url());
+  });
+  const state = () => page.evaluate(() => JSON.stringify(history.state));
+  expect(await state()).not.toContain(secret);
+  await page.locator("footer").getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/privacy\/$/);
+  expect(await state()).not.toContain(secret);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/privacy\/$/);
+  expect(await state()).not.toContain(secret);
+  return urls;
+}
+
+test("Back after a setup link brings back neither the link nor the draft", async ({ page }) => {
+  await page.goto(setupLink(draftOf("https://hooks.example.com/h")));
+  await expect(page.locator(".draft-card")).toBeVisible();
+  const urls = await leaveAndComeBack(page, "#setup=");
+  // The form is back with its channels loaded: a re-applied draft would show by now.
+  await expect(page.getByRole("radio", { name: "Webhook" })).toBeVisible();
+  await expect(page.locator(".draft-card")).toHaveCount(0);
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.filter((u) => u.includes("#setup="))).toEqual([]);
+});
+
+test("Back after a token link does not bring the token back", async ({ page }) => {
+  await page.goto("/confirm/#t=e2e-not-a-real-token");
+  await expect(page.getByRole("button", { name: "Confirm alerts" })).toBeVisible();
+  const urls = await leaveAndComeBack(page, "#t=");
+  await expect(page.getByText("This link is incomplete. Open the link from your email again.")).toBeVisible();
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.filter((u) => u.includes("#t="))).toEqual([]);
 });
 
 test("setting up alerts by webhook shows the manage link and the secret once", async ({ page }) => {
@@ -165,7 +204,7 @@ test("setting up alerts by email confirms only on click", async ({ page, request
   await expect(page.getByRole("button", { name: "Confirm alerts" })).toBeVisible();
   await page.waitForTimeout(1_000);
   expect(confirmCalls, "the API was called before the click").toHaveLength(0);
-  expect(page.url()).not.toContain("#t=");
+  await expect(page).not.toHaveURL(/#t=/);
 
   await page.getByRole("button", { name: "Confirm alerts" }).click();
   await expect(page.getByText("You're set. Save this link to change or stop your alerts:")).toBeVisible();
@@ -228,7 +267,7 @@ test("an alert email's unsubscribe link works in a browser", async ({ page, requ
 test("the manage page tests, pauses, edits and deletes", async ({ page }) => {
   await page.goto(manageURL);
   await expect(page.getByText(/^Alerts on, going to localhost/)).toBeVisible();
-  expect(page.url()).not.toContain("#t=");
+  await expect(page).not.toHaveURL(/#t=/);
 
   const before = hooks.length;
   await page.getByRole("button", { name: "Send a test alert" }).click();
