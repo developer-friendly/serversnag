@@ -43,6 +43,8 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 function parseWatch(v: unknown): Watch | null {
   if (!isObject(v)) return null;
   const { server_type, location, provider = "hetzner" } = v;
+  // prepare_alert only emits Hetzner drafts: a link for anything else is not ours.
+  if (provider !== "hetzner") return null;
   if (typeof server_type !== "string" || !nameRe.test(server_type)) return null;
   if (typeof location !== "string" || !nameRe.test(location)) return null;
   if (typeof provider !== "string" || !providerRe.test(provider)) return null;
@@ -96,4 +98,11 @@ export function seedFields(channel: string, target: string): { email: string; ur
     }
   }
   return out;
+}
+
+const NOT_OFFERED = "That alert type isn't available here, so the form is empty.";
+
+// applyDraft decides whether this instance can take a draft's channel.
+export function applyDraft(draft: SetupDraft, offered: readonly string[]): { applied: SetupDraft } | { notice: string } {
+  return offered.includes(draft.channel) ? { applied: draft } : { notice: NOT_OFFERED };
 }

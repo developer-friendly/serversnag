@@ -5,6 +5,7 @@ import type { PostHog } from "posthog-js";
 import { site } from "~/shared/site";
 
 export type AnalyticsEvent =
+  | "setup_link_opened"
   | "alert_setup_completed"
   | "alert_setup_failed"
   | "alert_email_confirmed"

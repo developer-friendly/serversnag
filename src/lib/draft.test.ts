@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../internal/mcp/testdata/draft-v1.fragment?raw";
-import { MAX_FRAGMENT, parseSetupFragment, seedFields } from "./draft";
+import { applyDraft, MAX_FRAGMENT, parseSetupFragment, seedFields } from "./draft";
 
 const b64 = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const bytes64 = (b: number[]) => b64(String.fromCharCode(...b));
@@ -118,4 +118,27 @@ describe("seedFields", () => {
   it("email fills email", () => expect(seedFields("email", "a@b.co")).toEqual({ ...empty, email: "a@b.co" }));
   it.each(["discord", "slack", "webhook"])("%s fills url", (c) => expect(seedFields(c, "https://h/x")).toEqual({ ...empty, url: "https://h/x" }));
   it("telegram is empty", () => expect(seedFields("telegram", "")).toEqual(empty));
+});
+
+describe("provider", () => {
+  it("ignores a draft for a provider prepare_alert never emits", () => {
+    expect(reason(hashOf({ ...good, watches: [{ ...w, provider: "ovh" }] }))).toBe("malformed");
+  });
+});
+
+describe("applyDraft", () => {
+  const draft = { channel: "email", target: "you@example.com", watches: [w] };
+
+  it("applies a draft whose channel is offered", () => {
+    expect(applyDraft(draft, ["telegram", "email"])).toEqual({ applied: draft });
+  });
+
+  it("gives a notice when the channel is not offered", () => {
+    const r = applyDraft(draft, ["telegram"]);
+    expect(r).toEqual({ notice: "That alert type isn't available here, so the form is empty." });
+  });
+
+  it("gives a notice when nothing is offered", () => {
+    expect("notice" in applyDraft(draft, [])).toBe(true);
+  });
 });

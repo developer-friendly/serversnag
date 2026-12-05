@@ -25,6 +25,16 @@ export function setupReducer(state: SetupState, event: SetupEvent): SetupState {
   }
 }
 
+export const channelLabels: Record<string, string> = {
+  telegram: "Telegram",
+  webpush: "Browser",
+  email: "Email",
+  ntfy: "ntfy",
+  discord: "Discord",
+  slack: "Slack",
+  webhook: "Webhook",
+};
+
 const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 // randomTopic suggests an ntfy topic nobody can guess: ntfy topics are public.

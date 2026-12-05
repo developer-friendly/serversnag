@@ -74,6 +74,46 @@ test("the board renders live with a sold-out cell", async ({ page }) => {
   await expect(page.locator("tbody th[scope=row] .type").first()).toHaveText("CAX11");
 });
 
+const setupLink = (d: unknown) => "/#setup=" + Buffer.from(JSON.stringify(d)).toString("base64url");
+const draftOf = (target: string) => ({ v: 1, channel: "webhook", target, watches: [{ server_type: "cax21", location: "fsn1", provider: "hetzner" }] });
+
+test("an agent's setup link pre-fills the form and clears the fragment", async ({ page }) => {
+  const target = "https://hooks.example.com/h";
+  let posts = 0;
+  await page.route("**/subscriptions", (route) => {
+    if (route.request().method() === "POST") posts++;
+    return route.continue();
+  });
+  await page.goto(setupLink(draftOf(target)));
+
+  await expect(page.locator(".draft-card")).toContainText("A link prepared this alert. Alerts will go to:");
+  await expect(page.locator(".draft-card code")).toHaveText(`Webhook: ${target}`);
+  await expect(page.getByRole("list", { name: "Watching" })).toContainText("CAX21 · Falkenstein");
+  await expect(page.getByRole("radio", { name: "Webhook" })).toBeChecked();
+  await expect(page.getByLabel("Your HTTPS endpoint")).toHaveValue(target);
+  expect(page.url()).not.toContain("#setup");
+  expect(posts).toBe(0);
+
+  await page.reload();
+  await expect(page.locator(".draft-card")).toHaveCount(0);
+  await expect(page.getByLabel("Your HTTPS endpoint")).toHaveCount(0);
+});
+
+test("a setup link cannot inject markup", async ({ page }) => {
+  await page.goto(setupLink(draftOf("https://example.com/h?x=<img src=x onerror=window.__pwned=1>")));
+  await expect(page.locator(".draft-card code")).toContainText("<img");
+  await expect(page.locator("img[src='x']")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __pwned?: unknown }).__pwned)).toBeUndefined();
+});
+
+test("a broken setup link shows a gentle notice", async ({ page }) => {
+  await page.goto("/#setup=%%%");
+  await expect(page.getByText("That setup link couldn't be used, so the form is empty. Pick what to watch below.")).toBeVisible();
+  expect(page.url()).not.toContain("#setup");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Watching" })).toBeVisible();
+});
+
 test("setting up alerts by webhook shows the manage link and the secret once", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /CAX21 sold out in Falkenstein/ }).click();
