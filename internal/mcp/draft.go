@@ -32,7 +32,7 @@ type Draft struct {
 
 // EncodeDraft returns the unpadded base64url JSON of d.
 func EncodeDraft(d Draft) (string, error) {
-	b, err := json.Marshal(d)
+	b, err := draftJSON(d)
 	if err != nil {
 		return "", fmt.Errorf("encode draft: %w", err)
 	}
@@ -40,6 +40,14 @@ func EncodeDraft(d Draft) (string, error) {
 		return "", ErrDraftTooLarge
 	}
 	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+// draftJSON encodes d without HTML escaping: json.Marshal (and MarshalNoEscape,
+// whose "NoEscape" is about allocation) turns <, > and & into six-byte \u
+// escapes, which can push a valid target past MaxFragmentLen. Nothing renders
+// this JSON as HTML; the site parses it with JSON.parse.
+func draftJSON(d Draft) ([]byte, error) {
+	return json.MarshalWithOption(d, json.DisableHTMLEscape())
 }
 
 // DecodeDraft is the inverse of EncodeDraft and the Go twin of the site parser.

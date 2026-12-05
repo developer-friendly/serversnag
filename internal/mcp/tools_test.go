@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"bytes"
 	"fmt"
 	"reflect"
 	"slices"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/goccy/go-json"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/rs/zerolog"
 
 	"github.com/developer-friendly/serversnag/internal/api"
 	"github.com/developer-friendly/serversnag/internal/httperr"
@@ -253,6 +255,8 @@ func TestPrepareAlertOK(t *testing.T) {
 		{"webpush drops target", alert("webpush", "whatever", w("cax21", "fsn1")), Draft{V: 1, Channel: "webpush", Watches: one}},
 		{"ntfy without target", alert("ntfy", "", w("cax21", "fsn1")), Draft{V: 1, Channel: "ntfy", Watches: one}},
 		{"ntfy topic kept", alert("ntfy", "https://ntfy.sh/mytopic12345", w("cax21", "fsn1")), Draft{V: 1, Channel: "ntfy", Target: "https://ntfy.sh/mytopic12345", Watches: one}},
+		// Six bytes each if HTML-escaped: 2000 of them would overflow the link.
+		{"html characters fit", alert("webhook", htmlTarget, w("cax21", "fsn1")), Draft{V: 1, Channel: "webhook", Target: htmlTarget, Watches: one}},
 		{"watches deduped", alert("ntfy", "", w("CAX21", " FSN1 "), map[string]any{"server_type": "cax21", "location": "fsn1", "provider": "hetzner"}), Draft{V: 1, Channel: "ntfy", Watches: one}},
 		{"any location", alert("ntfy", "", w("cax21", "*")), Draft{V: 1, Channel: "ntfy", Watches: []models.Watch{{Provider: "hetzner", ServerType: "cax21", Location: "*"}}}},
 	}
@@ -265,14 +269,26 @@ func TestPrepareAlertOK(t *testing.T) {
 	}
 }
 
+var htmlTarget = "https://e.example/?" + strings.Repeat("<", 2000)
+
 func TestPrepareAlertRejects(t *testing.T) {
-	f := newFixture(t, fixtureSpecs(), withOVH)
+	var logs bytes.Buffer
+	toLogs := func(d *Deps) { l := zerolog.New(&logs); d.Log = &l }
+	f := newFixture(t, fixtureSpecs(), withOVH, toLogs)
 	noSMTP := newFixture(t, fixtureSpecs(), func(d *Deps) { d.Cfg.SMTPHost = "" })
 	good := w("cax21", "fsn1")
 	many := make([]map[string]any, 0, 51)
 	for i := range 51 {
 		many = append(many, w("cax21", strings.Repeat("a", i+1)))
 	}
+	// 50 pairs and a target of quotes, each JSON-escaped to two bytes: valid,
+	// but too long for the link.
+	board := newFixture(t, manyCells("cax21", 50, func(int) bool { return true }, "loc"), toLogs)
+	fifty := make([]map[string]any, 0, 50)
+	for i := range 50 {
+		fifty = append(fifty, w("cax21", fmt.Sprintf("loc%03d", i)))
+	}
+	quotes := "https://e.example/?" + strings.Repeat(`"`, 2048-len("https://e.example/?"))
 	cases := []struct {
 		name string
 		f    *fixture
@@ -288,11 +304,17 @@ func TestPrepareAlertRejects(t *testing.T) {
 		{"no watches", f, alert("ntfy", ""), httperr.MsgNoWatches},
 		{"too many", f, alert("ntfy", "", many...), httperr.MsgTooManyWatches},
 		{"ovh refused even when enabled", f, alert("ntfy", "", map[string]any{"provider": "ovh", "server_type": "24sk102", "location": "gra"}), httperr.MsgUnknownProvider},
+		// 2018 bytes in, 6018 once each "é" is percent-encoded: the site would refuse it.
+		{"normalised target too long", f, alert("webhook", "https://e.example/"+strings.Repeat("é", 1000), good), httperr.MsgInvalidTarget},
+		{"draft too large for the link", board, alert("webhook", quotes, fifty...), httperr.MsgInvalidTarget},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			eq(t, tc.want, tc.f.fails(t, "prepare_alert", tc.in))
 		})
+	}
+	if logs.Len() != 0 {
+		t.Fatalf("a refused draft logged: %s", logs.String())
 	}
 }
 
@@ -310,6 +332,13 @@ func TestPrepareAlertSummary(t *testing.T) {
 	s = sum(alert("discord", "https://discord.com/api/webhooks/123456/SECRETTOKEN_abcdefghijk", w("cax21", "fsn1")))
 	if !strings.Contains(s, "discord.com") || strings.Contains(s, "SECRETTOKEN") {
 		t.Fatalf("discord summary %q", s)
+	}
+	s = sum(alert("ntfy", "https://ntfy.sh/mytopic12345", w("cax21", "fsn1")))
+	if !strings.Contains(s, " to ntfy.sh.") || strings.Contains(s, "mytopic12345") {
+		t.Fatalf("ntfy summary %q", s)
+	}
+	if s := sum(alert("email", " You@Example.COM ", w("cax21", "fsn1"))); !strings.Contains(s, " to you@example.com.") {
+		t.Fatalf("email summary %q", s)
 	}
 	for ch, in := range map[string]map[string]any{
 		"webhook":  alert("webhook", "https://example.com/h", w("cax21", "fsn1"), w("cax21", "*")),

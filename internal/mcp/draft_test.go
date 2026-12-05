@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goccy/go-json"
-
 	"github.com/developer-friendly/serversnag/internal/models"
 )
 
@@ -102,15 +100,14 @@ func TestEncodeDraftTooLarge(t *testing.T) {
 func TestEncodeDraftBoundary(t *testing.T) {
 	// Unpadded base64 lengths are never 1 mod 4, so 8193 is unreachable: 8192 is the
 	// last fitting length and 8194 the first over.
-	lenFor := func(n int) (int, error) {
-		d := Draft{V: 1, Channel: "webhook", Target: strings.Repeat("a", n), Watches: []models.Watch{}}
-		b, err := json.Marshal(d)
+	lenFor := func(n int) int {
+		b, err := draftJSON(Draft{V: 1, Channel: "webhook", Target: strings.Repeat("a", n), Watches: []models.Watch{}})
 		noErr(t, err)
-		return base64.RawURLEncoding.EncodedLen(len(b)), nil
+		return base64.RawURLEncoding.EncodedLen(len(b))
 	}
 	var n8192, n8193 int
 	for n := 1; n < 7000; n++ {
-		l, _ := lenFor(n)
+		l := lenFor(n)
 		if l == MaxFragmentLen && n8192 == 0 {
 			n8192 = n
 		}
@@ -128,6 +125,23 @@ func TestEncodeDraftBoundary(t *testing.T) {
 	if !errors.Is(err, ErrDraftTooLarge) {
 		t.Fatalf("err = %v", err)
 	}
+}
+
+// json.Marshal would turn each of <, > and & into a six-byte \u escape: a
+// 2048-char target of them would overflow the cap.
+func TestEncodeDraftKeepsHTMLCharacters(t *testing.T) {
+	target := "https://e.example/?" + strings.Repeat("<>&", (2048-len("https://e.example/?"))/3)
+	d := Draft{V: 1, Channel: "webhook", Target: target, Watches: watches(50, 6)}
+	frag, err := EncodeDraft(d)
+	noErr(t, err)
+	b, err := base64.RawURLEncoding.DecodeString(frag)
+	noErr(t, err)
+	if !strings.Contains(string(b), `"target":"https://e.example/?<>&<>&`) {
+		t.Fatalf("escaped: %.120s", b)
+	}
+	got, err := DecodeDraft(frag)
+	noErr(t, err)
+	eq(t, d, got)
 }
 
 func TestDecodeDraftRejectsOversized(t *testing.T) {

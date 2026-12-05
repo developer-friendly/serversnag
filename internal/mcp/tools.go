@@ -3,6 +3,7 @@ package mcp
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/url"
 	"strconv"
 	"strings"
@@ -245,7 +246,17 @@ func (t *tools) prepareAlert(_ context.Context, _ *sdk.CallToolRequest, in Prepa
 			return bad(httperr.MsgInvalidTarget)
 		}
 	}
+	// Normalising can grow a target (an "é" becomes "%C3%A9") past what the site
+	// accepts, and the link would open an empty form. len counts bytes, never
+	// fewer than the site's UTF-16 count.
+	if len(target) > notify.MaxTargetLen {
+		return bad(httperr.MsgInvalidTarget)
+	}
 	link, err := SetupURL(t.Cfg.SiteURL, Draft{V: DraftVersion, Channel: string(ch), Target: target, Watches: watches})
+	if errors.Is(err, ErrDraftTooLarge) {
+		// A target full of JSON-escaped characters can still overflow the link.
+		return bad(httperr.MsgInvalidTarget)
+	}
 	if err != nil {
 		t.Log.Error().Err(err).Msg("mcp setup url")
 		return bad(httperr.MsgInternal)
@@ -253,16 +264,24 @@ func (t *tools) prepareAlert(_ context.Context, _ *sdk.CallToolRequest, in Prepa
 	return t.run(toolPrepareAlert, nil), PrepareAlertOut{URL: link, Summary: summary(ch, target, len(watches), ignored)}, nil
 }
 
-// summary tells the person what the link holds. A secret URL shows its host
-// only.
+// summary tells the person what the link holds: an email address in full, a
+// URL target (webhook, Discord, Slack, ntfy) by its host only, since its path
+// or topic is the secret.
 func summary(ch notify.Channel, target string, pairs int, ignored bool) string {
 	var b strings.Builder
 	b.WriteString("Draft ")
 	b.WriteString(string(ch))
 	b.WriteString(" alert for ")
 	b.WriteString(plural(pairs, "pair"))
-	if u, err := url.Parse(target); err == nil && u.Host != "" {
-		b.WriteString(" to " + u.Host)
+	switch ch {
+	case notify.ChannelEmail:
+		b.WriteString(" to " + target)
+	case notify.ChannelTelegram, notify.ChannelWebPush:
+		// No target: the person links these on the site.
+	default:
+		if u, err := url.Parse(target); err == nil && u.Host != "" {
+			b.WriteString(" to " + u.Host)
+		}
 	}
 	b.WriteString(". Nothing is turned on yet: open the link, review it and press \"Turn on alerts\".")
 	if ignored {

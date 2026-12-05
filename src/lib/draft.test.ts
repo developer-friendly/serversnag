@@ -40,7 +40,8 @@ describe("parseSetupFragment ok", () => {
     expect(parseSetupFragment("#a=1&" + hashOf(good).slice(1)).kind).toBe("ok");
   });
 
-  it.each(["<img src=x onerror=alert(1)>", "javascript:alert(1)"])("keeps %s as text", (target) => {
+  // The Go encoder does not HTML-escape: <, > and & arrive as themselves.
+  it.each(["<img src=x onerror=alert(1)>", "javascript:alert(1)", "https://e.example/?a=<b>&c=\"d\""])("keeps %s as text", (target) => {
     const r = parseSetupFragment(hashOf({ ...good, channel: "webhook", target }));
     expect(r.kind === "ok" && r.draft.target).toBe(target);
   });
