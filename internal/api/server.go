@@ -52,6 +52,7 @@ type server struct {
 	limCreate    *limiter
 	limManage    *limiter
 	limChallenge *limiter
+	limRead      *limiter
 }
 
 // NewRouter builds the HTTP handler: /api/v1 plus /healthz and /metrics.
@@ -59,7 +60,9 @@ func NewRouter(d Deps) http.Handler {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	s := &server{Deps: d, limCreate: newLimiter(10), limManage: newLimiter(30), limChallenge: newLimiter(60)}
+	s := &server{Deps: d, limCreate: newLimiter(10), limManage: newLimiter(30), limChallenge: newLimiter(60),
+		// A tab reads every 30-60 s; this caps a scraper at 2 a second.
+		limRead: newLimiterPer(120, time.Minute)}
 	r := chimux.NewChi(
 		chimux.WithLogger(d.Log),
 		chimux.WithLoggingMiddleware(),
@@ -98,10 +101,11 @@ func NewRouter(d Deps) http.Handler {
 func notFound(w http.ResponseWriter, _ *http.Request) { httperr.NotFound(w) }
 
 func (s *server) routes(api chi.Router) {
-	api.Get("/meta", s.meta)
-	api.Get("/availability", s.availability)
-	api.Get("/providers", s.providers)
-	api.Get("/server-types/{name}", s.serverType)
+	read := api.With(s.limRead.middleware)
+	read.Get("/meta", s.meta)
+	read.Get("/availability", s.availability)
+	read.Get("/providers", s.providers)
+	read.Get("/server-types/{name}", s.serverType)
 	if s.Altcha != nil {
 		api.With(s.limChallenge.middleware).Get("/altcha/challenge", s.Altcha.Challenge)
 	}

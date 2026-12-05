@@ -105,6 +105,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: dist/
+          # .well-known/ (agent discovery files) is a dot directory, left out by default.
+          include-hidden-files: true
 
   # Publishes the site with GitHub Pages: no secret, no checkout, no install.
   # Only a push to main reaches it, and only where the repository variable

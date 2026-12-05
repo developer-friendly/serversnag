@@ -96,3 +96,27 @@ func TestBodyLimit(t *testing.T) {
 		t.Fatalf("small body %d", rec.Code)
 	}
 }
+
+// The read routes share one budget per address: 120 at once, refilled at 2 a
+// second, so the first 120 always pass and a tight loop soon gets 429.
+func TestReadRoutesRateLimited(t *testing.T) {
+	h := testServer(t, nil)
+	first429 := 0
+	for i := 1; i <= 200 && first429 == 0; i++ {
+		path := "/api/v1/availability"
+		if i%2 == 0 {
+			path = "/api/v1/providers"
+		}
+		if c := get(t, h, path, "CF-Connecting-IP", "203.0.113.9").Code; c == http.StatusTooManyRequests {
+			first429 = i
+		} else if c != http.StatusOK {
+			t.Fatalf("request %d got %d", i, c)
+		}
+	}
+	if first429 <= 120 {
+		t.Fatalf("first 429 at request %d (0: none in 200), want after 120", first429)
+	}
+	if c := get(t, h, "/api/v1/availability", "CF-Connecting-IP", "203.0.113.10").Code; c != http.StatusOK {
+		t.Fatalf("other address got %d", c)
+	}
+}
