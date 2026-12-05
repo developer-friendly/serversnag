@@ -207,7 +207,8 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		Version:  version,
 		Digest:   digest,
 	})
-	// MCP: its own host, off unless MCP_BASE_URL is set (then Mount returns the router as is).
+	// MCP answers on its own host only. Without MCP_BASE_URL the host is empty
+	// and Mount returns apiRouter unchanged.
 	a.handler = mcp.Mount(cfg.MCPHost(), cfg.MCPRatePerMinute, mcp.Deps{
 		Snapshot: tracker.Snapshot,
 		Adapters: adapters,

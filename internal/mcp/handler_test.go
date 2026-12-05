@@ -6,10 +6,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/httperr"
@@ -30,12 +33,15 @@ func (r *restHits) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 	httperr.NotFound(w)
 }
 
-func mountServer(t *testing.T, host string, rate int, rest http.Handler) *httptest.Server {
+func mountServer(t *testing.T, host string, rate int, rest http.Handler, mutate ...func(*Deps)) *httptest.Server {
 	t.Helper()
 	d := Deps{
 		Snapshot: func(id provider.ID) availability.Snapshot { return snapOf(id, fixtureSpecs()...) },
 		Adapters: map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(nil, logger.NopPtr())},
 		Stats:    fakeStats{}, Cfg: testCfg(), Now: func() time.Time { return now }, Log: logger.NopPtr(), Version: "test",
+	}
+	for _, m := range mutate {
+		m(&d)
 	}
 	srv := httptest.NewServer(Mount(host, rate, d, rest))
 	t.Cleanup(srv.Close)
@@ -169,8 +175,129 @@ func TestMountRateLimit(t *testing.T) {
 func TestMountBodyCap(t *testing.T) {
 	srv := mountServer(t, mcpHost, 600, &restHits{})
 	big := `{"jsonrpc":"2.0","id":1,"method":"ping","params":{"pad":"` + strings.Repeat("a", 70<<10) + `"}}`
-	if resp, _ := do(t, srv, "POST", "/mcp", mcpHost, big, nil); resp.StatusCode < 400 {
-		t.Fatalf("70 KiB body: status %d", resp.StatusCode)
+	if resp, body := do(t, srv, "POST", "/mcp", mcpHost, big, nil); resp.StatusCode != http.StatusRequestEntityTooLarge || !strings.Contains(body, `"code":-32600`) {
+		t.Fatalf("70 KiB body: %d %s", resp.StatusCode, body)
+	}
+}
+
+const callAvailability = `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_availability","arguments":{"only_available":false}}}`
+
+// countSnapshots counts the tool calls that reached the board.
+func countSnapshots(n *atomic.Int64) func(*Deps) {
+	return func(d *Deps) {
+		d.Snapshot = func(id provider.ID) availability.Snapshot {
+			n.Add(1)
+			return snapOf(id, fixtureSpecs()...)
+		}
+	}
+}
+
+func TestMountRefusesBatches(t *testing.T) {
+	var calls atomic.Int64
+	srv := mountServer(t, mcpHost, 600, &restHits{}, countSnapshots(&calls))
+	const want = `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"batch requests are not supported"}}`
+	for name, body := range map[string]string{
+		"two calls":          "[" + callAvailability + "," + callAvailability + "]",
+		"leading whitespace": " \r\n\t[" + callAvailability + "]",
+		"empty":              "[]",
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp, got := do(t, srv, "POST", "/mcp", mcpHost, body, nil)
+			if resp.StatusCode != 400 || strings.TrimSpace(got) != want || !strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") {
+				t.Fatalf("%d %s %s", resp.StatusCode, resp.Header.Get("Content-Type"), got)
+			}
+		})
+	}
+	if n := calls.Load(); n != 0 {
+		t.Fatalf("a batch ran %d tool calls", n)
+	}
+	// One call still reaches the SDK with its body intact.
+	if resp, got := do(t, srv, "POST", "/mcp", mcpHost, callAvailability, nil); resp.StatusCode != 200 || !strings.Contains(got, `"result"`) || calls.Load() != 1 {
+		t.Fatalf("single call: %d %s (tool calls %d)", resp.StatusCode, got, calls.Load())
+	}
+}
+
+func TestMountCapsRequestsInFlight(t *testing.T) {
+	entered, release := make(chan struct{}, maxInFlight+1), make(chan struct{})
+	srv := mountServer(t, mcpHost, 600, &restHits{}, func(d *Deps) {
+		d.Snapshot = func(id provider.ID) availability.Snapshot {
+			entered <- struct{}{}
+			<-release
+			return snapOf(id, fixtureSpecs()...)
+		}
+	})
+	// Safe off the test goroutine, unlike do.
+	post := func(c *http.Client) (*http.Response, string, error) {
+		req, err := http.NewRequest("POST", srv.URL+"/mcp", strings.NewReader(callAvailability))
+		if err != nil {
+			return nil, "", err
+		}
+		req.Host = mcpHost
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		resp, err := c.Do(req)
+		if err != nil {
+			return nil, "", err
+		}
+		defer resp.Body.Close()
+		b, err := io.ReadAll(resp.Body)
+		return resp, string(b), err
+	}
+	var wg sync.WaitGroup
+	codes := make(chan int, maxInFlight)
+	for range maxInFlight {
+		wg.Go(func() {
+			resp, _, err := post(http.DefaultClient)
+			if err != nil {
+				t.Error(err)
+				codes <- 0
+				return
+			}
+			codes <- resp.StatusCode
+		})
+	}
+	for range maxInFlight {
+		<-entered
+	}
+	busy := testutil.ToFloat64(requests.WithLabelValues("5xx"))
+	// The timeout only matters if the cap is broken: the request would then wait
+	// on release like the others.
+	resp, body, err := post(&http.Client{Timeout: 10 * time.Second})
+	if err != nil {
+		close(release)
+		t.Fatalf("over the cap: %v", err)
+	}
+	if resp.StatusCode != 503 || resp.Header.Get("Retry-After") != busyRetryAfter || !strings.Contains(body, `"unavailable"`) {
+		t.Fatalf("over the cap: %d %v %s", resp.StatusCode, resp.Header, body)
+	}
+	if got := testutil.ToFloat64(requests.WithLabelValues("5xx")) - busy; got != 1 {
+		t.Fatalf("5xx counted %v times, want 1", got)
+	}
+	close(release)
+	wg.Wait()
+	close(codes)
+	for c := range codes {
+		if c != 200 {
+			t.Fatalf("a held request answered %d", c)
+		}
+	}
+	if resp, body := do(t, srv, "POST", "/mcp", mcpHost, callAvailability, nil); resp.StatusCode != 200 {
+		t.Fatalf("slots not freed: %d %s", resp.StatusCode, body)
+	}
+}
+
+func TestMountCountsRequestsByStatus(t *testing.T) {
+	srv := mountServer(t, mcpHost, 1, &restHits{})
+	count := func(s string) float64 { return testutil.ToFloat64(requests.WithLabelValues(s)) }
+	before := map[string]float64{"2xx": count("2xx"), "4xx": count("4xx"), "429": count("429")}
+	a := map[string]string{"CF-Connecting-IP": "203.0.113.9"}
+	do(t, srv, "POST", "/mcp", mcpHost, initBody, a)
+	do(t, srv, "POST", "/mcp", mcpHost, initBody, a)
+	do(t, srv, "POST", "/mcp", mcpHost, "[]", map[string]string{"CF-Connecting-IP": "203.0.113.10"})
+	for s, want := range map[string]float64{"2xx": 1, "429": 1, "4xx": 1} {
+		if got := count(s) - before[s]; got != want {
+			t.Errorf("%s: counted %v, want %v", s, got, want)
+		}
 	}
 }
 
@@ -186,7 +313,7 @@ type noIn struct{}
 func TestPanickingToolIsIsolated(t *testing.T) {
 	d := Deps{Snapshot: func(id provider.ID) availability.Snapshot { return snapOf(id, fixtureSpecs()...) },
 		Adapters: map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(nil, logger.NopPtr())},
-		Stats:    fakeStats{}, Cfg: testCfg(), Log: logger.NopPtr(), Version: "test"}
+		Stats:    fakeStats{}, Cfg: testCfg(), Version: "test"}
 	s := NewServer(d)
 	sdk.AddTool(s, &sdk.Tool{Name: "boom", Description: "panics"}, func(context.Context, *sdk.CallToolRequest, noIn) (*sdk.CallToolResult, any, error) {
 		panic("boom")
@@ -199,7 +326,8 @@ func TestPanickingToolIsIsolated(t *testing.T) {
 	if _, err := cs.CallTool(t.Context(), &sdk.CallToolParams{Name: "boom", Arguments: map[string]any{}}); err == nil || strings.Contains(err.Error(), "goroutine") {
 		t.Fatalf("want a plain internal error, got %v", err)
 	}
-	// Now is nil in d: the next call also proves the default clock.
+	// Now and Log are nil in d: the recovery above proves the default logger,
+	// the next call the default clock.
 	if res, err := cs.CallTool(t.Context(), &sdk.CallToolParams{Name: "get_availability", Arguments: map[string]any{}}); err != nil || res.IsError {
 		t.Fatalf("server stopped answering: %v", err)
 	}

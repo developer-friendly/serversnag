@@ -26,6 +26,7 @@ const (
 	MsgUnauthorized    = "This link is no longer valid."
 	MsgMethod          = "That method is not allowed here."
 	MsgUnavailable     = "Too many live connections right now. Try again in a minute."
+	MsgBusy            = "Too many requests at once right now. Try again in a few seconds."
 )
 
 // Machine-readable codes.

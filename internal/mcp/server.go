@@ -38,6 +38,9 @@ func NewServer(d Deps) *sdk.Server {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
+	if d.Log == nil {
+		d.Log = logger.NopPtr()
+	}
 	s := sdk.NewServer(&sdk.Implementation{Name: "serversnag", Title: "ServerSnag", Version: d.Version}, &sdk.ServerOptions{
 		Instructions: instructions,
 		Capabilities: &sdk.ServerCapabilities{Tools: &sdk.ToolCapabilities{ListChanged: false}},
