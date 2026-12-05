@@ -144,14 +144,20 @@ test("Back after a setup link brings back neither the link nor the draft", async
   expect(urls.filter((u) => u.includes("#setup="))).toEqual([]);
 });
 
-test("Back after a token link does not bring the token back", async ({ page }) => {
-  await page.goto("/confirm/#t=e2e-not-a-real-token");
-  await expect(page.getByRole("button", { name: "Confirm alerts" })).toBeVisible();
-  const urls = await leaveAndComeBack(page, "#t=");
-  await expect(page.getByText("This link is incomplete. Open the link from your email again.")).toBeVisible();
-  expect(urls.length).toBeGreaterThan(0);
-  expect(urls.filter((u) => u.includes("#t="))).toEqual([]);
-});
+// Neither page calls the API before its button is pressed, so a made-up token will do.
+for (const [path, button] of [
+  ["/confirm/", "Confirm alerts"],
+  ["/unsubscribe/", "Stop alerts"],
+]) {
+  test(`Back after a token link to ${path} does not bring the token back`, async ({ page }) => {
+    await page.goto(path + "#t=e2e-not-a-real-token");
+    await expect(page.getByRole("button", { name: button })).toBeVisible();
+    const urls = await leaveAndComeBack(page, "#t=");
+    await expect(page.getByText(/^This link is incomplete\./)).toBeVisible();
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((u) => u.includes("#t="))).toEqual([]);
+  });
+}
 
 test("setting up alerts by webhook shows the manage link and the secret once", async ({ page }) => {
   await page.goto("/");

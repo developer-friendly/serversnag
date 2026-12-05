@@ -208,6 +208,9 @@ func TestMountRefusesBatches(t *testing.T) {
 			}
 		})
 	}
+	// A byte-order mark is not JSON whitespace: the SDK refuses the body, so the
+	// batch check need not skip it.
+	do(t, srv, "POST", "/mcp", mcpHost, "\uFEFF["+callAvailability+"]", nil)
 	if n := calls.Load(); n != 0 {
 		t.Fatalf("a batch ran %d tool calls", n)
 	}
