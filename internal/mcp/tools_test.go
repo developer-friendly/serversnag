@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -76,6 +77,18 @@ func anyStrings(v any) []string {
 		out = append(out, x.(string))
 	}
 	return out
+}
+
+func TestServerTypeDescriptionNamesTheStatsWindow(t *testing.T) {
+	f := newFixture(t, fixtureSpecs())
+	res, err := f.cs.ListTools(t.Context(), nil)
+	noErr(t, err)
+	want := fmt.Sprintf("%d-day", int(api.StatsWindow.Hours()/24))
+	for _, tl := range res.Tools {
+		if tl.Name == "get_server_type" && !strings.Contains(tl.Description, want) {
+			t.Fatalf("description %q lacks %q", tl.Description, want)
+		}
+	}
 }
 
 func TestInstructions(t *testing.T) {

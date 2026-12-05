@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -25,8 +24,6 @@ const (
 
 	// MaxAvailabilityCells caps the cells one get_availability call returns.
 	MaxAvailabilityCells = 300
-
-	statsWindow = 30 * 24 * time.Hour
 )
 
 const (
@@ -196,7 +193,7 @@ func (t *tools) getServerType(ctx context.Context, _ *sdk.CallToolRequest, in Se
 	if !found {
 		return t.run(toolServerType, fail(httperr.MsgNotFound)), api.ServerTypeResponse{}, nil
 	}
-	stats, err := t.Stats.TypeStats(ctx, a.ID(), name, t.Now().Add(-statsWindow))
+	stats, err := t.Stats.TypeStats(ctx, a.ID(), name, t.Now().Add(-api.StatsWindow))
 	if err != nil {
 		t.Log.Error().Err(err).Str("server_type", name).Msg("mcp type stats")
 		return t.run(toolServerType, fail(httperr.MsgInternal)), api.ServerTypeResponse{}, nil

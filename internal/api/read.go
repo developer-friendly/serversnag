@@ -15,7 +15,8 @@ import (
 	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
-const statsWindow = 30 * 24 * time.Hour
+// StatsWindow is the history span of a server type's stats, shared by HTTP and MCP.
+const StatsWindow = 30 * 24 * time.Hour
 
 func (s *server) meta(w http.ResponseWriter, _ *http.Request) {
 	m := MetaResponse{Channels: []string{}}
@@ -103,7 +104,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 		httperr.NotFound(w)
 		return
 	}
-	stats, err := s.Stats.TypeStats(r.Context(), a.ID(), name, s.Now().Add(-statsWindow))
+	stats, err := s.Stats.TypeStats(r.Context(), a.ID(), name, s.Now().Add(-StatsWindow))
 	if err != nil {
 		s.Log.Error().Err(err).Str("server_type", name).Msg("type stats")
 		httperr.Internal(w)
