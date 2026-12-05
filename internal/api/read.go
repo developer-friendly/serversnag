@@ -9,12 +9,14 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
+	"github.com/developer-friendly/serversnag/internal/config"
 	"github.com/developer-friendly/serversnag/internal/httperr"
 	"github.com/developer-friendly/serversnag/internal/notify"
 	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
-const statsWindow = 30 * 24 * time.Hour
+// StatsWindow is the history span of a server type's stats, shared by HTTP and MCP.
+const StatsWindow = 30 * 24 * time.Hour
 
 func (s *server) meta(w http.ResponseWriter, _ *http.Request) {
 	m := MetaResponse{Channels: []string{}}
@@ -32,14 +34,17 @@ func (s *server) meta(w http.ResponseWriter, _ *http.Request) {
 	httperr.WriteBody(w, http.StatusOK, m)
 }
 
-func (s *server) channelEnabled(ch notify.Channel) bool {
+func (s *server) channelEnabled(ch notify.Channel) bool { return ChannelEnabled(s.Cfg, ch) }
+
+// ChannelEnabled reports whether this deployment can deliver on ch.
+func ChannelEnabled(cfg *config.Config, ch notify.Channel) bool {
 	switch ch {
 	case notify.ChannelTelegram:
-		return s.Cfg.TelegramEnabled()
+		return cfg.TelegramEnabled()
 	case notify.ChannelEmail:
-		return s.Cfg.EmailEnabled()
+		return cfg.EmailEnabled()
 	case notify.ChannelWebPush:
-		return s.Cfg.PushEnabled()
+		return cfg.PushEnabled()
 	default:
 		return true
 	}
@@ -67,9 +72,16 @@ func (s *server) availability(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) providers(w http.ResponseWriter, _ *http.Request) {
-	resp := ProvidersResponse{Providers: make([]ProviderBody, 0, len(s.Adapters))}
-	for id, a := range s.Adapters {
-		snap := s.Snapshot(id)
+	w.Header().Set("Cache-Control", "public, max-age=1")
+	httperr.WriteBody(w, http.StatusOK, ProvidersBody(s.Snapshot, s.Adapters))
+}
+
+// ProvidersBody lists the enabled providers, sorted by id, with the size of
+// each live board.
+func ProvidersBody(snapOf func(provider.ID) availability.Snapshot, adapters map[provider.ID]provider.Adapter) ProvidersResponse {
+	resp := ProvidersResponse{Providers: make([]ProviderBody, 0, len(adapters))}
+	for id, a := range adapters {
+		snap := snapOf(id)
 		types := map[string]struct{}{}
 		for _, c := range snap.Cells {
 			types[c.ServerType] = struct{}{}
@@ -77,8 +89,7 @@ func (s *server) providers(w http.ResponseWriter, _ *http.Request) {
 		resp.Providers = append(resp.Providers, ProviderBody{ID: string(id), Name: a.Name(), CheckedAt: rfc(snap.CheckedAt), ServerTypes: len(types)})
 	}
 	slices.SortFunc(resp.Providers, func(a, b ProviderBody) int { return cmp.Compare(a.ID, b.ID) })
-	w.Header().Set("Cache-Control", "public, max-age=1")
-	httperr.WriteBody(w, http.StatusOK, resp)
+	return resp
 }
 
 func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
@@ -88,23 +99,12 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 	}
 	name := chi.URLParam(r, "name")
 	body := AvailabilityBody(s.Snapshot(a.ID()), a, s.Now())
-	resp := ServerTypeResponse{Cells: []CellBody{}}
-	found := false
-	for _, t := range body.ServerTypes {
-		if t.Name == name {
-			resp.ServerType, found = t, true
-		}
-	}
+	resp, found := ServerTypeCells(body, name)
 	if !found {
 		httperr.NotFound(w)
 		return
 	}
-	for _, c := range body.Cells {
-		if c.ServerType == name {
-			resp.Cells = append(resp.Cells, c)
-		}
-	}
-	stats, err := s.Stats.TypeStats(r.Context(), a.ID(), name, s.Now().Add(-statsWindow))
+	stats, err := s.Stats.TypeStats(r.Context(), a.ID(), name, s.Now().Add(-StatsWindow))
 	if err != nil {
 		s.Log.Error().Err(err).Str("server_type", name).Msg("type stats")
 		httperr.Internal(w)
@@ -113,6 +113,27 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 	resp.Stats = stats
 	w.Header().Set("Cache-Control", "public, max-age=1")
 	httperr.WriteBody(w, http.StatusOK, resp)
+}
+
+// ServerTypeCells finds name on the board and collects its cells; Stats is
+// left for the caller.
+func ServerTypeCells(body AvailabilityResponse, name string) (ServerTypeResponse, bool) {
+	resp := ServerTypeResponse{Cells: []CellBody{}}
+	found := false
+	for _, t := range body.ServerTypes {
+		if t.Name == name {
+			resp.ServerType, found = t, true
+		}
+	}
+	if !found {
+		return ServerTypeResponse{}, false
+	}
+	for _, c := range body.Cells {
+		if c.ServerType == name {
+			resp.Cells = append(resp.Cells, c)
+		}
+	}
+	return resp, true
 }
 
 // AvailabilityBody shapes a provider's snapshot for the board: only types and

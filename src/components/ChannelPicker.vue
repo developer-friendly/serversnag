@@ -1,26 +1,21 @@
 <script setup lang="ts">
 import { onMounted, ref, watchEffect } from "vue";
-import { randomTopic } from "../lib/alertSetup";
+import { channelLabels, randomTopic } from "../lib/alertSetup";
+import { seedFields } from "../lib/draft";
 
-defineProps<{ channels: string[] }>();
+const props = defineProps<{ channels: string[]; prefill?: string }>();
 const channel = defineModel<string>("channel", { required: true });
 const target = defineModel<string>("target", { required: true });
 
-const labels: Record<string, string> = {
-  telegram: "Telegram",
-  webpush: "Browser",
-  email: "Email",
-  ntfy: "ntfy",
-  discord: "Discord",
-  slack: "Slack",
-  webhook: "Webhook",
-};
-
-const email = ref("");
-const url = ref("");
-const ntfyServer = ref("https://ntfy.sh");
-const ntfyTopic = ref("");
-onMounted(() => (ntfyTopic.value = randomTopic()));
+// A setup link's target seeds the field its channel owns.
+const seed = seedFields(channel.value, props.prefill ?? "");
+const email = ref(seed.email);
+const url = ref(seed.url);
+const ntfyServer = ref(seed.ntfyServer || "https://ntfy.sh");
+const ntfyTopic = ref(seed.ntfyTopic);
+onMounted(() => {
+  if (!ntfyTopic.value) ntfyTopic.value = randomTopic();
+});
 
 watchEffect(() => {
   switch (channel.value) {
@@ -53,7 +48,7 @@ const placeholders: Record<string, string> = {
     <div class="options" role="radiogroup">
       <label v-for="c in channels" :key="c" class="option" :class="{ 'option--on': channel === c }">
         <input v-model="channel" type="radio" name="channel" :value="c" class="visually-hidden" />
-        {{ labels[c] ?? c }}
+        {{ channelLabels[c] ?? c }}
       </label>
     </div>
 
@@ -80,7 +75,7 @@ const placeholders: Record<string, string> = {
       <p class="muted hint">Subscribe to this topic in the ntfy app. Anyone who knows a topic can read it, so keep the random name.</p>
     </template>
     <label v-else class="field">
-      <span>{{ channel === "webhook" ? "Your HTTPS endpoint" : `${labels[channel]} webhook URL` }}</span>
+      <span>{{ channel === "webhook" ? "Your HTTPS endpoint" : `${channelLabels[channel]} webhook URL` }}</span>
       <input v-model="url" type="url" required :placeholder="placeholders[channel]" />
       <span v-if="channel === 'webhook'" class="muted hint">We sign every request. You'll see the secret once.</span>
       <span v-else class="muted hint">We post a test message there before turning alerts on.</span>

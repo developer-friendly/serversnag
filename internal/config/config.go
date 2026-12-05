@@ -3,6 +3,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"net/mail"
 	"net/url"
 	"slices"
@@ -30,6 +31,12 @@ type Config struct {
 
 	SiteURL    string `env:"SITE_URL"`
 	APIBaseURL string `env:"API_BASE_URL"`
+
+	// MCPBaseURL is the origin the MCP server answers on, e.g.
+	// https://mcp.serversnag.com. Empty turns the MCP server off.
+	MCPBaseURL string `env:"MCP_BASE_URL"`
+	// MCPRatePerMinute bounds MCP requests per client per minute.
+	MCPRatePerMinute int `env:"MCP_RATE_PER_MINUTE" envDefault:"600"`
 
 	TelegramBotToken    string `env:"TELEGRAM_BOT_TOKEN"`
 	TelegramBotUsername string `env:"TELEGRAM_BOT_USERNAME"`
@@ -214,6 +221,12 @@ func (c *Config) Validate() (errs []string) {
 			}
 		}
 	}
+	if c.MCPBaseURL != "" {
+		errs = append(errs, c.validateMCPBaseURL()...)
+	}
+	if c.MCPRatePerMinute < 1 {
+		errs = append(errs, "MCP_RATE_PER_MINUTE must be at least 1")
+	}
 	if c.EmailDailyCap < 1 {
 		errs = append(errs, "EMAIL_DAILY_CAP must be at least 1")
 	}
@@ -226,6 +239,43 @@ func (c *Config) Validate() (errs []string) {
 	return errs
 }
 
+// validateMCPBaseURL checks MCP_BASE_URL is a bare origin on a host of its own:
+// the MCP server is routed by Host, so sharing one with the site or the API
+// would make the routes ambiguous.
+func (c *Config) validateMCPBaseURL() (errs []string) {
+	if !secureURL(c.MCPBaseURL) {
+		return []string{"MCP_BASE_URL must be https"}
+	}
+	u, err := url.Parse(c.MCPBaseURL)
+	if err != nil {
+		return []string{"MCP_BASE_URL must be a URL"}
+	}
+	if (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		errs = append(errs, "MCP_BASE_URL must be an origin only: no path, query or fragment")
+	}
+	host := hostPort(u)
+	for _, o := range []struct{ name, val string }{
+		{"SITE_URL", c.SiteURL},
+		{"API_BASE_URL", c.APIBaseURL},
+	} {
+		if ou, err := url.Parse(o.val); err == nil && hostPort(ou) == host {
+			errs = append(errs, "MCP_BASE_URL must not share a host with "+o.name)
+		}
+	}
+	return errs
+}
+
+// hostPort is u's lowercased host, without a trailing dot, plus ":port" when
+// the port is explicit and not the scheme's default.
+func hostPort(u *url.URL) string {
+	h := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	p := u.Port()
+	if p == "" || (u.Scheme == "https" && p == "443") || (u.Scheme == "http" && p == "80") {
+		return h
+	}
+	return net.JoinHostPort(h, p)
+}
+
 func localURL(raw string) bool {
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -233,6 +283,22 @@ func localURL(raw string) bool {
 	}
 	h := u.Hostname()
 	return h == "localhost" || h == "127.0.0.1" || h == "::1"
+}
+
+// MCPEnabled reports whether the MCP server is switched on.
+func (c *Config) MCPEnabled() bool { return c.MCPBaseURL != "" }
+
+// MCPHost is the host the MCP server answers on: lowercased, with ":port" only
+// when the port is explicit and not the scheme's default. Empty when MCP is off.
+func (c *Config) MCPHost() string {
+	if !c.MCPEnabled() {
+		return ""
+	}
+	u, err := url.Parse(c.MCPBaseURL)
+	if err != nil {
+		return ""
+	}
+	return hostPort(u)
 }
 
 // TelegramEnabled reports whether the Telegram channel has credentials.

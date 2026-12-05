@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { AltchaWidgetElement } from "altcha";
-import { onMounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { nextTick, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useAlertSetup } from "../composables/useAlertSetup";
 import { apiPrefix } from "../lib/api";
 import { trackAltcha } from "../lib/altcha";
-import { toggleWatch } from "../lib/alertSetup";
+import { channelLabels, toggleWatch } from "../lib/alertSetup";
+import { track } from "../lib/analytics";
+import { applyDraft, type SetupDraft } from "../lib/draft";
+import { takeSetupDraft } from "../lib/fragment";
 import type { AvailabilityResponse, Watch } from "../lib/types";
 import ChannelPicker from "./ChannelPicker.vue";
 import LinkBox from "./LinkBox.vue";
@@ -15,14 +18,54 @@ const props = defineProps<{ data?: AvailabilityResponse; defaultType?: string }>
 
 const { meta, state, submit } = useAlertSetup();
 const route = useRoute();
+const router = useRouter();
 const form = ref<HTMLFormElement>();
 const widget = ref<AltchaWidgetElement>();
 const watches = ref<Watch[]>([]);
 const channel = ref("");
 const target = ref("");
 
+// A setup link from an agent: held until the channels are known, applied once.
+const notice = ref("");
+const pending = ref<SetupDraft | null>(null);
+const prefill = ref("");
+const applied = ref(false);
+const pickerKey = ref(0);
+
 // The widget touches the DOM on import, so it loads in the browser only.
-onMounted(() => void import("altcha"));
+onMounted(() => {
+  void import("altcha");
+  const r = takeSetupDraft(router);
+  if (r.kind === "ignored") notice.value = "That setup link couldn't be used, so the form is empty. Pick what to watch below.";
+  else if (r.kind === "ok") pending.value = r.draft;
+});
+
+watch(
+  () => [pending.value, meta.data.value?.channels] as const,
+  ([draft, offered]) => {
+    if (!draft || !offered) return;
+    pending.value = null;
+    const r = applyDraft(draft, offered);
+    if ("notice" in r) {
+      notice.value = r.notice;
+      return;
+    }
+    channel.value = r.applied.channel;
+    prefill.value = r.applied.target;
+    watches.value = r.applied.watches;
+    applied.value = true;
+    pickerKey.value++;
+    track("setup_link_opened", { channel: r.applied.channel, watches: r.applied.watches.length });
+    void nextTick(() => document.getElementById("get-alerts")?.scrollIntoView({ block: "start" }));
+  },
+);
+
+// What the person is about to trust: the live target, never a stale one.
+function destination(): string {
+  if (channel.value === "telegram") return "you'll open our bot and press Start";
+  if (channel.value === "webpush") return "this browser";
+  return target.value;
+}
 
 watch(
   () => meta.data.value?.channels,
@@ -66,11 +109,20 @@ async function onSubmit() {
 function again() {
   state.value = { kind: "editing" };
   watches.value = [];
+  // The draft is spent: the next form starts empty, without its card.
+  applied.value = false;
+  prefill.value = "";
 }
 </script>
 
 <template>
   <div class="card alert-form">
+    <p v-if="notice" class="muted" role="status">{{ notice }}</p>
+    <div v-if="applied && state.kind === 'editing'" class="draft-card" role="status">
+      <p class="draft-card__title">A link prepared this alert. Alerts will go to:</p>
+      <code class="draft-card__target">{{ channelLabels[channel] ?? channel }}: {{ destination() }}</code>
+      <p class="draft-card__title">Check it is yours before you turn alerts on.</p>
+    </div>
     <div v-if="state.kind === 'check_email'" class="result" role="status">
       <p class="result__title">Check your inbox. The link works for 24 hours.</p>
       <button type="button" class="btn" @click="again">Set up another alert</button>
@@ -96,7 +148,7 @@ function again() {
         <p class="step__title">What should we watch?</p>
         <PairPicker v-model="watches" :data="data" :default-type="defaultType" />
       </div>
-      <ChannelPicker v-if="meta.data.value" v-model:channel="channel" v-model:target="target" :channels="meta.data.value.channels" />
+      <ChannelPicker v-if="meta.data.value" :key="pickerKey" :prefill="prefill" v-model:channel="channel" v-model:target="target" :channels="meta.data.value.channels" />
       <p v-else-if="meta.error.value" class="error">We can't reach ServerSnag right now. Try again in a minute.</p>
       <p v-else class="muted">Loading alert options…</p>
       <altcha-widget ref="widget" :challenge="`${apiPrefix}/altcha/challenge`" auto="onload" name="altcha"></altcha-widget>
@@ -117,6 +169,9 @@ function again() {
 .step { display: grid; gap: var(--space-3); }
 .step__title { font-weight: 600; font-size: var(--text-lg); margin: 0; }
 .result__title { font-weight: 600; margin: 0; }
+.draft-card { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius); border: 1px solid var(--chip-on-border); background: var(--chip-on-bg); }
+.draft-card__title { margin: 0; font-weight: 600; }
+.draft-card__target { display: block; padding: var(--space-3); background: var(--color-surface-2); border-radius: var(--radius); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .secret { display: block; padding: var(--space-3); background: var(--color-surface-2); border-radius: var(--radius); font-size: var(--text-sm); overflow-wrap: anywhere; user-select: all; }
 .fine { margin: 0; font-size: var(--text-sm); }
 .submit { justify-self: start; }

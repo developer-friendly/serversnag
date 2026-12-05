@@ -22,7 +22,9 @@ var (
 	reB64URL    = regexp.MustCompile(`^[A-Za-z0-9_=-]{1,512}$`)
 )
 
-const maxURLLen = 2048
+// MaxTargetLen caps a raw target here and a normalised one in a setup draft,
+// whose site parser refuses anything longer.
+const MaxTargetLen = 2048
 
 // PushHosts are the browser push services a web push endpoint may point at,
 // plus any host ending in ".notify.windows.com".
@@ -50,7 +52,7 @@ type PushKeys struct {
 // form, so the same target always dedupes.
 func NormalizeTarget(ch Channel, raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
-	if raw == "" || len(raw) > maxURLLen {
+	if raw == "" || len(raw) > MaxTargetLen {
 		return "", ErrInvalidTarget
 	}
 	switch ch {

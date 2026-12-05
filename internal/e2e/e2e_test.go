@@ -93,7 +93,7 @@ func startWith(t *testing.T, watches []models.Watch, mutate func(*config.Config)
 		HTTPAddr: "127.0.0.1:0", DatabasePath: filepath.Join(t.TempDir(), "e2e.db"),
 		HCloudToken: "t", HCloudAPIBaseURL: hz.URL, PollIntervalSeconds: 1,
 		SiteURL: "http://localhost:4173", APIBaseURL: "http://localhost:8080", TelegramAPIBaseURL: "https://api.telegram.org",
-		SMTPPort: 587, SMTPTLSPolicy: "mandatory", AltchaHMACKey: key, TokenHMACKey: key, LogLevel: "error", EmailDailyCap: 500,
+		SMTPPort: 587, SMTPTLSPolicy: "mandatory", AltchaHMACKey: key, TokenHMACKey: key, LogLevel: "error", EmailDailyCap: 500, MCPRatePerMinute: 600,
 		DevAllowPrivateTargets: true,
 	}
 	if mutate != nil {
