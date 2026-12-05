@@ -22,7 +22,7 @@ No key needed. Base URL: https://api.serversnag.com/api/v1
 
 Endpoint: https://mcp.serversnag.com/mcp (Streamable HTTP). No key, no account.
 
-- `get_availability`: the live board, filterable by provider, location and server type. At most 300 cells come back; when `truncated` is true, narrow the filters.
+- `get_availability`: the live board, filterable by provider, location and server type. Only orderable cells by default; set `only_available` to false to include sold-out ones. At most 300 cells come back; when `truncated` is true, narrow the filters.
 - `get_server_type`: one server type, its cells, and how often it became orderable in the last 30 days.
 - `list_providers`: the providers this instance tracks.
 - `prepare_alert`: prepares an alert for Hetzner server types. Alerts through it are Hetzner-only for now; the read tools list the whole board.
