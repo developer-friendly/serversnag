@@ -1,12 +1,15 @@
 package mcp
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/httperr"
@@ -175,5 +178,29 @@ func TestMountForeignOriginAllowed(t *testing.T) {
 	srv := mountServer(t, mcpHost, 600, &restHits{})
 	if resp, body := do(t, srv, "POST", "/mcp", mcpHost, initBody, map[string]string{"Origin": "https://evil.example"}); resp.StatusCode != 200 {
 		t.Fatalf("foreign origin: %d %s", resp.StatusCode, body)
+	}
+}
+
+type noIn struct{}
+
+func TestPanickingToolIsIsolated(t *testing.T) {
+	d := Deps{Snapshot: func(id provider.ID) availability.Snapshot { return snapOf(id, fixtureSpecs()...) },
+		Adapters: map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(nil, logger.NopPtr())},
+		Stats:    fakeStats{}, Cfg: testCfg(), Log: logger.NopPtr(), Version: "test"}
+	s := NewServer(d)
+	sdk.AddTool(s, &sdk.Tool{Name: "boom", Description: "panics"}, func(context.Context, *sdk.CallToolRequest, noIn) (*sdk.CallToolResult, any, error) {
+		panic("boom")
+	})
+	ct, st := sdk.NewInMemoryTransports()
+	_, err := s.Connect(t.Context(), st, nil)
+	noErr(t, err)
+	cs, err := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "1"}, nil).Connect(t.Context(), ct, nil)
+	noErr(t, err)
+	if _, err := cs.CallTool(t.Context(), &sdk.CallToolParams{Name: "boom", Arguments: map[string]any{}}); err == nil || strings.Contains(err.Error(), "goroutine") {
+		t.Fatalf("want a plain internal error, got %v", err)
+	}
+	// Now is nil in d: the next call also proves the default clock.
+	if res, err := cs.CallTool(t.Context(), &sdk.CallToolParams{Name: "get_availability", Arguments: map[string]any{}}); err != nil || res.IsError {
+		t.Fatalf("server stopped answering: %v", err)
 	}
 }

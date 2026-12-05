@@ -90,6 +90,16 @@ func TestAppMCPOn(t *testing.T) {
 	if len(out.Result.Tools) != 4 {
 		t.Fatalf("tools: %s", body)
 	}
+	resp, body = post(t, srv, "localhost:4174", `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_availability","arguments":{}}}`)
+	var call struct {
+		Error  *struct{ Message string } `json:"error"`
+		Result struct {
+			IsError bool `json:"isError"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal([]byte(body), &call); err != nil || resp.StatusCode != 200 || call.Result.IsError || call.Error != nil {
+		t.Fatalf("get_availability: %d %s", resp.StatusCode, body)
+	}
 	// The API, on another host of the same server, still answers.
 	api, err := http.Get(srv.URL + "/api/v1/meta")
 	if err != nil {

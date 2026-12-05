@@ -1,8 +1,10 @@
 package mcp
 
 import (
+	"context"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/developer-friendly/serversnag/internal/api"
@@ -33,14 +35,35 @@ const instructions = "ServerSnag answers whether a cloud server type can be orde
 
 // NewServer builds the in-process MCP server with the four tools.
 func NewServer(d Deps) *sdk.Server {
+	if d.Now == nil {
+		d.Now = time.Now
+	}
 	s := sdk.NewServer(&sdk.Implementation{Name: "serversnag", Title: "ServerSnag", Version: d.Version}, &sdk.ServerOptions{
 		Instructions: instructions,
 		Capabilities: &sdk.ServerCapabilities{Tools: &sdk.ToolCapabilities{ListChanged: false}},
 	})
+	s.AddReceivingMiddleware(recoverPanics(d.Log))
 	t := &tools{Deps: d}
 	sdk.AddTool(s, t.def(toolAvailability, "Availability", descAvailability), t.getAvailability)
 	sdk.AddTool(s, t.def(toolServerType, "Server type", descServerType), t.getServerType)
 	sdk.AddTool(s, t.def(toolProviders, "Providers", descProviders), t.listProviders)
 	sdk.AddTool(s, t.def(toolPrepareAlert, "Prepare an alert", descPrepareAlert), t.prepareAlert)
 	return s
+}
+
+// recoverPanics turns a panic in any handler into a JSON-RPC internal error.
+// The SDK runs handlers on its own goroutines without a recover, so one panic
+// would end the whole process.
+func recoverPanics(log *logger.Logger) sdk.Middleware {
+	return func(next sdk.MethodHandler) sdk.MethodHandler {
+		return func(ctx context.Context, method string, req sdk.Request) (res sdk.Result, err error) {
+			defer func() {
+				if r := recover(); r != nil {
+					log.Error().Str("method", method).Interface("panic", r).Msg("mcp handler panicked")
+					res, err = nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "internal error"}
+				}
+			}()
+			return next(ctx, method, req)
+		}
+	}
 }
