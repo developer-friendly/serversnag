@@ -130,6 +130,13 @@ func TestEncodeDraftBoundary(t *testing.T) {
 	}
 }
 
+func TestDecodeDraftRejectsOversized(t *testing.T) {
+	_, err := DecodeDraft(strings.Repeat("A", MaxFragmentLen+1))
+	if !errors.Is(err, ErrDraftTooLarge) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestDecodeDraftRejects(t *testing.T) {
 	for name, in := range map[string]string{
 		"not base64": "!!!not base64!!!",
