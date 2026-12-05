@@ -35,6 +35,11 @@ func newLimiterPer(n int, period time.Duration) *limiter {
 	return &limiter{every: rate.Every(period / time.Duration(n)), burst: n, idle: period, buckets: map[string]*bucket{}}
 }
 
+// NewRateLimit is a per-client-IP limiter of n requests per period.
+func NewRateLimit(n int, per time.Duration) func(http.Handler) http.Handler {
+	return newLimiterPer(n, per).middleware
+}
+
 func (l *limiter) allowAt(key string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()

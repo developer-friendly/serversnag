@@ -30,6 +30,18 @@
         "which Hetzner locations have CCX33 in stock",
         "how often does a sold-out Hetzner server type come back"
       ]
+    },
+    {
+      "identifier": "urn:air:serversnag.com:mcp:serversnag",
+      "displayName": "ServerSnag MCP server",
+      "description": "Anonymous MCP server: read Hetzner Cloud availability and prepare an alert link that the person confirms on serversnag.com.",
+      "type": "application/mcp-server+json",
+      "url": "https://mcp.serversnag.com/mcp",
+      "representativeQueries": [
+        "is Hetzner CAX21 available in Falkenstein right now",
+        "tell me when a sold-out Hetzner server type is back",
+        "set up a Hetzner stock alert for me"
+      ]
     }
   ]
 }

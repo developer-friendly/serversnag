@@ -12,7 +12,7 @@ advisory is published, with credit if you want it.
 ## Scope
 
 - The code in this repository.
-- The service at serversnag.com and api.serversnag.com.
+- The service at serversnag.com, api.serversnag.com and mcp.serversnag.com. The MCP server is anonymous and creates nothing.
 
 Out of scope: denial of service by volume, findings that need a compromised device or account of
 the victim, and reports from automated scanners without a demonstrated impact.

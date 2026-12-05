@@ -24,6 +24,7 @@ func valid() Config {
 		AltchaHMACKey:       strings.Repeat("a", 32),
 		TokenHMACKey:        strings.Repeat("b", 32),
 		EmailDailyCap:       500,
+		MCPRatePerMinute:    600,
 		LogLevel:            "info",
 	}
 }
@@ -274,5 +275,73 @@ func TestOVHRangesAreCleaned(t *testing.T) {
 	c.OVHRanges = []string{" Rise", "kimsufi "}
 	if got := strings.Join(c.OVHRangeList(), ","); got != "rise,kimsufi" {
 		t.Fatalf("ranges %q", got)
+	}
+}
+
+func TestMCPDefaults(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.MCPEnabled() || c.MCPHost() != "" || c.MCPRatePerMinute != 600 {
+		t.Fatalf("defaults: enabled %v, host %q, rate %d", c.MCPEnabled(), c.MCPHost(), c.MCPRatePerMinute)
+	}
+}
+
+func TestMCPBaseURLValidation(t *testing.T) {
+	cases := []struct {
+		name, base, site, api string
+		wantHost              string // when valid
+		wantErr               bool
+	}{
+		{name: "plain", base: "https://mcp.serversnag.com", wantHost: "mcp.serversnag.com"},
+		{name: "case and default port", base: "https://MCP.Serversnag.com:443/", wantHost: "mcp.serversnag.com"},
+		{name: "localhost", base: "http://localhost:9000", wantHost: "localhost:9000"},
+		{name: "default http port elided", base: "http://localhost:80", wantHost: "localhost"},
+		{name: "two localhost ports", base: "http://localhost:9000", site: "http://localhost:8080", api: "http://localhost:8081", wantHost: "localhost:9000"},
+		{name: "not https", base: "http://mcp.example.com", wantErr: true},
+		{name: "path", base: "https://mcp.example.com/mcp", wantErr: true},
+		{name: "query", base: "https://mcp.example.com?x=1", wantErr: true},
+		{name: "same host as site", base: "https://serversnag.com", wantErr: true},
+		{name: "same host as site, other case", base: "https://ServerSnag.com:443", wantErr: true},
+		{name: "same host as api", base: "https://api.serversnag.com", wantErr: true},
+		{name: "same localhost port as site", base: "http://localhost:8080", site: "http://localhost:8080", api: "http://localhost:8081", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := valid()
+			c.MCPBaseURL = tc.base
+			if tc.site != "" {
+				c.SiteURL = tc.site
+			}
+			if tc.api != "" {
+				c.APIBaseURL = tc.api
+			}
+			errs := c.Validate()
+			if tc.wantErr {
+				if !slices.ContainsFunc(errs, func(e string) bool { return strings.Contains(e, "MCP_BASE_URL") }) {
+					t.Fatalf("want an MCP_BASE_URL error, got %v", errs)
+				}
+				return
+			}
+			if len(errs) != 0 {
+				t.Fatalf("unexpected errors: %v", errs)
+			}
+			if !c.MCPEnabled() || c.MCPHost() != tc.wantHost {
+				t.Fatalf("enabled %v, host %q, want %q", c.MCPEnabled(), c.MCPHost(), tc.wantHost)
+			}
+		})
+	}
+}
+
+func TestMCPRateValidation(t *testing.T) {
+	for rate, wantErr := range map[int]bool{0: true, -1: true, 1: false} {
+		c := valid()
+		c.MCPRatePerMinute = rate
+		errs := c.Validate()
+		got := slices.ContainsFunc(errs, func(e string) bool { return strings.Contains(e, "MCP_RATE_PER_MINUTE") })
+		if got != wantErr {
+			t.Errorf("rate %d: errors %v", rate, errs)
+		}
 	}
 }

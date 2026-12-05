@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useHead } from "@unhead/vue";
 import { computed, onMounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import PairPicker from "../components/PairPicker.vue";
 import { useAvailabilitySnapshot } from "../composables/useAvailability";
 import { track } from "../lib/analytics";
@@ -19,6 +20,7 @@ interface Me {
   watches: Watch[];
 }
 
+const router = useRouter();
 const storageKey = "serversnag-manage";
 const token = ref<string | null>(null);
 const ready = ref(false);
@@ -32,7 +34,7 @@ onMounted(() => {
   } catch {
     token.value = fromLink;
   }
-  if (fromLink) dropFragment();
+  if (fromLink) void dropFragment(router);
   ready.value = true;
 });
 

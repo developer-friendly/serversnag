@@ -20,6 +20,21 @@ sets up alerts.
 - **An indicator, not a guarantee.** Hetzner's availability flag can be ahead of or behind what
   an order accepts. An alert means "worth trying now".
 
+## Agents
+
+An anonymous MCP server runs at `https://mcp.serversnag.com/mcp` (Streamable HTTP, no key, no
+account). Tools: `get_availability`, `get_server_type`, `list_providers` and `prepare_alert`.
+
+Agents prepare, you confirm. `prepare_alert` creates nothing: it returns a link that opens
+serversnag.com with the alert form filled in. You review where alerts go and press "Turn on
+alerts". The manage link goes to you, never to the agent. Alerts through `prepare_alert` are
+Hetzner-only for now; the read tools list the whole board.
+
+It is off unless `MCP_BASE_URL` is set (the MCP host, such as `https://mcp.example.com`).
+`MCP_RATE_PER_MINUTE` (default 600) limits requests per client address. Self-hosters: leave
+`MCP_BASE_URL` unset to keep it off. If you turn it on, your proxy must preserve the `Host` header
+and set `CF-Connecting-IP`.
+
 ## What is stored
 
 The schema is in [`internal/storage/migrations`](internal/storage/migrations): the destinations
@@ -96,7 +111,7 @@ Self-hosting is possible but not supported. If you run your own:
   `bun run build`. The output in `dist/` is static. `public/robots.txt`, `public/llms.txt`,
   `public/.well-known/` and the sitemap origin in `vite.config.ts` describe serversnag.com: edit
   or delete them.
-- Run the binary behind a TLS-terminating proxy that forwards `/api/` only. Rate limits count per
+- Run the binary behind a TLS-terminating proxy that forwards `/api/` only, plus `/mcp` on the MCP host. Rate limits count per
   client address, which the API reads from the `CF-Connecting-IP` header. Behind Cloudflare, accept
   requests from Cloudflare only. Behind anything else, have your proxy set that header to the real
   client address and never pass one a client sent.

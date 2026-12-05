@@ -21,7 +21,8 @@ import (
 )
 
 const (
-	maxWatches = 50
+	// MaxWatches caps the watches one destination may hold.
+	MaxWatches = 50
 	// emailsPerAddress is the confirmation emails one inbox gets per day.
 	emailsPerAddress = 3
 	// maxPerTarget caps the live destinations one host (webhook, ntfy) or one
@@ -242,10 +243,16 @@ func (s *server) confirm(w http.ResponseWriter, r *http.Request) {
 // is not enabled here passes only when the destination already holds it
 // (held), so that editing alerts never drops one.
 func (s *server) validWatches(in, held []models.Watch) (watches []models.Watch, msg, code string) {
+	return ValidateWatches(s.Snapshot, s.Adapters, in, held)
+}
+
+// ValidateWatches is validWatches for callers outside the HTTP server (MCP):
+// snap and adapters are the tracker and the enabled providers.
+func ValidateWatches(snap func(provider.ID) availability.Snapshot, adapters map[provider.ID]provider.Adapter, in, held []models.Watch) (watches []models.Watch, msg, code string) {
 	if len(in) == 0 {
 		return nil, httperr.MsgNoWatches, httperr.CodeNoWatches
 	}
-	if len(in) > maxWatches {
+	if len(in) > MaxWatches {
 		return nil, httperr.MsgTooManyWatches, httperr.CodeTooManyWatches
 	}
 	type board struct {
@@ -262,11 +269,11 @@ func (s *server) validWatches(in, held []models.Watch) (watches []models.Watch, 
 		}
 		id := provider.ID(w.Provider)
 		var ok bool
-		if _, enabled := s.Adapters[id]; enabled {
+		if _, enabled := adapters[id]; enabled {
 			b, loaded := boards[id]
 			if !loaded {
 				b = board{live: map[availability.Pair]bool{}, types: map[string]bool{}}
-				for _, c := range s.Snapshot(id).Cells {
+				for _, c := range snap(id).Cells {
 					b.live[c.Pair] = true
 					b.types[c.ServerType] = true
 				}
