@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.1](https://github.com/developer-friendly/serversnag/compare/v1.1.1...v1.1.1) (2026-12-05)
+
+
+### Features
+
+* agent discovery files, WebMCP tools and a read limit ([#14](https://github.com/developer-friendly/serversnag/issues/14)) ([c632f6d](https://github.com/developer-friendly/serversnag/commit/c632f6d57f12d69dbeeb4a654b0690eea8003b31))
+
+
+### Chores
+
+* release v1.1.1 ([#16](https://github.com/developer-friendly/serversnag/issues/16)) ([50ffc10](https://github.com/developer-friendly/serversnag/commit/50ffc102d2c4cda3eed9f24ebf078e4afd39f407))
+
 ## [1.1.1](https://github.com/developer-friendly/serversnag/compare/v1.1.0...v1.1.1) (2026-12-04)
 
 
