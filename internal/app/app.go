@@ -26,6 +26,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/jobs"
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/mailer"
+	"github.com/developer-friendly/serversnag/internal/mcp"
 	"github.com/developer-friendly/serversnag/internal/notify"
 	"github.com/developer-friendly/serversnag/internal/notify/discord"
 	"github.com/developer-friendly/serversnag/internal/notify/email"
@@ -189,7 +190,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 	for ch, s := range senders {
 		alertSenders[ch] = s
 	}
-	a.handler = api.NewRouter(api.Deps{
+	apiRouter := api.NewRouter(api.Deps{
 		Snapshot: tracker.Snapshot,
 		Stats:    storage.NewStatsStore(sqlDB),
 		Cfg:      cfg,
@@ -206,6 +207,15 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		Version:  version,
 		Digest:   digest,
 	})
+	// MCP: its own host, off unless MCP_BASE_URL is set (then Mount returns the router as is).
+	a.handler = mcp.Mount(cfg.MCPHost(), cfg.MCPRatePerMinute, mcp.Deps{
+		Snapshot: tracker.Snapshot,
+		Adapters: adapters,
+		Stats:    storage.NewStatsStore(sqlDB),
+		Cfg:      cfg,
+		Log:      log,
+		Version:  version,
+	}, apiRouter)
 	return a, nil
 }
 
