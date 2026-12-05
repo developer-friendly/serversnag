@@ -93,7 +93,9 @@ Self-hosting is possible but not supported. If you run your own:
   are printed in every message. None of them has a default.
 - Put your own domain, API address and operator details in [`shared/site.ts`](shared/site.ts)
   and the `connect-src` of [`public/_headers`](public/_headers), then build the site with
-  `bun run build`. The output in `dist/` is static.
+  `bun run build`. The output in `dist/` is static. `public/robots.txt`, `public/llms.txt`,
+  `public/.well-known/` and the sitemap origin in `vite.config.ts` describe serversnag.com: edit
+  or delete them.
 - Run the binary behind a TLS-terminating proxy that forwards `/api/` only. Rate limits count per
   client address, which the API reads from the `CF-Connecting-IP` header. Behind Cloudflare, accept
   requests from Cloudflare only. Behind anything else, have your proxy set that header to the real

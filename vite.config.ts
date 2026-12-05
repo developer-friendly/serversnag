@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { readFileSync, renameSync, rmSync } from "node:fs";
+import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
@@ -13,6 +13,8 @@ const apiOrigin = new URL(process.env.VITE_API_BASE_URL ?? "https://api.serversn
 // The static host sends no response headers, so every built page carries the
 // policy itself. frame-ancestors is dropped: browsers ignore it in a meta tag.
 const metaCsp = csp.replace("https://api.serversnag.com", apiOrigin).replace(/\s*frame-ancestors [^;]+;?/, "");
+// The sitemap's origin, as in public/robots.txt: a self-hosted copy edits both.
+const siteOrigin = "https://serversnag.com";
 
 export default defineConfig({
   preview: { headers: { "Content-Security-Policy": csp.replace("https://api.serversnag.com", apiOrigin) } },
@@ -62,6 +64,15 @@ export default defineConfig({
     onFinished() {
       renameSync("dist/404/index.html", "dist/404.html");
       rmSync("dist/404", { recursive: true });
+      // vite-ssg's SSR manifest lists source paths; the upload keeps dot directories, so drop it.
+      rmSync("dist/.vite", { recursive: true, force: true });
+      // Indexable pages only: manage, confirm and unsubscribe are noindex.
+      const pages = ["/", "/privacy/", ...serverTypes.map((t) => `/types/${t.name}/`)];
+      const urls = pages.map((p) => `  <url><loc>${siteOrigin}${p}</loc></url>`).join("\n");
+      writeFileSync(
+        "dist/sitemap.xml",
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      );
     },
   },
   server: { port: 5173 },

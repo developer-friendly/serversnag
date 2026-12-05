@@ -1,4 +1,5 @@
 // Fails the build when a pre-rendered page is missing or would break the CSP.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import serverTypes from "../shared/server-types.json" with { type: "json" };
@@ -7,7 +8,10 @@ const dist = "dist";
 const problems: string[] = [];
 const read = (path: string) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), "utf8") : null);
 
-for (const file of ["index.html", "privacy/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest"]) {
+// .well-known/ ships only because the Pages upload keeps dot directories.
+const required = ["index.html", "privacy/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
+  "robots.txt", "sitemap.xml", "llms.txt", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json"];
+for (const file of required) {
   if (read(file) === null) problems.push(`missing dist/${file}`);
 }
 for (const { name } of serverTypes) {
@@ -15,6 +19,32 @@ for (const { name } of serverTypes) {
   const title = `<title>Hetzner ${name.toUpperCase()} availability: alerts in seconds | ServerSnag</title>`;
   if (html === null) problems.push(`missing dist/types/${name}/index.html`);
   else if (!html.includes(title)) problems.push(`dist/types/${name}/index.html lacks its title`);
+}
+
+// The upload keeps dot entries: only .well-known/ may ship.
+for (const e of readdirSync(dist)) if (e.startsWith(".") && e !== ".well-known") problems.push(`dist/${e} would ship`);
+
+// The sitemap lists every indexable page and none of the noindex ones.
+const sitemap = read("sitemap.xml") ?? "";
+for (const path of ["/", "/privacy/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
+  if (!sitemap.includes(`<loc>https://serversnag.com${path}</loc>`)) problems.push(`sitemap.xml lacks ${path}`);
+}
+for (const path of ["/manage/", "/confirm/", "/unsubscribe/", "/404"]) {
+  if (sitemap.includes(path)) problems.push(`sitemap.xml lists noindex ${path}`);
+}
+
+// Agents check each skill against its digest; registries read the catalog's entries.
+const origin = "https://serversnag.com";
+const local = (url: string) => (url.startsWith(origin) ? read(url.slice(origin.length + 1)) : null);
+for (const skill of JSON.parse(read(".well-known/agent-skills/index.json") ?? '{"skills":[]}').skills) {
+  const body = local(skill.url);
+  const digest = body === null ? "" : `sha256:${createHash("sha256").update(body).digest("hex")}`;
+  if (skill.digest !== digest) problems.push(`agent skill ${skill.name}: digest does not match ${skill.url}`);
+}
+for (const e of JSON.parse(read(".well-known/ai-catalog.json") ?? '{"entries":[]}').entries) {
+  if (!/^urn:air:serversnag\.com:[a-z-]+:[a-z-]+$/.test(e.identifier)) problems.push(`ai-catalog: bad identifier ${e.identifier}`);
+  if ("url" in e === "data" in e) problems.push(`ai-catalog ${e.identifier}: needs exactly one of url or data`);
+  if (e.url?.startsWith(origin) && local(e.url) === null) problems.push(`ai-catalog ${e.identifier}: ${e.url} is not in dist`);
 }
 
 // script-src has no 'unsafe-inline': no inline scripts, no inline handlers.

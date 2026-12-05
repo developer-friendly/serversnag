@@ -1,0 +1,35 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "ServerSnag",
+    "identifier": "did:web:serversnag.com",
+    "url": "https://serversnag.com",
+    "description": "Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again."
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:serversnag.com:doc:site-index",
+      "displayName": "ServerSnag site index",
+      "description": "llms.txt index of ServerSnag: what it does, its public read API and its pages.",
+      "type": "text/plain",
+      "url": "https://serversnag.com/llms.txt",
+      "representativeQueries": [
+        "what does ServerSnag do",
+        "how do I get an alert when a Hetzner server type is back in stock",
+        "is there an API for Hetzner Cloud availability"
+      ]
+    },
+    {
+      "identifier": "urn:air:serversnag.com:skills:hetzner-availability",
+      "displayName": "ServerSnag agent skills",
+      "description": "Agent skill that answers whether a Hetzner Cloud server type is orderable in a location right now, and how often it comes back.",
+      "type": "application/json",
+      "url": "https://serversnag.com/.well-known/agent-skills/index.json",
+      "representativeQueries": [
+        "is Hetzner CAX21 available in Falkenstein right now",
+        "which Hetzner locations have CCX33 in stock",
+        "how often does a sold-out Hetzner server type come back"
+      ]
+    }
+  ]
+}

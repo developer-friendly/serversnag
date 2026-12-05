@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "hetzner-availability",
+      "type": "skill-md",
+      "description": "Answer whether a Hetzner Cloud server type is orderable in a location right now, and how often it comes back, from ServerSnag's public read API.",
+      "url": "https://serversnag.com/.well-known/agent-skills/hetzner-availability/SKILL.md",
+      "digest": "sha256:21670076fbdbd0ec8b84e14d4d3da9c0d0a681ba98447e77035e3811330a90cb"
+    }
+  ]
+}
