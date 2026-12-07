@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChange, cellView, consoleUrl, hcloudCommand, priceLabel, relativeTime, specsLine } from "./availability";
+import { applyChange, cellView, consoleUrl, hcloudCommand, orderClaim, priceLabel, relativeTime, specsLine } from "./availability";
 import type { AvailabilityResponse, CellBody } from "./types";
 
 const cell = (over: Partial<CellBody>): CellBody => ({
@@ -60,6 +60,34 @@ describe("cellView", () => {
   });
   it("shows a dash where Hetzner does not sell the type", () => {
     expect(cellView(undefined, now)).toEqual({ kind: "none", label: "–" });
+  });
+  it("on a stale board, shows when an orderable pair was last confirmed instead of now", () => {
+    const confirmed = cell({ available: true, last_available_at: "2026-11-11T11:58:00.000Z" });
+    expect(cellView(confirmed, now, true)).toEqual({ kind: "now", label: "2m ago" });
+  });
+  it("never labels a stale orderable pair now, even with a skewed clock", () => {
+    const confirmed = cell({ available: true, last_available_at: "2026-11-11T11:59:50.000Z" });
+    expect(cellView(confirmed, now, true)).toEqual({ kind: "now", label: "<1m ago" });
+  });
+  it("leaves a sold-out pair as it is on a stale board", () => {
+    const sold = cell({ last_available_at: "2026-11-11T10:00:00.000Z" });
+    expect(cellView(sold, now, true)).toEqual(cellView(sold, now, false));
+  });
+});
+
+describe("orderClaim", () => {
+  it("says Hetzner reports the pair orderable while the board is live", () => {
+    expect(orderClaim("CAX21", "Falkenstein", "4.49")).toBe(
+      "Hetzner reports CAX21 orderable in Falkenstein at €4.49/mo. Create it soon: it can sell out again before your order goes through.",
+    );
+    expect(orderClaim("CAX21", "Falkenstein", "")).toBe(
+      "Hetzner reports CAX21 orderable in Falkenstein. Create it soon: it can sell out again before your order goes through.",
+    );
+  });
+  it("on a stale board, says when Hetzner last reported it, not that it is orderable", () => {
+    expect(orderClaim("CAX21", "Falkenstein", "4.49", "12m ago")).toBe(
+      "Hetzner last reported CAX21 orderable in Falkenstein at €4.49/mo 12m ago, and has not answered since. The console shows whether it still is.",
+    );
   });
 });
 

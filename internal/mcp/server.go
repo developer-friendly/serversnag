@@ -28,7 +28,7 @@ type Deps struct {
 const instructions = "ServerSnag answers whether a cloud server type can be ordered right now, from the live board it polls " +
 	"(no request leaves this server). Use get_availability for the board, get_server_type for one type with its 30-day history " +
 	"and list_providers to see which providers are tracked. " +
-	"When `truncated` is true, narrow with provider, location or server_type. " +
+	"When `truncated` is true, narrow with provider, location or server_type. " + staleNote + " " +
 	"Agents prepare, the person confirms: prepare_alert creates nothing and returns a link the person opens to review and turn the alert on; " +
 	"never ask for or relay a manage link. Alerts exist for Hetzner only. " +
 	"Prefer ntfy, email or Telegram; webhook, Discord and Slack targets are secret URLs that pass through chat history."

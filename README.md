@@ -19,6 +19,9 @@ sets up alerts.
   pairs at once is confirmed by the next poll before anyone is alerted.
 - **An indicator, not a guarantee.** Hetzner's availability flag can be ahead of or behind what
   an order accepts. An alert means "worth trying now".
+- **Unknown when unchecked.** If a provider has not answered for 90 seconds (or three poll
+  intervals, if longer), the board, API and MCP say availability is unknown and give the last
+  successful check, rather than showing old stock as current.
 
 ## Agents
 

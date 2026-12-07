@@ -100,6 +100,36 @@ func TestVerdict(t *testing.T) {
 	}
 }
 
+func TestVerdictUnknown(t *testing.T) {
+	stale := testSnapshot()
+	stale.CheckedAt, stale.FreshUntil = now.Add(-2*time.Minute), now.Add(-time.Second)
+	v := Verdict(stale, "Hetzner", now)
+	if v.Headline != "Hetzner availability unknown, last checked 13:58 UTC." {
+		t.Fatalf("stale headline %q", v.Headline)
+	}
+	if v.Detail != "Hetzner has not answered since. The board shows what it reported then." {
+		t.Fatalf("stale detail %q", v.Detail)
+	}
+	stale.CheckedAt = now.Add(-26 * time.Hour)
+	if v := Verdict(stale, "Hetzner", now); v.Headline != "Hetzner availability unknown, last checked 10 Nov 12:00 UTC." {
+		t.Fatalf("a check over a day old needs its date: %q", v.Headline)
+	}
+	afterMidnight := time.Date(2026, 11, 11, 0, 45, 0, 0, time.UTC)
+	stale.CheckedAt, stale.FreshUntil = time.Date(2026, 11, 10, 23, 50, 0, 0, time.UTC), afterMidnight.Add(-time.Minute)
+	if v := Verdict(stale, "Hetzner", afterMidnight); v.Headline != "Hetzner availability unknown, last checked 10 Nov 23:50 UTC." {
+		t.Fatalf("a check on another UTC day needs its date: %q", v.Headline)
+	}
+	never := availability.Snapshot{FreshUntil: now.Add(-time.Second)}
+	if v := Verdict(never, "Hetzner", now); v.Headline != "Hetzner availability unknown." ||
+		v.Detail != "No check of Hetzner has succeeded since ServerSnag started." {
+		t.Fatalf("never checked since start: %+v", v)
+	}
+	starting := availability.Snapshot{FreshUntil: now.Add(time.Minute)}
+	if v := Verdict(starting, "Hetzner", now); v.Headline != "Checking Hetzner now." {
+		t.Fatalf("first poll still within its window: %q", v.Headline)
+	}
+}
+
 func TestMeta(t *testing.T) {
 	rec := get(t, testServer(t, nil), "/api/v1/meta")
 	var m MetaResponse
@@ -136,6 +166,29 @@ func TestAvailabilityShape(t *testing.T) {
 	if a.Cells[2].LastAvailableAt != nil {
 		t.Fatal("never-orderable cell must have null last_available_at")
 	}
+	if !strings.Contains(rec.Body.String(), `"stale":false`) {
+		t.Fatal("stale must always be present")
+	}
+}
+
+func TestAvailabilityStale(t *testing.T) {
+	h := testServer(t, func(d *Deps) {
+		d.Snapshot = func(provider.ID) availability.Snapshot {
+			s := testSnapshot()
+			s.FreshUntil = now.Add(-time.Second)
+			return s
+		}
+	})
+	var a AvailabilityResponse
+	if err := json.Unmarshal(get(t, h, "/api/v1/availability").Body.Bytes(), &a); err != nil {
+		t.Fatal(err)
+	}
+	if !a.Stale || !strings.HasPrefix(a.Verdict.Headline, "Hetzner availability unknown") {
+		t.Fatalf("stale %v headline %q", a.Stale, a.Verdict.Headline)
+	}
+	if c := a.Cells[0]; c.ServerType != "cax21" || c.Location != "fsn1" || !c.Available {
+		t.Fatalf("a stale board keeps the last known state: %+v", c)
+	}
 }
 
 func TestServerType(t *testing.T) {
@@ -150,6 +203,9 @@ func TestServerType(t *testing.T) {
 	}
 	if st.ServerType.Name != "cax21" || len(st.Cells) != 2 || len(st.Stats) != 1 || st.Stats[0].TimesOrderable != 3 {
 		t.Fatalf("type %+v", st)
+	}
+	if st.CheckedAt != "2026-11-11T13:59:57Z" || st.Stale {
+		t.Fatalf("checked_at %q stale %v", st.CheckedAt, st.Stale)
 	}
 }
 

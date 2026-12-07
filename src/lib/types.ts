@@ -43,6 +43,9 @@ export interface CellBody {
 
 export interface AvailabilityResponse {
   checked_at: string;
+  // True when the provider has not answered for a while: availability is
+  // unknown and cells show what it last reported. Absent from older APIs.
+  stale?: boolean;
   verdict: VerdictBody;
   locations: LocationBody[];
   server_types: ServerTypeBody[];
@@ -71,6 +74,8 @@ export interface ServerTypeResponse {
   server_type: ServerTypeBody;
   cells: CellBody[];
   stats: LocationStats[];
+  checked_at?: string;
+  stale?: boolean;
 }
 
 export interface MetaResponse {

@@ -163,8 +163,19 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return rc.Flush() == nil
 	}
-	snap, err := event("snapshot", AvailabilityBody(h.snap(a.ID()), a, h.now()))
-	if err != nil || !write(snap) {
+	// snapshot sends the whole board and remembers whether it was stale.
+	stale := false
+	snapshot := func() bool {
+		body := AvailabilityBody(h.snap(a.ID()), a, h.now())
+		ev, err := event("snapshot", body)
+		if err != nil {
+			h.log.Error().Err(err).Msg("encode stream snapshot")
+			return false
+		}
+		stale = body.Stale
+		return write(ev)
+	}
+	if !snapshot() {
 		return
 	}
 	beat := time.NewTicker(heartbeatEvery)
@@ -178,6 +189,14 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-beat.C:
+			// Staleness flips without a change event: no poll lands while a
+			// provider is silent, and a recovery may change nothing.
+			if h.snap(a.ID()).Stale(h.now()) != stale {
+				if !snapshot() {
+					return
+				}
+				continue
+			}
 			if !write([]byte(": ping\n\n")) {
 				return
 			}

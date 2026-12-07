@@ -19,7 +19,7 @@ const rows = computed(() => {
     type,
     cells: props.data.locations.map((location): Cell => {
       const c = byPair.get(`${type.name}@${location.name}`);
-      return { ...cellView(c, props.now), location, price: c?.price_monthly ?? "" };
+      return { ...cellView(c, props.now, props.data.stale), location, price: c?.price_monthly ?? "" };
     }),
   }));
 });
@@ -39,6 +39,7 @@ function closeOnBackdrop(e: MouseEvent) {
 
 <template>
   <p class="legend muted">
+    <template v-if="data.stale"><span class="pill pill--stale">2m ago</span> orderable at the last check · </template>
     <span class="pill">now</span> orderable · <span class="was">2h ago</span> last orderable ·
     <span class="none">–</span> not sold there. Pick a sold-out cell to get an alert.
   </p>
@@ -64,10 +65,15 @@ function closeOnBackdrop(e: MouseEvent) {
               v-if="c.kind === 'now'"
               type="button"
               class="pill"
-              :aria-label="`${row.type.name.toUpperCase()} orderable in ${c.location.city}: create it`"
+              :class="{ 'pill--stale': data.stale }"
+              :aria-label="
+                data.stale
+                  ? `${row.type.name.toUpperCase()} last reported orderable in ${c.location.city} ${c.label}, availability unknown: create it`
+                  : `${row.type.name.toUpperCase()} orderable in ${c.location.city}: create it`
+              "
               @click="open(row.type, c)"
             >
-              now
+              {{ c.label }}
             </button>
             <button
               v-else-if="c.kind === 'was'"
@@ -87,7 +93,13 @@ function closeOnBackdrop(e: MouseEvent) {
   </div>
 
   <dialog ref="dialog" class="dialog" aria-labelledby="pick-title" @click="closeOnBackdrop" @close="picked = undefined">
-    <CellActions v-if="picked" :type="picked.type" :location="picked.cell.location" :price="picked.cell.price" />
+    <CellActions
+      v-if="picked"
+      :type="picked.type"
+      :location="picked.cell.location"
+      :price="picked.cell.price"
+      :since="data.stale ? picked.cell.label : undefined"
+    />
     <form method="dialog"><button class="btn close">Close</button></form>
   </dialog>
 </template>
@@ -110,6 +122,8 @@ function closeOnBackdrop(e: MouseEvent) {
   background: var(--cell-now-bg); color: var(--cell-now-text); font-weight: 600; cursor: pointer;
 }
 .pill::before { content: ""; width: 0.45em; height: 0.45em; border-radius: var(--radius-pill); background: var(--cell-dot); }
+.pill--stale { background: var(--cell-stale-bg); color: var(--cell-stale-text); }
+.pill--stale::before { background: var(--cell-stale-dot); }
 .legend .pill { cursor: default; }
 .was { background: none; border: 0; padding: 0.15rem 0.3rem; color: var(--cell-was-text); cursor: pointer; border-radius: var(--radius); }
 button.was:hover { color: var(--color-brand-text); background: var(--color-brand-soft); }

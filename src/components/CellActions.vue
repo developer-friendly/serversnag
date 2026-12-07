@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { track } from "../lib/analytics";
-import { consoleUrl, hcloudCommand, priceLabel } from "../lib/availability";
+import { consoleUrl, hcloudCommand, orderClaim } from "../lib/availability";
 import type { LocationBody, ServerTypeBody } from "../lib/types";
 
-const props = defineProps<{ type: ServerTypeBody; location: LocationBody; price: string }>();
+// since: when Hetzner last reported the pair orderable, set while the board is stale.
+const props = defineProps<{ type: ServerTypeBody; location: LocationBody; price: string; since?: string }>();
 
 const name = computed(() => props.type.name.toUpperCase());
 const command = computed(() => hcloudCommand(props.type.name, props.location.name));
@@ -30,10 +31,7 @@ async function copy() {
 <template>
   <div class="actions">
     <h2>{{ name }} in {{ location.city }}</h2>
-    <p class="muted">
-      Hetzner reports {{ name }} orderable in {{ location.city }}<template v-if="priceLabel(price)">
-        at {{ priceLabel(price) }}</template>. Create it soon: it can sell out again before your order goes through.
-    </p>
+    <p class="muted">{{ orderClaim(name, location.city, price, since) }}</p>
     <a
       class="btn btn--primary"
       :href="consoleUrl(type.name, location.name)"

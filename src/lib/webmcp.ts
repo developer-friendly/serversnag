@@ -19,13 +19,14 @@ interface ModelContext {
 }
 
 const provider = { type: "string", description: "hetzner (the default) or ovh" };
+const staleNote = " When stale is true, Hetzner has not answered for a while: availability is unknown.";
 const searchParams = (input: Input) => (typeof input.provider === "string" ? { provider: input.provider } : {});
 
 export const tools: Tool[] = [
   {
     name: "get_availability",
     description:
-      "Live Hetzner Cloud availability: every server type and location, whether Hetzner reports it orderable now, its monthly price and where to order it.",
+      "Live Hetzner Cloud availability: every server type and location, whether Hetzner reports it orderable now, its monthly price and where to order it." + staleNote,
     inputSchema: { type: "object", properties: { provider } },
     annotations: { readOnlyHint: true },
     execute: (input) => api.get("availability", { searchParams: searchParams(input) }).json<AvailabilityResponse>(),
@@ -33,7 +34,7 @@ export const tools: Tool[] = [
   {
     name: "get_server_type",
     description:
-      "One server type, such as cax21: whether Hetzner reports it orderable in each location now, and how often it became orderable in the last 30 days.",
+      "One server type, such as cax21: whether Hetzner reports it orderable in each location now, and how often it became orderable in the last 30 days." + staleNote,
     inputSchema: {
       type: "object",
       properties: { name: { type: "string", pattern: "^[a-z0-9-]+$" }, provider },

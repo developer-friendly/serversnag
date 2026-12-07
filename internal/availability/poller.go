@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"runtime/debug"
-	"sync/atomic"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -28,13 +27,12 @@ type Handler func(ctx context.Context, changes []Change)
 
 // Poller asks one provider on an interval and feeds the tracker.
 type Poller struct {
-	adapter     provider.Adapter
-	id          string
-	tracker     *Tracker
-	interval    time.Duration
-	log         *logger.Logger
-	handlers    []Handler
-	lastSuccess atomic.Int64
+	adapter  provider.Adapter
+	id       string
+	tracker  *Tracker
+	interval time.Duration
+	log      *logger.Logger
+	handlers []Handler
 }
 
 // NewPoller builds a poller; handlers run in order after each poll with changes.
@@ -46,20 +44,12 @@ func NewPoller(a provider.Adapter, t *Tracker, interval time.Duration, log *logg
 	return &Poller{adapter: a, id: id, tracker: t, interval: interval, log: log, handlers: handlers}
 }
 
-// LastSuccess is the start time of the last successful poll (zero if none).
-func (p *Poller) LastSuccess() time.Time {
-	n := p.lastSuccess.Load()
-	if n == 0 {
-		return time.Time{}
-	}
-	return time.Unix(0, n)
-}
-
 // Run polls until ctx ends. The interval runs from the start of one request
 // to the start of the next, and requests never overlap. Whatever a poll asks
 // to wait (a backoff, a rate limit, a low budget), the provider is never
 // asked sooner than its interval.
 func (p *Poller) Run(ctx context.Context) error {
+	p.tracker.vouch(p.adapter.ID(), p.interval, time.Now())
 	errStreak := 0
 	timer := time.NewTimer(0)
 	defer timer.Stop()
@@ -106,8 +96,8 @@ func (p *Poller) pollOnce(ctx context.Context, start time.Time, errStreak *int) 
 	}
 
 	changes := p.tracker.Apply(ctx, p.adapter.ID(), obs, start)
+	p.tracker.vouch(p.adapter.ID(), p.interval, time.Now())
 	pollDuration.WithLabelValues(p.id).Observe(time.Since(start).Seconds())
-	p.lastSuccess.Store(start.UnixNano())
 	lastPollSuccess.WithLabelValues(p.id).Set(float64(start.Unix()))
 	p.recordPairs(changes)
 	if len(changes) > 0 {

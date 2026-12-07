@@ -29,7 +29,18 @@ const (
 	// and an orderable pair whose stock the provider has not stated for this
 	// long is taken as sold out.
 	StaleAfter = time.Hour
+	// minFreshFor is the shortest a provider's board stays current without
+	// a successful poll. It is above maxWait, the longest the poller waits on
+	// its own, so Hetzner's error backoff (2 s doubling to 60 s) never reads
+	// as unknown; two 60 s rate-limit waits in a row legitimately do.
+	minFreshFor = 90 * time.Second
 )
+
+// freshFor is how long a board polled every interval stays current after its
+// provider last answered: three polls, and never less than minFreshFor.
+func freshFor(interval time.Duration) time.Duration {
+	return max(3*interval, minFreshFor)
+}
 
 // Pair is one server type of one provider in one location.
 type Pair struct {
@@ -109,6 +120,10 @@ type board struct {
 	checkedAt time.Time
 	pending   map[Pair]bool // a held mass flip: pair -> state awaiting confirmation
 	saved     []byte        // the catalogue as last saved, to write only on change
+	// The board is current from freshFrom for freshFor; zero freshFor while
+	// nothing polls the provider.
+	freshFor  time.Duration
+	freshFrom time.Time
 }
 
 // Tracker holds the current state of every pair of every enabled provider.
@@ -285,6 +300,19 @@ func (t *Tracker) Apply(ctx context.Context, id provider.ID, obs provider.Observ
 		}
 	}
 	return changes
+}
+
+// vouch records that provider id, polled every interval, was current at at:
+// when its poller starts, and each time a successful poll lands.
+func (t *Tracker) vouch(id provider.ID, interval time.Duration, at time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	b, ok := t.boards[id]
+	if !ok {
+		b = &board{}
+		t.boards[id] = b
+	}
+	b.freshFor, b.freshFrom = freshFor(interval), at
 }
 
 // refuse reports whether p's (type, location) belongs to another provider.

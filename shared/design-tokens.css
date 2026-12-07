@@ -152,6 +152,9 @@
   --cell-now-text: var(--color-available-text);
   --cell-dot: var(--color-available);
   --cell-was-text: var(--color-muted);
+  --cell-stale-bg: var(--color-surface-2);
+  --cell-stale-text: var(--color-muted);
+  --cell-stale-dot: var(--color-muted);
   --cell-none-text: var(--color-border-strong);
   --input-bg: var(--color-surface);
   --input-border: var(--color-border-strong);

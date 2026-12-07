@@ -8,12 +8,14 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/logger"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 // sseRecorder is a concurrency-safe ResponseWriter + Flusher.
@@ -283,4 +285,58 @@ func TestStreamThroughRouter(t *testing.T) {
 	if got := readEvent(); got != "change" {
 		t.Fatalf("second event %q", got)
 	}
+}
+
+// A stream learns that its board went stale, and that it recovered, without
+// any change event: the heartbeat re-sends the snapshot when staleness flips.
+func TestStreamResendsSnapshotWhenStalenessFlips(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var freshUntil atomic.Int64
+		setFresh := func(at time.Time) { freshUntil.Store(at.UnixNano()) }
+		setFresh(now.Add(time.Hour))
+		snap := func(id provider.ID) availability.Snapshot {
+			s := snapshots(id)
+			s.FreshUntil = time.Unix(0, freshUntil.Load())
+			return s
+		}
+		h := NewHub(10, 10, snap, bothAdapters(), func() time.Time { return now }, logger.NopPtr())
+		rec := newRec()
+		cancel, done := connect(h, "203.0.113.1", rec)
+		synctest.Wait()
+		snapshotsSent := func() []string {
+			var out []string
+			for _, ev := range strings.Split(rec.String(), "\n\n") {
+				if data, ok := strings.CutPrefix(ev, "event: snapshot\ndata: "); ok {
+					out = append(out, data)
+				}
+			}
+			return out
+		}
+		if got := snapshotsSent(); len(got) != 1 || !strings.Contains(got[0], `"stale":false`) {
+			t.Fatalf("first snapshot %q", got)
+		}
+
+		setFresh(now.Add(-time.Second))
+		time.Sleep(25 * time.Second)
+		synctest.Wait()
+		if got := snapshotsSent(); len(got) != 2 || !strings.Contains(got[1], `"stale":true`) {
+			t.Fatalf("after going stale: %q", got)
+		}
+
+		pings := strings.Count(rec.String(), ": ping\n\n")
+		time.Sleep(25 * time.Second)
+		synctest.Wait()
+		if got := snapshotsSent(); len(got) != 2 || strings.Count(rec.String(), ": ping\n\n") != pings+1 {
+			t.Fatalf("no flip must send a ping, not a snapshot: %q", rec.String())
+		}
+
+		setFresh(now.Add(time.Hour))
+		time.Sleep(25 * time.Second)
+		synctest.Wait()
+		if got := snapshotsSent(); len(got) != 3 || !strings.Contains(got[2], `"stale":false`) {
+			t.Fatalf("after recovering: %q", got)
+		}
+		cancel()
+		<-done
+	})
 }
