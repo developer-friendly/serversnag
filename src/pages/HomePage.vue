@@ -33,7 +33,7 @@ async function watch(type: string, location: string) {
 
 <template>
   <div class="page-container">
-    <VerdictHero :verdict="data?.verdict" :live="live" />
+    <VerdictHero :verdict="data?.verdict" :live="live" :stale="data?.stale" />
 
     <section class="board-section" aria-labelledby="board-title">
       <h2 id="board-title" class="section-title">Every server type, every location</h2>

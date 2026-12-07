@@ -27,6 +27,12 @@ describe("registerTools", () => {
   });
 });
 
+describe("descriptions", () => {
+  it("tell agents what stale means", () => {
+    for (const t of tools) expect(t.description).toContain("stale");
+  });
+});
+
 describe("get_server_type", () => {
   it("asks the API for the lowercased type and provider", async () => {
     const urls: string[] = [];

@@ -71,6 +71,7 @@ async function watchPair(type: string, location: string) {
 
       <section aria-labelledby="now-title">
         <h2 id="now-title" class="section-title">Right now</h2>
+        <p v-if="row?.stale" class="muted" role="status">{{ row.verdict.headline }} {{ row.verdict.detail }}</p>
         <AvailabilityBoard v-if="row?.server_types.length" :data="row" :now="now" @watch="watchPair" />
         <p v-else-if="data" class="muted">Hetzner doesn't list {{ upper }} right now.</p>
         <p v-else class="muted">Loading live status…</p>

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { VerdictBody } from "../lib/types";
 
-defineProps<{ verdict?: VerdictBody; live: boolean }>();
+// stale: the API says the provider has stopped answering, so the board is not live
+// even while the stream is connected.
+defineProps<{ verdict?: VerdictBody; live: boolean; stale?: boolean }>();
 </script>
 
 <template>
   <section class="hero">
     <h1 class="eyebrow">
-      <span class="led" :class="{ 'led--on': live }" aria-hidden="true"></span>
+      <span class="led" :class="{ 'led--on': live && !stale }" aria-hidden="true"></span>
       Hetzner Cloud availability, live
     </h1>
     <div role="status" aria-live="polite">

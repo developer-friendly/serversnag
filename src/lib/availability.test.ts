@@ -61,6 +61,18 @@ describe("cellView", () => {
   it("shows a dash where Hetzner does not sell the type", () => {
     expect(cellView(undefined, now)).toEqual({ kind: "none", label: "–" });
   });
+  it("on a stale board, shows when an orderable pair was last confirmed instead of now", () => {
+    const confirmed = cell({ available: true, last_available_at: "2026-11-11T11:58:00.000Z" });
+    expect(cellView(confirmed, now, true)).toEqual({ kind: "now", label: "2m ago" });
+  });
+  it("never labels a stale orderable pair now, even with a skewed clock", () => {
+    const confirmed = cell({ available: true, last_available_at: "2026-11-11T11:59:50.000Z" });
+    expect(cellView(confirmed, now, true)).toEqual({ kind: "now", label: "<1m ago" });
+  });
+  it("leaves a sold-out pair as it is on a stale board", () => {
+    const sold = cell({ last_available_at: "2026-11-11T10:00:00.000Z" });
+    expect(cellView(sold, now, true)).toEqual(cellView(sold, now, false));
+  });
 });
 
 describe("links", () => {

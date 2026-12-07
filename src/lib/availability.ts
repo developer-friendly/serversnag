@@ -25,10 +25,14 @@ export function relativeTime(iso: string | null, now: Date): string {
   return `${Math.floor(s / 86_400)}d ago`;
 }
 
-export function cellView(cell: CellBody | undefined, now: Date): CellView {
+// cellView labels a cell. On a stale board (the API says so) an orderable
+// cell shows when it was last confirmed, never "now".
+export function cellView(cell: CellBody | undefined, now: Date, stale = false): CellView {
   if (!cell) return { kind: "none", label: "–" };
-  if (cell.available) return { kind: "now", label: "now" };
-  return { kind: "was", label: relativeTime(cell.last_available_at, now) };
+  if (!cell.available) return { kind: "was", label: relativeTime(cell.last_available_at, now) };
+  if (!stale) return { kind: "now", label: "now" };
+  const ago = relativeTime(cell.last_available_at, now);
+  return { kind: "now", label: ago === "now" ? "<1m ago" : ago };
 }
 
 // Same links the alerts carry (internal/notify/format.go).
