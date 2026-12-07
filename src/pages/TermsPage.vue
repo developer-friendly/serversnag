@@ -8,7 +8,10 @@ useHead({
 });
 
 const { legal } = site;
+// The first version: it reaches alerts set up before it 30 days later, as
+// "Changes to these terms" promises for every later version.
 const updated = "7 December 2026";
+const existingFrom = "6 January 2027";
 </script>
 
 <template>
@@ -18,7 +21,10 @@ const updated = "7 December 2026";
       ServerSnag is free and needs no account. These terms cover the service we run: this site, its API and its MCP server. By using
       any of them you agree to these terms. If you don't agree, don't use the service.
     </p>
-    <p class="muted">Last updated: {{ updated }}.</p>
+    <p class="muted">
+      Last updated: {{ updated }}. For alerts set up before that day, these terms apply from {{ existingFrom }}: keeping an alert
+      after that day counts as accepting them.
+    </p>
 
     <h2>What we provide</h2>
     <ul>
@@ -99,8 +105,9 @@ const updated = "7 December 2026";
     <h2>Changes to these terms</h2>
     <p>
       We may change these terms when the service or the law changes, or to make them clearer. The new version is posted here with
-      its date. It applies at once to alerts you set up after that date, and 30 days later to alerts you already had. If you
-      don't agree, stop your alerts from your manage link.
+      its date. It applies at once to alerts you set up after that date, and 30 days later to alerts you already had. Keeping
+      an alert after those 30 days counts as accepting the new version. If you don't agree, stop your alerts from your manage link
+      before then.
     </p>
 
     <h2>Who we are</h2>
