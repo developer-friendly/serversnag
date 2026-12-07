@@ -332,3 +332,53 @@ func TestCatalogSavedOnlyWhenChanged(t *testing.T) {
 		t.Fatalf("saved %d times, locations %+v", st.catalogs, st.catalog[provider.Hetzner].Locations)
 	}
 }
+
+func TestFreshFor(t *testing.T) {
+	for _, tt := range []struct{ interval, want time.Duration }{
+		{2 * time.Second, 90 * time.Second},
+		{60 * time.Second, 180 * time.Second},
+	} {
+		if got := freshFor(tt.interval); got != tt.want {
+			t.Errorf("freshFor(%v) = %v, want %v", tt.interval, got, tt.want)
+		}
+	}
+}
+
+func TestSnapshotStale(t *testing.T) {
+	for _, tt := range []struct {
+		name     string
+		interval time.Duration // 0: never vouched for
+		now      time.Duration // after t0
+		want     bool
+	}{
+		{"never vouched", 0, time.Hour, false},
+		{"inside the window", 2 * time.Second, 90 * time.Second, false},
+		{"past the window", 2 * time.Second, 91 * time.Second, true},
+		{"OVH inside", 60 * time.Second, 180 * time.Second, false},
+		{"OVH past", 60 * time.Second, 181 * time.Second, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tr, _ := newLoaded(t)
+			tr.Apply(context.Background(), provider.Hetzner, seen(obs{cax21fsn1: true}), t0)
+			if tt.interval > 0 {
+				tr.vouch(provider.Hetzner, tt.interval, t0)
+			}
+			if got := tr.Snapshot(provider.Hetzner).Stale(t0.Add(tt.now)); got != tt.want {
+				t.Fatalf("stale = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSnapshotStaleIsPerProvider(t *testing.T) {
+	tr, _ := newLoadedFor(t, []provider.ID{provider.Hetzner, provider.OVH})
+	tr.vouch(provider.Hetzner, 2*time.Second, t0)
+	tr.vouch(provider.OVH, 60*time.Second, t0.Add(60*time.Second))
+	now := t0.Add(91 * time.Second)
+	if !tr.Snapshot(provider.Hetzner).Stale(now) {
+		t.Fatal("Hetzner unanswered for 91s must read stale")
+	}
+	if tr.Snapshot(provider.OVH).Stale(now) {
+		t.Fatal("OVH answered 31s ago: another provider's outage must not mark it stale")
+	}
+}

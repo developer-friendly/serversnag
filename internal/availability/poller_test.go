@@ -15,8 +15,9 @@ import (
 )
 
 type step struct {
-	obs provider.Observation
-	err error
+	obs   provider.Observation
+	err   error
+	delay time.Duration // how long the provider takes to answer
 }
 
 // fakeSource is an adapter that replays steps (the last one repeats) and
@@ -41,13 +42,11 @@ func (f *fakeSource) Command(_, _ string) string  { return "" }
 
 func (f *fakeSource) Observe(context.Context) (provider.Observation, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.calls = append(f.calls, time.Now())
-	i := len(f.calls) - 1
-	if i >= len(f.steps) {
-		i = len(f.steps) - 1
-	}
-	return f.steps[i].obs, f.steps[i].err
+	st := f.steps[min(len(f.calls), len(f.steps))-1]
+	f.mu.Unlock()
+	time.Sleep(st.delay)
+	return st.obs, st.err
 }
 
 func (f *fakeSource) offsets(start time.Time) []time.Duration {
@@ -290,6 +289,76 @@ func TestPollerSurvivesPanickingAdapter(t *testing.T) {
 		}
 		if got := testutil.ToFloat64(pollErrors.WithLabelValues("hetzner", "panic")) - before; got != 1 {
 			t.Fatalf("panic error metric +%v, want +1", got)
+		}
+	})
+}
+
+// staleAt runs a poller from now and reports whether its provider's board
+// reads stale at each offset from the start.
+func staleAt(t *testing.T, src *fakeSource, interval time.Duration, offsets ...time.Duration) ([]bool, *Tracker, time.Time) {
+	t.Helper()
+	tr, _ := newLoadedFor(t, []provider.ID{src.ID()})
+	ctx, cancel := context.WithCancel(context.Background())
+	start := time.Now()
+	p := NewPoller(src, tr, interval, logger.NopPtr())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if err := p.Run(ctx); err != nil {
+			t.Errorf("run: %v", err)
+		}
+	}()
+	got := make([]bool, len(offsets))
+	for i, o := range offsets {
+		time.Sleep(time.Until(start.Add(o)))
+		synctest.Wait()
+		got[i] = tr.Snapshot(src.ID()).Stale(time.Now())
+	}
+	cancel()
+	<-done
+	return got, tr, start
+}
+
+func TestPollerGoesStaleWhenProviderStopsAnswering(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		src := &fakeSource{steps: []step{{obs: okTypes}, {err: errors.New("timeout")}}}
+		got, tr, start := staleAt(t, src, 2*time.Second, 89*time.Second, 91*time.Second)
+		if got[0] || !got[1] {
+			t.Fatalf("stale at 89s, 91s = %v, want [false true]", got)
+		}
+		if at := tr.Snapshot(provider.Hetzner).CheckedAt; !at.Equal(start) {
+			t.Fatalf("checked at %v, want the first poll's start %v", at, start)
+		}
+	})
+}
+
+func TestPollerStaleWithoutAnySuccess(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		src := &fakeSource{steps: []step{{err: errors.New("timeout")}}}
+		got, tr, _ := staleAt(t, src, 2*time.Second, 89*time.Second, 91*time.Second)
+		if got[0] || !got[1] {
+			t.Fatalf("stale at 89s, 91s = %v, want [false true]", got)
+		}
+		if !tr.Snapshot(provider.Hetzner).CheckedAt.IsZero() {
+			t.Fatal("a provider that never answered has no check time")
+		}
+	})
+}
+
+// A slow provider that always answers is never unknown: freshness counts
+// from when a poll lands, not from when it started.
+func TestPollerStaysFreshWhileSlowPollsSucceed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		src := &fakeSource{steps: []step{{obs: okTypes, delay: 50 * time.Second}}}
+		var offsets []time.Duration
+		for o := time.Duration(0); o <= 300*time.Second; o += 5 * time.Second {
+			offsets = append(offsets, o)
+		}
+		got, _, _ := staleAt(t, src, 30*time.Second, offsets...)
+		for i, stale := range got {
+			if stale {
+				t.Fatalf("stale at %v although every poll succeeds", offsets[i])
+			}
 		}
 	})
 }
