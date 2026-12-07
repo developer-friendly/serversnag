@@ -10,3 +10,4 @@ node_modules/
 .direnv/
 e2e/.results/
 playwright-report/
+.envrc
