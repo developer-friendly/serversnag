@@ -9,7 +9,7 @@ const problems: string[] = [];
 const read = (path: string) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), "utf8") : null);
 
 // .well-known/ ships only because the Pages upload keeps dot directories.
-const required = ["index.html", "privacy/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
+const required = ["index.html", "privacy/index.html", "terms/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
   "robots.txt", "sitemap.xml", "llms.txt", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json"];
 for (const file of required) {
   if (read(file) === null) problems.push(`missing dist/${file}`);
@@ -26,7 +26,7 @@ for (const e of readdirSync(dist)) if (e.startsWith(".") && e !== ".well-known")
 
 // The sitemap lists every indexable page and none of the noindex ones.
 const sitemap = read("sitemap.xml") ?? "";
-for (const path of ["/", "/privacy/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
+for (const path of ["/", "/privacy/", "/terms/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
   if (!sitemap.includes(`<loc>https://serversnag.com${path}</loc>`)) problems.push(`sitemap.xml lacks ${path}`);
 }
 for (const path of ["/manage/", "/confirm/", "/unsubscribe/", "/404"]) {

@@ -12,6 +12,7 @@ import { site } from "~/shared/site";
   <footer class="footer page-container">
     <p class="muted">
       <RouterLink to="/privacy/">Privacy</RouterLink>
+      · <RouterLink to="/terms/">Terms</RouterLink>
       · <a :href="site.sourceUrl">Source</a>
     </p>
   </footer>

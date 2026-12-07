@@ -113,7 +113,8 @@ Self-hosting is possible but not supported. If you run your own:
   and the `connect-src` of [`public/_headers`](public/_headers), then build the site with
   `bun run build`. The output in `dist/` is static. `public/robots.txt`, `public/llms.txt`,
   `public/.well-known/` and the sitemap origin in `vite.config.ts` describe serversnag.com: edit
-  or delete them.
+  or delete them. The terms page ([`src/pages/TermsPage.vue`](src/pages/TermsPage.vue)) is
+  written for serversnag.com, under Estonian law: rewrite it for your own service.
 - Run the binary behind a TLS-terminating proxy that forwards `/api/` only, plus `/mcp` on the MCP host. Rate limits count per
   client address, which the API reads from the `CF-Connecting-IP` header. Behind Cloudflare, accept
   requests from Cloudflare only. Behind anything else, have your proxy set that header to the real
