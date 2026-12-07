@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/developer-friendly/serversnag/compare/v1.3.0...v1.4.0) (2026-12-07)
+
+
+### Features
+
+* terms page, linked from the footer and the alert form ([#23](https://github.com/developer-friendly/serversnag/issues/23)) ([1cd53e3](https://github.com/developer-friendly/serversnag/commit/1cd53e3c5675d60a15f608b710a6409ae4b2b50e))
+
 ## [1.3.0](https://github.com/developer-friendly/serversnag/compare/v1.2.0...v1.3.0) (2026-12-07)
 
 
