@@ -67,7 +67,7 @@ export default defineConfig({
       // vite-ssg's SSR manifest lists source paths; the upload keeps dot directories, so drop it.
       rmSync("dist/.vite", { recursive: true, force: true });
       // Indexable pages only: manage, confirm and unsubscribe are noindex.
-      const pages = ["/", "/privacy/", ...serverTypes.map((t) => `/types/${t.name}/`)];
+      const pages = ["/", "/privacy/", "/terms/", ...serverTypes.map((t) => `/types/${t.name}/`)];
       const urls = pages.map((p) => `  <url><loc>${siteOrigin}${p}</loc></url>`).join("\n");
       writeFileSync(
         "dist/sitemap.xml",

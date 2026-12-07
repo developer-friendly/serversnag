@@ -156,7 +156,10 @@ function again() {
       <button type="submit" class="btn btn--primary submit" :disabled="state.kind === 'submitting' || !watches.length || !meta.data.value">
         {{ state.kind === "submitting" ? "Turning on alerts…" : "Turn on alerts" }}
       </button>
-      <p class="muted fine">Free. No account. Stop any time from the link we give you.</p>
+      <p class="muted fine">
+        Free. No account. Stop any time from the link we give you. By turning on alerts you agree to the
+        <RouterLink to="/terms/">terms</RouterLink>; the <RouterLink to="/privacy/">privacy page</RouterLink> says what we store.
+      </p>
     </form>
   </div>
 </template>

@@ -65,11 +65,3 @@ const { legal } = site;
     <p>ServerSnag is run by {{ legal.name }} (registry code {{ legal.registryCode }}), {{ legal.addressLine }}.</p>
   </article>
 </template>
-
-<style scoped>
-.prose { padding-block: var(--space-8); }
-.prose h1 { margin-bottom: var(--space-4); }
-.prose h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
-.prose ul { padding-left: 1.2em; display: grid; gap: var(--space-2); }
-.prose p, .prose li { max-width: 68ch; }
-</style>

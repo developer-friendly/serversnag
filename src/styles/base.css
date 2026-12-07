@@ -38,3 +38,11 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; mar
 .error { color: var(--color-danger); background: var(--color-danger-soft); border-radius: var(--radius); padding: var(--space-3); margin: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Long-form pages: privacy and terms. */
+.prose { padding-block: var(--space-8); }
+.prose h1 { margin-bottom: var(--space-4); }
+.prose h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
+.prose ul { padding-left: 1.2em; display: grid; gap: var(--space-2); }
+.prose p, .prose li { max-width: 68ch; }
+.prose p + p { margin-top: var(--space-2); }

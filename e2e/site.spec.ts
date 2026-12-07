@@ -297,6 +297,14 @@ test("the manage page tests, pauses, edits and deletes", async ({ page }) => {
   await expect(page.getByText("Done. You won't get any more alerts from ServerSnag.")).toBeVisible();
 });
 
+test("the footer and the alert form link the terms", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#get-alerts").getByRole("link", { name: "terms" })).toHaveAttribute("href", "/terms/");
+  await page.locator("footer").getByRole("link", { name: "Terms" }).click();
+  await expect(page.getByRole("heading", { name: "Terms", exact: true })).toBeVisible();
+  await expect(page.getByText("not affiliated with, endorsed by or sponsored by")).toBeVisible();
+});
+
 test("unknown pages say so", async ({ page }) => {
   await page.goto("/nope/");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
