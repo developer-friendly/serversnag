@@ -118,7 +118,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 // ServerTypeCells finds name on the board and collects its cells; Stats is
 // left for the caller.
 func ServerTypeCells(body AvailabilityResponse, name string) (ServerTypeResponse, bool) {
-	resp := ServerTypeResponse{Cells: []CellBody{}}
+	resp := ServerTypeResponse{Cells: []CellBody{}, CheckedAt: body.CheckedAt, Stale: body.Stale}
 	found := false
 	for _, t := range body.ServerTypes {
 		if t.Name == name {
@@ -145,6 +145,7 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 		hasType[c.ServerType], hasLoc[c.Location] = true, true
 	}
 	out := AvailabilityResponse{
+		Stale:       s.Stale(now),
 		Verdict:     Verdict(s, a.Name(), now),
 		Locations:   []LocationBody{},
 		ServerTypes: []ServerTypeBody{},

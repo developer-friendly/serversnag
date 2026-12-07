@@ -41,12 +41,13 @@ For every type and location at once:
 GET https://api.serversnag.com/api/v1/availability
 ```
 
-It returns `locations` (code, city, country), `server_types`, `cells` with the fields above, `checked_at`, and a one-line `verdict`.
+It returns `locations` (code, city, country), `server_types`, `cells` with the fields above, `checked_at`, `stale`, and a one-line `verdict`.
 
 ## How to report it
 
 - Say "Hetzner reports it orderable", not "it is in stock". Hetzner's flag can be ahead of or behind what an order accepts: it means "worth trying now", not a guarantee.
 - After `/availability`, quote its `checked_at`, so the reader knows how fresh the answer is.
+- If `stale` is true, ServerSnag has not reached Hetzner since `checked_at`: say availability is unknown and quote `checked_at`.
 - When it is orderable, give the `order_url`, and `median_window_minutes` if the person asks how long they have.
 
 ## OVHcloud

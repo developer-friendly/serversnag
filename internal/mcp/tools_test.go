@@ -7,14 +7,17 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/goccy/go-json"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rs/zerolog"
 
 	"github.com/developer-friendly/serversnag/internal/api"
+	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/httperr"
 	"github.com/developer-friendly/serversnag/internal/models"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 type schemaView struct {
@@ -96,7 +99,7 @@ func TestServerTypeDescriptionNamesTheStatsWindow(t *testing.T) {
 func TestInstructions(t *testing.T) {
 	f := newFixture(t, fixtureSpecs())
 	in := f.cs.InitializeResult().Instructions
-	for _, want := range []string{"ntfy", "email", "Telegram", "Hetzner only", "truncated", "never ask for or relay a manage link", "creates nothing"} {
+	for _, want := range []string{"ntfy", "email", "Telegram", "Hetzner only", "truncated", "never ask for or relay a manage link", "creates nothing", "stale"} {
 		if !strings.Contains(in, want) {
 			t.Errorf("Instructions lack %q", want)
 		}
@@ -394,5 +397,28 @@ func TestPrepareAlertCreatesNothing(t *testing.T) {
 		if strings.Contains(f.Name, "Sub") || strings.Contains(f.Name, "Mail") || strings.Contains(f.Name, "Send") || strings.Contains(f.Name, "Store") {
 			t.Errorf("Deps.%s can write", f.Name)
 		}
+	}
+}
+
+func TestGetAvailabilityStale(t *testing.T) {
+	stale := func(d *Deps) {
+		inner := d.Snapshot
+		d.Snapshot = func(id provider.ID) availability.Snapshot {
+			s := inner(id)
+			s.FreshUntil = now.Add(-time.Second)
+			return s
+		}
+	}
+	f := newFixture(t, fixtureSpecs(), stale)
+	var out AvailabilityOut
+	raw := f.ok(t, "get_availability", nil, &out)
+	if !out.Stale || !strings.Contains(string(raw), `"stale":true`) {
+		t.Fatalf("stale missing: %s", raw)
+	}
+	eq(t, 1, len(out.Cells)) // the last known orderable cell is still listed
+	var st api.ServerTypeResponse
+	f.ok(t, "get_server_type", map[string]any{"name": "cax21"}, &st)
+	if !st.Stale || st.CheckedAt == "" {
+		t.Fatalf("get_server_type: stale %v checked_at %q", st.Stale, st.CheckedAt)
 	}
 }

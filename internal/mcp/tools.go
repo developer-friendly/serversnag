@@ -27,11 +27,14 @@ const (
 	MaxAvailabilityCells = 300
 )
 
+// staleNote tells agents what `stale` means; every read of the board carries it.
+const staleNote = "When `stale` is true, the provider has not answered since `checked_at`: report availability as unknown, not as orderable."
+
 const (
 	descAvailability = "Whether server types can be ordered right now, per location, from the live board. " +
 		"Only available pairs by default; set only_available to false to include sold-out ones. " +
-		"At most 300 cells are returned: when `truncated` is true, narrow with provider, location or server_type."
-	descServerType   = "One server type: its specs, its cell in every location and its 30-day history of how often and how long it was orderable."
+		"At most 300 cells are returned: when `truncated` is true, narrow with provider, location or server_type. " + staleNote
+	descServerType   = "One server type: its specs, its cell in every location and its 30-day history of how often and how long it was orderable. " + staleNote
 	descProviders    = "The providers tracked here and how many server types each board holds."
 	descPrepareAlert = "Prepare an alert and get a link: nothing is created, the person opens the link, reviews it and presses \"Turn on alerts\". " +
 		"Alerts exist for Hetzner only. Prefer ntfy, email or Telegram; webhook, Discord and Slack targets are secret URLs that pass through chat history. " +

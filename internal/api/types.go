@@ -50,7 +50,10 @@ type CellBody struct {
 
 // AvailabilityResponse is GET /availability and the SSE snapshot event.
 type AvailabilityResponse struct {
-	CheckedAt   string           `json:"checked_at"`
+	CheckedAt string `json:"checked_at"`
+	// Stale: the provider has not answered for too long to vouch for the
+	// board; cells show what it last reported.
+	Stale       bool             `json:"stale"`
 	Verdict     VerdictBody      `json:"verdict"`
 	Locations   []LocationBody   `json:"locations"`
 	ServerTypes []ServerTypeBody `json:"server_types"`
@@ -83,4 +86,6 @@ type ServerTypeResponse struct {
 	ServerType ServerTypeBody         `json:"server_type"`
 	Cells      []CellBody             `json:"cells"`
 	Stats      []models.LocationStats `json:"stats"`
+	CheckedAt  string                 `json:"checked_at"` // empty before the first check
+	Stale      bool                   `json:"stale"`
 }
