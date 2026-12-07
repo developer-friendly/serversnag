@@ -345,3 +345,25 @@ func TestMCPRateValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestColor(t *testing.T) {
+	for _, tt := range []struct {
+		name, noColor string
+		want          bool
+	}{
+		{name: "unset", noColor: "", want: true},
+		{name: "one", noColor: "1", want: false},
+		{name: "any value", noColor: "yes", want: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("NO_COLOR", tt.noColor)
+			c, err := Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := c.Color(); got != tt.want {
+				t.Errorf("NO_COLOR=%q: Color() = %v, want %v", tt.noColor, got, tt.want)
+			}
+		})
+	}
+}

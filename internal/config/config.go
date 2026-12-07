@@ -67,6 +67,8 @@ type Config struct {
 	EmailDailyCap int `env:"EMAIL_DAILY_CAP" envDefault:"500"`
 
 	LogLevel string `env:"LOG_LEVEL" envDefault:"info"`
+	// NoColor follows no-color.org: any non-empty value turns colour off.
+	NoColor string `env:"NO_COLOR"`
 
 	// DevAllowPrivateTargets lets local end-to-end runs deliver to localhost
 	// receivers. Validate refuses it unless SITE_URL is localhost.
@@ -305,6 +307,9 @@ func (c *Config) MCPHost() string {
 func (c *Config) TelegramEnabled() bool {
 	return c.TelegramBotToken != "" && c.TelegramBotUsername != ""
 }
+
+// Color reports whether logs may use colour: NO_COLOR unset or empty.
+func (c *Config) Color() bool { return c.NoColor == "" }
 
 // EmailEnabled reports whether the email channel has an SMTP host.
 func (c *Config) EmailEnabled() bool { return c.SMTPHost != "" }
