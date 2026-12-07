@@ -93,7 +93,13 @@ function closeOnBackdrop(e: MouseEvent) {
   </div>
 
   <dialog ref="dialog" class="dialog" aria-labelledby="pick-title" @click="closeOnBackdrop" @close="picked = undefined">
-    <CellActions v-if="picked" :type="picked.type" :location="picked.cell.location" :price="picked.cell.price" />
+    <CellActions
+      v-if="picked"
+      :type="picked.type"
+      :location="picked.cell.location"
+      :price="picked.cell.price"
+      :since="data.stale ? picked.cell.label : undefined"
+    />
     <form method="dialog"><button class="btn close">Close</button></form>
   </dialog>
 </template>

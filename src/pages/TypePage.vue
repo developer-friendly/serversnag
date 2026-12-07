@@ -71,7 +71,8 @@ async function watchPair(type: string, location: string) {
 
       <section aria-labelledby="now-title">
         <h2 id="now-title" class="section-title">Right now</h2>
-        <p v-if="row?.stale" class="muted" role="status">{{ row.verdict.headline }} {{ row.verdict.detail }}</p>
+        <!-- Always present, so screen readers announce the note when it appears. -->
+        <p class="muted stale-note" role="status"><template v-if="row?.stale">{{ row.verdict.headline }} {{ row.verdict.detail }}</template></p>
         <AvailabilityBoard v-if="row?.server_types.length" :data="row" :now="now" @watch="watchPair" />
         <p v-else-if="data" class="muted">Hetzner doesn't list {{ upper }} right now.</p>
         <p v-else class="muted">Loading live status…</p>
@@ -123,4 +124,6 @@ h1 { font-size: var(--text-2xl); }
 .stats thead th { color: var(--color-muted); font-weight: 500; }
 .code { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-muted); }
 .get-alerts-section { scroll-margin-top: var(--space-4); }
+.stale-note { margin: 0 0 var(--space-3); }
+.stale-note:empty { margin: 0; }
 </style>

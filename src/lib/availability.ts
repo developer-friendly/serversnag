@@ -35,6 +35,15 @@ export function cellView(cell: CellBody | undefined, now: Date, stale = false): 
   return { kind: "now", label: ago === "now" ? "<1m ago" : ago };
 }
 
+// orderClaim is the order dialog's first sentence. since is set on a stale
+// board (the API says so): the claim is then what Hetzner last reported.
+export function orderClaim(name: string, city: string, price: string, since?: string): string {
+  const at = priceLabel(price) ? ` at ${priceLabel(price)}` : "";
+  return since
+    ? `Hetzner last reported ${name} orderable in ${city}${at} ${since}, and has not answered since. The console shows whether it still is.`
+    : `Hetzner reports ${name} orderable in ${city}${at}. Create it soon: it can sell out again before your order goes through.`;
+}
+
 // Same links the alerts carry (internal/notify/format.go).
 export const consoleUrl = (type: string, location: string) =>
   `https://console.hetzner.com/create/server?type=${encodeURIComponent(type)}&location=${encodeURIComponent(location)}`;

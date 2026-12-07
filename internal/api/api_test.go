@@ -114,6 +114,11 @@ func TestVerdictUnknown(t *testing.T) {
 	if v := Verdict(stale, "Hetzner", now); v.Headline != "Hetzner availability unknown, last checked 10 Nov 12:00 UTC." {
 		t.Fatalf("a check over a day old needs its date: %q", v.Headline)
 	}
+	afterMidnight := time.Date(2026, 11, 11, 0, 45, 0, 0, time.UTC)
+	stale.CheckedAt, stale.FreshUntil = time.Date(2026, 11, 10, 23, 50, 0, 0, time.UTC), afterMidnight.Add(-time.Minute)
+	if v := Verdict(stale, "Hetzner", afterMidnight); v.Headline != "Hetzner availability unknown, last checked 10 Nov 23:50 UTC." {
+		t.Fatalf("a check on another UTC day needs its date: %q", v.Headline)
+	}
 	never := availability.Snapshot{FreshUntil: now.Add(-time.Second)}
 	if v := Verdict(never, "Hetzner", now); v.Headline != "Hetzner availability unknown." ||
 		v.Detail != "No check of Hetzner has succeeded since ServerSnag started." {

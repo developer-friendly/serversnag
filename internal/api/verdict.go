@@ -50,9 +50,11 @@ func Verdict(s availability.Snapshot, name string, now time.Time) VerdictBody {
 	return v
 }
 
-// clock writes t as "15:04 UTC", with the date once t is a day or more old.
+// clock writes t as "15:04 UTC", with the date when t falls on another UTC
+// day than now, so a time past midnight never reads as later today.
 func clock(t, now time.Time) string {
-	if now.Sub(t) >= 24*time.Hour {
+	// Truncate works on absolute time, so these are UTC midnights.
+	if !t.Truncate(24 * time.Hour).Equal(now.Truncate(24 * time.Hour)) {
 		return t.UTC().Format("2 Jan 15:04 UTC")
 	}
 	return t.UTC().Format("15:04 UTC")
