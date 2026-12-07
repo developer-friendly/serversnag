@@ -38,6 +38,11 @@ linters:
         linters: [gosec, gocritic, errcheck]
       - path: '(^main\.go$|^cmd/[^/]+/(command|run)\.go$|^internal/logger/)'
         linters: [forbidigo]
+        text: 'logger\.New'
+      # A manual live test may opt in through the environment.
+      - path: _test\.go
+        linters: [forbidigo]
+        text: 'os\.Getenv'
     paths:
       - node_modules
 
@@ -55,6 +60,8 @@ linters:
       forbid:
         - pattern: '^logger\.New$'
           msg: "use logger.NopPtr() in tests; only main and cmd/* build the real logger"
+        - pattern: '^(os\.(Getenv|LookupEnv|Environ|ExpandEnv)|syscall\.Getenv)$'
+          msg: "read settings through internal/config (env tags) or a cli flag with cli.EnvVars"
     depguard:
       rules:
         no-global-zerolog:

@@ -38,18 +38,19 @@ type serverTypesFile struct {
 }
 
 // Command reads from the production API (--from-api), a recorded Hetzner
-// response (--from-file), or Hetzner itself with HCLOUD_TOKEN.
+// response (--from-file), or Hetzner itself with --hcloud-token (HCLOUD_TOKEN).
 func Command() *cli.Command {
-	var fromAPI, fromFile string
+	var fromAPI, fromFile, hcloudToken string
 	return &cli.Command{
 		Name:  "export-server-types",
 		Usage: "Print the server type list for the site (shared/server-types.json)",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "from-api", Usage: "ServerSnag API base, e.g. https://api.serversnag.com", Destination: &fromAPI},
 			&cli.StringFlag{Name: "from-file", Usage: "recorded Hetzner /server_types response", Destination: &fromFile},
+			&cli.StringFlag{Name: "hcloud-token", Usage: "Hetzner Cloud API token", Sources: cli.EnvVars("HCLOUD_TOKEN"), Destination: &hcloudToken},
 		},
 		Action: func(ctx context.Context, _ *cli.Command) error {
-			entries, err := load(ctx, fromAPI, fromFile)
+			entries, err := load(ctx, fromAPI, fromFile, hcloudToken)
 			if err != nil {
 				return err
 			}
@@ -63,7 +64,7 @@ func Command() *cli.Command {
 	}
 }
 
-func load(ctx context.Context, fromAPI, filePath string) ([]Entry, error) {
+func load(ctx context.Context, fromAPI, filePath, token string) ([]Entry, error) {
 	switch {
 	case filePath != "":
 		raw, err := os.ReadFile(filePath) // #nosec G304 -- operator-supplied path
@@ -96,9 +97,8 @@ func load(ctx context.Context, fromAPI, filePath string) ([]Entry, error) {
 		}
 		return fromAvailability(raw)
 	default:
-		token := os.Getenv("HCLOUD_TOKEN")
 		if token == "" {
-			return nil, errors.New("set --from-api, --from-file or HCLOUD_TOKEN")
+			return nil, errors.New("set --from-api, --from-file or --hcloud-token (HCLOUD_TOKEN)")
 		}
 		types, _, err := hcloud.New(token).ServerTypes(ctx)
 		if err != nil {

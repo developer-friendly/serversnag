@@ -21,7 +21,7 @@ func run(ctx context.Context, version string) error {
 		fmt.Fprintln(os.Stderr, "invalid configuration:\n  "+strings.Join(errs, "\n  "))
 		return errors.New("invalid configuration")
 	}
-	log := logger.New(cfg.LogLevel, os.Getenv("NO_COLOR") != "")
+	log := logger.New(cfg.LogLevel, !cfg.Color())
 	a, err := app.New(ctx, cfg, log, version)
 	if err != nil {
 		return err
