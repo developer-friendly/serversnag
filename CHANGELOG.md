@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.0](https://github.com/developer-friendly/serversnag/compare/v1.2.0...v1.3.0) (2026-12-07)
+
+
+### Features
+
+* say availability is unknown when a provider stops answering ([#22](https://github.com/developer-friendly/serversnag/issues/22)) ([09e62a9](https://github.com/developer-friendly/serversnag/commit/09e62a975aec16edabb05dcf17cc8df3683e2ef3))
+
+
+### Chores
+
+* do not track envrc ([1709f10](https://github.com/developer-friendly/serversnag/commit/1709f10e3324ba2c8a2ea46404349a87420c2b1f))
+* ignore envrc ([42bdc15](https://github.com/developer-friendly/serversnag/commit/42bdc150d89756362cdd6a9d0d9f32543d182668))
+
+
+### Refactoring
+
+* read NO_COLOR and HCLOUD_TOKEN through config and flags ([#21](https://github.com/developer-friendly/serversnag/issues/21)) ([c5730fe](https://github.com/developer-friendly/serversnag/commit/c5730fe8cd47feca0501e2fd1a418df9ef3fd57c))
+
 ## [1.2.0](https://github.com/developer-friendly/serversnag/compare/v1.1.1...v1.2.0) (2026-12-05)
 
 
