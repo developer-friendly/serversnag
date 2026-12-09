@@ -1,6 +1,6 @@
-import type { AvailabilityResponse, CellBody, ServerTypeBody } from "./types";
+import type { AvailabilityResponse, CellBody, CellState, ServerTypeBody } from "./types";
 
-export type CellKind = "now" | "was" | "none";
+export type CellKind = "now" | "low" | "grey" | "later" | "was" | "out" | "unknown" | "none";
 
 export interface CellView {
   kind: CellKind;
@@ -33,6 +33,126 @@ export function cellView(cell: CellBody | undefined, now: Date, stale = false): 
   if (!stale) return { kind: "now", label: "now" };
   const ago = relativeTime(cell.last_available_at, now);
   return { kind: "now", label: ago === "now" ? "<1m ago" : ago };
+}
+
+export interface CellLook {
+  kind: CellKind;
+  label: string;
+  action: "order" | "watch" | "none";
+}
+
+// cellLook maps the API's state to a look. It reads nothing else: the API
+// decides what is orderable, the site only draws it.
+export function cellLook(cell: CellBody | undefined, now: Date): CellLook {
+  switch (cell?.state) {
+    case "in_stock":
+      return { kind: "now", label: cell.lead_time ? cell.lead_time.toLowerCase() : "now", action: "order" };
+    case "low":
+      return { kind: "low", label: "low", action: "order" };
+    case "unconfirmed": {
+      const ago = cell.last_available_at ? relativeTime(cell.last_available_at, now) : "now";
+      return { kind: "grey", label: ago === "now" ? "<1m ago" : ago, action: "order" };
+    }
+    case "later":
+      return { kind: "later", label: (cell.lead_time ?? "").toLowerCase(), action: "order" };
+    case "sold_out":
+      return cell.last_available_at
+        ? { kind: "was", label: relativeTime(cell.last_available_at, now), action: "watch" }
+        : { kind: "out", label: "out", action: "watch" };
+    case "unknown":
+      return { kind: "unknown", label: "?", action: "watch" };
+    default:
+      return { kind: "none", label: "–", action: "none" };
+  }
+}
+
+// cellAria is the screen-reader label of a cell. stale only chooses between
+// the two labels of an unconfirmed cell.
+export function cellAria(
+  name: string,
+  city: string,
+  look: CellLook,
+  cell: CellBody | undefined,
+  f: { providerName: string; ariaOrder: string; stale: boolean },
+): string {
+  switch (look.kind) {
+    case "now":
+      return cell?.lead_time
+        ? `${name} orderable in ${city}, delivery ${look.label}: ${f.ariaOrder}`
+        : `${name} orderable in ${city}: ${f.ariaOrder}`;
+    case "low":
+      return `${name} orderable in ${city}, few left: ${f.ariaOrder}`;
+    case "grey":
+      return f.stale
+        ? `${name} last reported orderable in ${city} ${look.label}, availability unknown: ${f.ariaOrder}`
+        : `${name} last reported orderable in ${city} ${look.label}, not confirmed now: ${f.ariaOrder}`;
+    case "later":
+      return `${name} not in stock in ${city}, delivered in about ${look.label}: order or get an alert`;
+    case "was":
+      return `${name} sold out in ${city}, last orderable ${look.label}: get an alert`;
+    case "out":
+      return `${name} sold out in ${city}, never seen orderable: get an alert`;
+    case "unknown":
+      return `${name} in ${city}, ${f.providerName} does not say: get an alert`;
+    case "none":
+      return `${name} is not sold in ${city}`;
+  }
+}
+
+export interface OrderFacts {
+  provider: string;
+  name: string;
+  city: string;
+  price: string;
+  state: CellState;
+  lead: string;
+  since: string;
+  stale: boolean;
+  phrases: { soon: string; where: string };
+}
+
+// orderSentence is the order dialog's first sentence for a cell the dialog
+// opens on (in_stock, low, unconfirmed, later). A sold-out or unknown cell
+// opens the alert form instead, so it has no sentence. stale only chooses
+// between the two unconfirmed sentences; lead is used as the cell shows it.
+export function orderSentence(f: OrderFacts): string {
+  const p = priceLabel(f.price);
+  const at = p ? ` at ${p}` : "";
+  const where = `${f.phrases.where} shows whether it still is.`;
+  switch (f.state) {
+    case "in_stock":
+    case "low": {
+      const few = f.state === "low" ? `, with few left${p ? "," : ""}` : "";
+      return `${f.provider} reports ${f.name} orderable in ${f.city}${few}${at}. ${f.phrases.soon}: it can sell out again before your order goes through.`;
+    }
+    case "unconfirmed":
+      return `${f.provider} last reported ${f.name} orderable in ${f.city}${at} ${f.since}, ${f.stale ? "and has not answered since" : "and does not say now"}. ${where}`;
+    case "later":
+      return `${f.provider} reports ${f.name} not in stock in ${f.city}. An order placed now is delivered in about ${f.lead}${p ? `, at ${p}` : ""}.`;
+    default:
+      return "";
+  }
+}
+
+export interface LegendEntry {
+  sample: string;
+  kind: CellKind;
+  text: string;
+}
+
+// legendEntries explains what the board shows: today's entries, then one for
+// each further state the board currently holds.
+export function legendEntries(cells: CellBody[], providerName: string): LegendEntry[] {
+  const holds = (s: CellState) => cells.some((c) => c.state === s);
+  return [
+    ...(holds("unconfirmed") ? [{ sample: "2m ago", kind: "grey" as const, text: "orderable at the last check" }] : []),
+    { sample: "now", kind: "now", text: "orderable" },
+    { sample: "2h ago", kind: "was", text: "last orderable" },
+    { sample: "–", kind: "none", text: "not sold there" },
+    ...(holds("low") ? [{ sample: "low", kind: "low" as const, text: "few left" }] : []),
+    ...(holds("later") ? [{ sample: "72h", kind: "later" as const, text: "delivered later" }] : []),
+    ...(holds("unknown") ? [{ sample: "?", kind: "unknown" as const, text: `${providerName} doesn't say` }] : []),
+  ];
 }
 
 // orderClaim is the order dialog's first sentence. since is set on a stale
