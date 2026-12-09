@@ -6,100 +6,33 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/goccy/go-json"
 
 	"github.com/developer-friendly/serversnag/internal/config"
+	"github.com/developer-friendly/serversnag/internal/e2e/fakeovh"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify"
 	"github.com/developer-friendly/serversnag/internal/storage"
 )
 
-// fakeOVH serves OVH's two public endpoints from the adapter's fixtures. KS-1
-// in London starts sold out; restock puts it in stock.
-type fakeOVH struct {
-	mu           sync.Mutex
-	catalog      string
-	availability string
-	requests     int
-}
-
-func newFakeOVH(t *testing.T) (*fakeOVH, string) {
+// newFakeOVH serves OVH's two public endpoints from the adapter's fixtures.
+// KS-1 in London starts sold out; Restock puts it in stock.
+func newFakeOVH(t *testing.T) (*fakeovh.Server, string) {
 	t.Helper()
-	read := func(name string) string {
+	read := func(name string) []byte {
 		b, err := os.ReadFile("../provider/ovh/testdata/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(b)
+		return b
 	}
-	f := &fakeOVH{catalog: read("catalog.json"), availability: read("availabilities.json")}
+	f := fakeovh.New(read("catalog.json"), read("availabilities.json"))
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	return f, srv.URL
-}
-
-func (f *fakeOVH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.requests++
-	w.Header().Set("Content-Type", "application/json")
-	body := f.availability
-	if strings.HasSuffix(r.URL.Path, "/order/catalog/public/eco") {
-		body = f.catalog
-	}
-	if _, err := w.Write([]byte(body)); err != nil {
-		return
-	}
-}
-
-func (f *fakeOVH) count() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.requests
-}
-
-// restock puts the default configuration of KS-1 in stock in London.
-func (f *fakeOVH) restock(t *testing.T) {
-	t.Helper()
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	type datacenter struct {
-		Availability string `json:"availability"`
-		Datacenter   string `json:"datacenter"`
-	}
-	var entries []struct {
-		PlanCode      string       `json:"planCode"`
-		Memory        string       `json:"memory"`
-		Storage       string       `json:"storage"`
-		SystemStorage string       `json:"systemStorage,omitempty"`
-		Datacenters   []datacenter `json:"datacenters"`
-	}
-	if err := json.Unmarshal([]byte(f.availability), &entries); err != nil {
-		t.Fatal(err)
-	}
-	done := false
-	for _, e := range entries {
-		if e.PlanCode != "24sk102" || e.Storage != "softraid-2x2000sa" {
-			continue
-		}
-		for i, dc := range e.Datacenters {
-			if dc.Datacenter == "lon" && dc.Availability == "unavailable" {
-				e.Datacenters[i].Availability, done = "1H-high", true
-			}
-		}
-	}
-	if !done {
-		t.Fatal("the fixture no longer has KS-1's default configuration unavailable in lon")
-	}
-	body, err := json.Marshal(entries)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.availability = string(body)
 }
 
 func withOVH(url string) func(*config.Config) {
@@ -127,7 +60,7 @@ func TestOVHRestockAlertsOnlyItsWatchers(t *testing.T) {
 		}
 	})
 	ready(t, h)
-	if !waitFor(t, 5*time.Second, func() bool { return ovh.count() >= 3 }) {
+	if !waitFor(t, 5*time.Second, func() bool { return ovh.Requests() >= 3 }) {
 		t.Fatal("OVH was never polled twice")
 	}
 
@@ -146,7 +79,9 @@ func TestOVHRestockAlertsOnlyItsWatchers(t *testing.T) {
 		t.Error("Hetzner's board carries an OVH plan")
 	}
 
-	ovh.restock(t)
+	if err := ovh.Restock("24sk102", "softraid-2x2000sa", "lon"); err != nil {
+		t.Fatal(err)
+	}
 	if !waitFor(t, 5*time.Second, func() bool { _, ok := ch.to("/webhook"); return ok }) {
 		t.Fatal("the OVH restock alerted nobody")
 	}
@@ -180,7 +115,7 @@ func TestOVHOffByDefault(t *testing.T) {
 	}, nil)
 	ready(t, h)
 	time.Sleep(1500 * time.Millisecond)
-	if n := ovh.count(); n != 0 {
+	if n := ovh.Requests(); n != 0 {
 		t.Fatalf("OVH was asked %d times with PROVIDERS unset", n)
 	}
 	if s := string(call(t, h.app.Handler(), http.MethodGet, "/api/v1/providers", h.cfg.SiteURL)); strings.Contains(s, "ovh") {
@@ -199,7 +134,7 @@ func TestOVHBoardStates(t *testing.T) {
 	ovh, url := newFakeOVH(t)
 	h := startWith(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}}, withOVH(url), nil)
 	ready(t, h)
-	if !waitFor(t, 5*time.Second, func() bool { return ovh.count() >= 3 }) {
+	if !waitFor(t, 5*time.Second, func() bool { return ovh.Requests() >= 3 }) {
 		t.Fatal("OVH was never polled twice")
 	}
 	// call wraps the response in an envelope; the board is its body.
@@ -256,7 +191,7 @@ func TestOVHBoardGroups(t *testing.T) {
 	ovh, url := newFakeOVH(t)
 	h := startWith(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}}, withOVH(url), nil)
 	ready(t, h)
-	if !waitFor(t, 5*time.Second, func() bool { return ovh.count() >= 3 }) {
+	if !waitFor(t, 5*time.Second, func() bool { return ovh.Requests() >= 3 }) {
 		t.Fatal("OVH was never polled twice")
 	}
 	var board struct {

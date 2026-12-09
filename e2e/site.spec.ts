@@ -11,6 +11,7 @@ function env(name: string): string {
 }
 
 const fakeHetzner = env("E2E_FAKE_HETZNER_URL");
+const fakeOVH = env("E2E_FAKE_OVH_URL");
 const mailpit = env("E2E_MAILPIT_URL");
 const hookPort = Number(env("E2E_HOOK_PORT"));
 const hookURL = `https://localhost:${hookPort}/hook`;
@@ -28,7 +29,8 @@ let manageURL = "";
 let secret = "";
 let emailAddress = "";
 
-const signed = (h: Hook) => h.signature === "sha256=" + createHmac("sha256", secret).update(h.body).digest("hex");
+const signedWith = (h: Hook, key: string) => h.signature === "sha256=" + createHmac("sha256", key).update(h.body).digest("hex");
+const signed = (h: Hook) => signedWith(h, secret);
 
 test.describe.configure({ mode: "serial" });
 
@@ -337,4 +339,294 @@ test("the docs page explains the MCP server and is the current nav item", async 
 test("unknown pages say so", async ({ page }) => {
   await page.goto("/nope/");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
+
+// OVHcloud: the API also tracks a fake OVHcloud (e2e/run.sh) serving the
+// adapter's fixture. KS-1 is in stock in Gravelines, sold out in London and
+// delivered later in Beauharnois; So you Start's only server is orderable
+// nowhere. The alert set up below is OVHcloud's own, apart from the Hetzner one
+// above.
+let ovhManageURL = "";
+let ovhSecret = "";
+
+// A response page.route fulfils in the API's place needs the CORS header, or
+// the browser reports a network error instead of its status.
+const cors = { "access-control-allow-origin": "*" };
+const ks1London = "/restock?plan=24sk102&storage=softraid-2x2000sa&dc=lon";
+
+// The watches the page sends with method to path, read by intercepting the
+// request: without a route, Playwright does not see the body ky sends.
+async function sentWatches(page: Page, method: string, path: RegExp): Promise<() => unknown> {
+  let watches: unknown;
+  await page.route(path, (route) => {
+    if (route.request().method() === method) watches = route.request().postDataJSON().watches;
+    return route.continue();
+  });
+  return () => watches;
+}
+
+test("the provider bar switches provider without a reload", async ({ page }) => {
+  const bar = page.getByRole("navigation", { name: "Providers" });
+  const hetzner = bar.getByRole("link", { name: "Hetzner Cloud", exact: true });
+  const ovh = bar.getByRole("link", { name: "OVHcloud", exact: true });
+
+  await page.goto("/types/cax21/");
+  await expect(hetzner).toHaveAttribute("aria-current", "page");
+
+  await page.goto("/");
+  await expect(bar.getByRole("link")).toHaveText(["Hetzner Cloud", "OVHcloud"]);
+  await expect(hetzner).toHaveAttribute("aria-current", "page");
+  await expect(ovh).not.toHaveAttribute("aria-current");
+  const names = page.locator("tbody th[scope=row] .type");
+  await expect(names.first()).toHaveText("CAX11");
+  await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
+
+  await ovh.click();
+  await expect(page).toHaveURL(/\/ovh\/$/);
+  await expect(ovh).toHaveAttribute("aria-current", "page");
+  await expect(hetzner).not.toHaveAttribute("aria-current");
+  await expect(page.getByRole("heading", { name: "Kimsufi", exact: true })).toBeVisible();
+  await expect(names.filter({ hasText: "CAX11" })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker), "the page reloaded").toBe(1);
+});
+
+test("the OVHcloud page draws its groups", async ({ page }) => {
+  await page.goto("/ovh/");
+  await expect(page).toHaveTitle("OVHcloud Kimsufi, So you Start and Rise availability alerts | ServerSnag");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Live OVHcloud Kimsufi, So you Start and Rise availability for every server and datacenter. Get an alert when a sold-out server is orderable again. Free, no account.",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("OVHcloud dedicated server availability, live");
+  await expect(page.getByRole("heading", { level: 2, name: "Every server, every datacenter" })).toBeVisible();
+
+  const kimsufi = page.getByRole("heading", { level: 3, name: "Kimsufi", exact: true });
+  await expect(kimsufi).toBeVisible();
+  await expect(kimsufi.locator("..")).toContainText(/\d+ servers · \d+ orderable/);
+  const table = page.getByRole("region", { name: "Kimsufi availability by server and datacenter" });
+  await expect(table.getByRole("columnheader", { name: "Per month" })).toBeVisible();
+  await expect(table.locator("tbody th[scope=row] .type")).toHaveText(["KS-1"]);
+  await expect(table.getByRole("row", { name: /KS-1/ })).toContainText("€20.90");
+  // OVHcloud's servers have no page of their own.
+  await expect(table.getByRole("link")).toHaveCount(0);
+  await expect(page.locator('a[href^="/types/"]')).toHaveCount(0);
+
+  // KS-1 alone holds every state the fixture has.
+  for (const name of [
+    "KS-1 orderable in Gravelines: order it",
+    "KS-1 orderable in Roubaix, delivery 24h: order it",
+    "KS-1 orderable in Strasbourg, few left: order it",
+    "KS-1 not in stock in Beauharnois, delivered in about 72h: order or get an alert",
+    "KS-1 sold out in London, never seen orderable: get an alert",
+    "KS-1 in Frankfurt, OVHcloud does not say: get an alert",
+    "KS-1 in Warsaw, OVHcloud does not say: get an alert",
+  ]) {
+    await expect(table.getByRole("button", { name, exact: true })).toBeVisible();
+  }
+
+  const legend = page.locator(".legend");
+  await expect(legend).toContainText("few left");
+  await expect(legend).toContainText("delivered later");
+  await expect(legend).toContainText("OVHcloud doesn't say");
+  await expect(legend).not.toContainText("sold out");
+
+  await expect(page.locator("#get-alerts")).toContainText("An alert means OVHcloud reports the advertised configuration deliverable within 24 hours.");
+  await expect(page.locator("body")).not.toContainText("within seconds");
+});
+
+test("the OVHcloud board's chips and Orderable only filter its rows", async ({ page }) => {
+  await page.goto("/ovh/");
+  const names = page.locator("tbody th[scope=row] .type");
+  const chip = (name: string) => page.getByRole("button", { name, exact: true });
+  const orderableOnly = page.getByRole("checkbox", { name: "Orderable only" });
+  await expect(names).toHaveText(["KS-1", "SYS-5", "RISE-STOR", "RISE-8"]);
+  await expect(chip("All 4")).toHaveAttribute("aria-pressed", "true");
+
+  await chip("Rise 2").click();
+  await expect(chip("Rise 2")).toHaveAttribute("aria-pressed", "true");
+  await expect(chip("All 4")).toHaveAttribute("aria-pressed", "false");
+  await expect(names).toHaveText(["RISE-STOR", "RISE-8"]);
+  await expect(page.getByRole("heading", { name: "Kimsufi", exact: true })).toHaveCount(0);
+
+  await chip("All 4").click();
+  await expect(names).toHaveText(["KS-1", "SYS-5", "RISE-STOR", "RISE-8"]);
+
+  // SYS-5 is orderable nowhere: its row goes, and with it So you Start's table.
+  await orderableOnly.check();
+  await expect(names).toHaveText(["KS-1", "RISE-STOR", "RISE-8"]);
+  await expect(page.getByRole("heading", { name: "So you Start", exact: true })).toHaveCount(0);
+  await chip("So you Start 1").click();
+  await expect(page.getByText("Nothing here is orderable right now. Pick a sold-out cell to get an alert.")).toBeVisible();
+  await expect(page.locator("table")).toHaveCount(0);
+
+  await orderableOnly.uncheck();
+  await expect(names).toHaveText(["SYS-5"]);
+});
+
+test("the OVHcloud alert form lists OVHcloud's servers", async ({ page }) => {
+  await page.goto("/ovh/");
+  const form = page.locator("#get-alerts");
+  const server = form.getByRole("combobox", { name: "Server", exact: true });
+  const datacenter = form.getByRole("combobox", { name: "Datacenter", exact: true });
+  await expect(server).toBeEnabled();
+  await expect(server.locator("optgroup")).toHaveCount(3);
+  await expect(server.locator('optgroup[label="Kimsufi"] option')).toHaveText(["KS-1"]);
+  await expect(server.locator('optgroup[label="Rise"] option')).toHaveText(["RISE-STOR", "RISE-8"]);
+  await expect(datacenter.locator("option").first()).toHaveText("Any datacenter");
+
+  await server.selectOption({ label: "KS-1" });
+  await datacenter.selectOption({ label: "London (lon)" });
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(form.getByRole("list", { name: "Watching" }).getByRole("listitem")).toHaveText([/^KS-1 · London/]);
+});
+
+test("a later OVHcloud cell offers an alert first", async ({ page }) => {
+  await page.goto("/ovh/");
+  await page.getByRole("button", { name: "KS-1 not in stock in Beauharnois, delivered in about 72h: order or get an alert" }).click();
+  const panel = page.getByRole("dialog", { name: "KS-1 in Beauharnois" });
+  await expect(panel).toContainText(
+    "OVHcloud reports KS-1 not in stock in Beauharnois. An order placed now is delivered in about 72h, at €20.90/mo.",
+  );
+  const alert = panel.getByRole("button", { name: "Get an alert when it's in stock" });
+  await expect(alert).toHaveClass(/btn--primary/);
+  await expect(panel.getByRole("link", { name: "Order at OVHcloud" })).not.toHaveClass(/btn--primary/);
+
+  await alert.click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/ovh\/\?type=24sk102&location=bhs#get-alerts$/);
+  await expect(page.getByRole("list", { name: "Watching" })).toContainText("KS-1 · Beauharnois");
+});
+
+test("a setup link is ignored on the OVHcloud page", async ({ page }) => {
+  await page.goto(setupLink(draftOf("https://hooks.example.com/h")).replace(/^\//, "/ovh/"));
+  await expect(page).not.toHaveURL(/#setup/);
+  // The channels are in, so a draft would have applied by now.
+  await expect(page.getByRole("radio", { name: "Webhook" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kimsufi", exact: true })).toBeVisible();
+  await expect(page.locator(".draft-card")).toHaveCount(0);
+  await expect(page.getByText("That setup link couldn't be used")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Watching" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Webhook" })).not.toBeChecked();
+});
+
+test("a provider the API does not track says so", async ({ page }) => {
+  const unknown = { status: 404, headers: cors, contentType: "application/json", body: JSON.stringify({ error: "unknown provider" }) };
+  await page.route(/\/api\/v1\/availability(\/stream)?\?provider=ovh$/, (route) => route.fulfill(unknown));
+  await page.goto("/ovh/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This ServerSnag does not track OVHcloud.");
+  await expect(page.getByRole("link", { name: "See the Hetzner Cloud board." })).toHaveAttribute("href", "/");
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.getByText("Checking OVHcloud now.")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Get an alert", exact: true })).toHaveCount(0);
+  // The browser logs each 404 it was answered; that is all it may log.
+  problems = problems.filter((p) => p !== "Failed to load resource: the server responded with a status of 404 (Not Found)");
+});
+
+test("the board waits for the API's groups", async ({ page }) => {
+  // An API from before groups: neither the board nor the stream's snapshot has them.
+  const boardWithoutGroups = async (url: string) => {
+    const board = await (await page.request.get(url)).json();
+    delete board.groups;
+    return board;
+  };
+  await page.route(/\/api\/v1\/availability$/, async (route) =>
+    route.fulfill({ headers: cors, json: await boardWithoutGroups(route.request().url()) }),
+  );
+  let streams = 0;
+  await page.route(/\/api\/v1\/availability\/stream$/, async (route) => {
+    streams++;
+    const board = await boardWithoutGroups(route.request().url().replace("/availability/stream", "/availability"));
+    await route.fulfill({ headers: cors, contentType: "text/event-stream", body: `event: snapshot\ndata: ${JSON.stringify(board)}\n\n` });
+  });
+  await page.goto("/");
+  // The verdict is in, so the board's answer is too.
+  await expect(page.getByRole("status").first()).toContainText("orderable right now");
+  await expect.poll(() => streams).toBeGreaterThan(0);
+  await expect(page.getByText("Loading the board…")).toBeVisible();
+  await expect(page.locator("table")).toHaveCount(0);
+});
+
+test("a sold-out OVHcloud cell fills the form and an alert covers it", async ({ page }) => {
+  await page.goto("/ovh/");
+  await page.getByRole("button", { name: /^KS-1 sold out in London/ }).click();
+  await expect(page).toHaveURL(/\/ovh\/\?type=24sk102&location=lon#get-alerts$/);
+  await expect(page.getByRole("list", { name: "Watching" }).getByRole("listitem")).toHaveText([/^KS-1 · London/]);
+
+  await page.getByText("Webhook", { exact: true }).click();
+  await page.getByLabel("Your HTTPS endpoint").fill(hookURL);
+  const before = hooks.length;
+  const sent = await sentWatches(page, "POST", /\/api\/v1\/subscriptions$/);
+  await page.getByRole("button", { name: "Turn on alerts" }).click();
+
+  await expect(page.getByText("You're set. Save this link to change or stop your alerts:")).toBeVisible({ timeout: 20_000 });
+  expect(sent()).toEqual([{ provider: "ovh", server_type: "24sk102", location: "lon" }]);
+  ovhManageURL = (await page.locator(".linkbox code").textContent()) ?? "";
+  ovhSecret = (await page.locator("code.secret").textContent()) ?? "";
+  expect(ovhManageURL).toMatch(/\/manage\/#t=/);
+  expect(ovhSecret).toMatch(/^[0-9a-f]{64}$/);
+  expect(ovhSecret).not.toBe(secret);
+  await expect(() => expect(hooks.slice(before).some((h) => h.event === "test" && signedWith(h, ovhSecret))).toBe(true)).toPass();
+});
+
+test("an OVHcloud restock turns the cell live and opens an OVHcloud panel", async ({ page, request }) => {
+  await page.goto("/ovh/");
+  await expect(page.getByRole("button", { name: "KS-1 sold out in London, never seen orderable: get an alert" })).toBeVisible();
+  await live(page);
+  await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
+  const before = hooks.length;
+
+  expect((await request.post(fakeOVH + ks1London)).status()).toBe(204);
+
+  const cell = page.getByRole("button", { name: "KS-1 orderable in London: order it" });
+  await expect(cell).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker), "the page reloaded").toBe(1);
+
+  await expect(() => {
+    const alert = hooks.slice(before).find((h) => h.event === "availability.available");
+    expect(alert).toBeTruthy();
+    expect(signedWith(alert as Hook, ovhSecret)).toBe(true);
+    expect(JSON.parse((alert as Hook).body)).toMatchObject({ provider: "ovh", server_type: "24sk102", location: "lon" });
+  }).toPass({ timeout: 10_000 });
+
+  await cell.click();
+  const panel = page.getByRole("dialog", { name: "KS-1 in London" });
+  await expect(panel).toContainText(
+    "OVHcloud reports KS-1 orderable in London at €20.90/mo. Order it soon: it can sell out again before your order goes through.",
+  );
+  await expect(panel).toContainText("Plan 24sk102. The price includes Irish VAT. OVHcloud's one-off setup fee is not shown.");
+  await expect(panel.getByRole("link", { name: "Order at OVHcloud" })).toHaveAttribute("href", "https://eco.ovhcloud.com/en-ie/kimsufi/ks-1/");
+  await expect(panel.getByRole("button", { name: "Copy hcloud command" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toBeHidden();
+});
+
+test("the manage page keeps a watch's provider", async ({ page }) => {
+  await page.goto(ovhManageURL);
+  const watching = page.getByRole("list", { name: "Watching" });
+  await expect(watching.getByRole("listitem")).toHaveText([/^KS-1 · London/]);
+
+  // The picker loads OVHcloud's servers once it is chosen.
+  const provider = page.getByRole("combobox", { name: "Provider", exact: true });
+  await provider.selectOption({ label: "OVHcloud" });
+  await expect(page.getByRole("combobox", { name: "Server", exact: true }).locator('optgroup[label="Kimsufi"] option')).toHaveText(["KS-1"]);
+
+  await provider.selectOption({ label: "Hetzner Cloud" });
+  await page.getByRole("combobox", { name: "Server type", exact: true }).selectOption("cax11");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(watching).toContainText("CAX11 · any location");
+
+  const sent = await sentWatches(page, "PATCH", /\/api\/v1\/subscriptions\/me$/);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  expect(sent()).toEqual([
+    { provider: "ovh", server_type: "24sk102", location: "lon" },
+    { provider: "hetzner", server_type: "cax11", location: "*" },
+  ]);
+
+  await page.reload();
+  await expect(watching.getByRole("listitem")).toHaveText([/^KS-1 · London/, /^CAX11 · any location/]);
+
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Stop all alerts" }).click();
+  await expect(page.getByText("Done. You won't get any more alerts from ServerSnag.")).toBeVisible();
 });
