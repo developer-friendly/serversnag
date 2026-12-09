@@ -576,9 +576,27 @@ func TestSectionOf(t *testing.T) {
 		{"KS-1", "kimsufi", "kimsufi"},
 		{"RISE-GAME-1", "rise", "rise"},
 		{"Odd-1", "kimsufi", "kimsufi"},
+		{"RISE GAME-1", "kimsufi", "rise"},
+		{"Sys-Game-1", "kimsufi", "soyoustart"},
+		{"NOHYPHEN", "kimsufi", "kimsufi"},
+		{"ks", "rise", "kimsufi"},
 	} {
 		if got := sectionOf(c.name, c.serverRange); got != c.want {
 			t.Errorf("sectionOf(%q, %q) = %q, want %q", c.name, c.serverRange, got, c.want)
+		}
+	}
+}
+
+// page gives the URLs main gave for the same names.
+func TestPageMatchesMain(t *testing.T) {
+	for _, c := range []struct{ name, serverRange, want string }{
+		{"KS-1", "kimsufi", "https://eco.ovhcloud.com/en-ie/kimsufi/ks-1/"},
+		{"SYS-GAME-1", "kimsufi", "https://eco.ovhcloud.com/en-ie/soyoustart/sys-game-1/"},
+		{"RISE GAME 1", "kimsufi", "https://eco.ovhcloud.com/en-ie/rise/rise-game-1/"},
+		{"Odd-1", "rise", "https://eco.ovhcloud.com/en-ie/rise/odd-1/"},
+	} {
+		if got := page(c.name, c.serverRange); got != c.want {
+			t.Errorf("page(%q, %q) = %q, want %q", c.name, c.serverRange, got, c.want)
 		}
 	}
 }
@@ -623,6 +641,7 @@ func TestPlanDiskGB(t *testing.T) {
 		{"softraid-4x14000sas-24risestor01-v1", "softraid-2x480ssd-system-24risestor01-v1", 56000, true},
 		{"noraid-0", "", 0, true},
 		{"raid-of-some-kind", "", 0, false},
+		{"noraid-0-24rise07-v1", "something-unreadable", 0, true},
 	} {
 		got, ok := planDiskGB(c.storage, c.system)
 		if got != c.want || ok != c.ok {

@@ -419,3 +419,70 @@ func TestGroupsAreDeterministic(t *testing.T) {
 		}
 	}
 }
+
+// A row whose plan is not in the snapshot has no specs: they would read zeros.
+func TestStubRowHasNoSpecs(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		a    provider.Adapter
+		code string
+	}{{"ovh", ovhAdapter, "24sk102"}, {"hetzner", hetznerAdapter, "cx23"}} {
+		t.Run(tc.name, func(t *testing.T) {
+			real := provider.Product{Name: "known01", Cores: 4, MemoryGB: 32, DiskGB: 480}
+			s := availability.Snapshot{
+				Provider: tc.a.ID(),
+				Types:    []provider.Product{real},
+				Cells: []availability.Cell{
+					{Pair: availability.Pair{Provider: tc.a.ID(), ServerType: "known01", Location: "x"}, Available: true},
+					{Pair: availability.Pair{Provider: tc.a.ID(), ServerType: tc.code, Location: "y"}},
+				},
+			}
+			var stub, known *RowBody
+			rows := buildRows(s, tc.a, false)
+			for i := range rows {
+				switch rows[i].ServerTypes[0] {
+				case tc.code:
+					stub = &rows[i]
+				case "known01":
+					known = &rows[i]
+				}
+			}
+			if stub == nil || known == nil {
+				t.Fatalf("rows = %+v", rows)
+			}
+			if stub.Specs != "" {
+				t.Errorf("stub specs = %q", stub.Specs)
+			}
+			if want := tc.a.Specs(real, true); known.Specs != want || want == "" {
+				t.Errorf("real specs = %q, want %q", known.Specs, want)
+			}
+		})
+	}
+}
+
+// A price of zero is no price.
+func TestZeroPriceIsNoPrice(t *testing.T) {
+	s := availability.Snapshot{
+		Provider: provider.OVH,
+		Types: []provider.Product{
+			{Name: "24zero01", Description: "ZERO-1", Category: "rise"},
+			{Name: "24paid01", Description: "PAID-1", Category: "rise"},
+			{Name: "24mix01", Description: "MIX-1", Category: "rise"},
+		},
+		Cells: []availability.Cell{
+			ovhCell("24zero01", "gra", true, "0.00"),
+			ovhCell("24paid01", "gra", true, "30.00"),
+			ovhCell("24mix01", "gra", true, "0"),
+			ovhCell("24mix01", "rbx", true, "12.00"),
+		},
+	}
+	rows := buildRows(s, ovhAdapter, false)
+	var names, prices []string
+	for _, r := range rows {
+		names = append(names, r.Name)
+		prices = append(prices, r.Price)
+	}
+	if !slices.Equal(names, []string{"MIX-1", "PAID-1", "ZERO-1"}) || !slices.Equal(prices, []string{"€12.00", "€30.00", ""}) {
+		t.Errorf("rows %v prices %q", names, prices)
+	}
+}

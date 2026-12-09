@@ -97,11 +97,11 @@ func foldRows(s availability.Snapshot, a provider.Adapter, prices, stale bool) [
 	for _, name := range slices.Sorted(maps.Keys(byName)) {
 		products := byName[name]
 		if !shareAPlace(products, cellsOf) {
-			rows = append(rows, newRow(a, name, products, cellsOf, prices, stale))
+			rows = append(rows, newRow(a, name, products, cellsOf, known, prices, stale))
 			continue
 		}
 		for _, p := range products {
-			rows = append(rows, newRow(a, name+" ("+p.Name+")", []provider.Product{p}, cellsOf, prices, stale))
+			rows = append(rows, newRow(a, name+" ("+p.Name+")", []provider.Product{p}, cellsOf, known, prices, stale))
 		}
 	}
 	return rows
@@ -121,12 +121,17 @@ func shareAPlace(products []provider.Product, cellsOf map[string][]availability.
 	return false
 }
 
-// newRow is the row of products. Its specs are the first product's; its
+// newRow is the row of products. Its specs are the first product's, none if
+// that is a stub; its
 // price, shown when prices is set, the lowest of its cells.
-func newRow(a provider.Adapter, name string, products []provider.Product, cellsOf map[string][]availability.Cell, prices, stale bool) *boardRow {
+func newRow(a provider.Adapter, name string, products []provider.Product, cellsOf map[string][]availability.Cell, known map[string]provider.Product, prices, stale bool) *boardRow {
 	first := products[0]
+	specs := ""
+	if _, ok := known[first.Name]; ok {
+		specs = a.Specs(first, true)
+	}
 	r := &boardRow{
-		RowBody:  RowBody{Name: name, Specs: a.Specs(first, true), ServerTypes: make([]string, 0, len(products))},
+		RowBody:  RowBody{Name: name, Specs: specs, ServerTypes: make([]string, 0, len(products))},
 		category: first.Category, arch: first.Architecture, places: map[string]bool{},
 	}
 	differ := false
@@ -154,10 +159,10 @@ func newRow(a provider.Adapter, name string, products []provider.Product, cellsO
 	return r
 }
 
-// priceOf reads a cell's monthly price. An empty or unparsable one is none.
+// priceOf reads a cell's monthly price. An empty, unparsable or zero one is none.
 func priceOf(s string) (float64, bool) {
 	v, err := strconv.ParseFloat(s, 64)
-	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 {
 		return 0, false
 	}
 	return v, true

@@ -181,7 +181,7 @@ var sections = map[string]string{"ks": "kimsufi", "sys": "soyoustart", "rise": "
 // is how OVH's site files it (SYS-6 is listed in the kimsufi range but sold
 // as So you Start), and falls back to the catalogue's range.
 func sectionOf(name, serverRange string) string {
-	first, _, _ := strings.Cut(strings.ToLower(name), "-")
+	first, _, _ := strings.Cut(slugOf(name), "-")
 	if section, ok := sections[first]; ok {
 		return section
 	}
@@ -191,8 +191,12 @@ func sectionOf(name, serverRange string) string {
 // page is a plan's own page on OVH's site, where it is configured and
 // ordered: /<section>/<name>/.
 func page(name, serverRange string) string {
-	slug := strings.ReplaceAll(strings.ToLower(name), " ", "-")
-	return site + sectionOf(name, serverRange) + "/" + slug + "/"
+	return site + sectionOf(name, serverRange) + "/" + slugOf(name) + "/"
+}
+
+// slugOf is a plan's name as it appears in OVH's URLs.
+func slugOf(name string) string {
+	return strings.ReplaceAll(strings.ToLower(name), " ", "-")
 }
 
 var (
@@ -239,10 +243,12 @@ func planDiskGB(storage, system string) (int, bool) {
 	if !noDisks(storage) {
 		return diskGB(storage)
 	}
-	if system == "" {
-		return 0, true
+	if gb, ok := diskGB(system); ok {
+		return gb, true
 	}
-	return diskGB(system)
+	// A plan with no data disks and unreadable system storage is still a
+	// plan: its specs omit a zero disk.
+	return 0, true
 }
 
 // noDisks reports a storage add-on that has no data disks. The catalogue and
