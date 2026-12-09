@@ -51,7 +51,7 @@ const me = useQuery({
 const draft = ref<Watch[]>([]);
 const pickerProvider = ref(site.defaultProvider);
 // One board per provider the draft watches, plus the picker's.
-const boards = useBoards(() => providersOf(draft.value, pickerProvider.value));
+const { boards, untracked } = useBoards(() => providersOf(draft.value, pickerProvider.value));
 
 watch(
   () => me.data.value?.watches,
@@ -152,7 +152,13 @@ const statusLine = computed(() => {
 
       <section class="card watching" aria-labelledby="watching-title">
         <h2 id="watching-title">What we watch</h2>
-        <PairPicker v-model="draft" v-model:provider="pickerProvider" :boards="boards" :providers="site.providers" />
+        <PairPicker
+          v-model="draft"
+          v-model:provider="pickerProvider"
+          :boards="boards"
+          :providers="site.providers"
+          :untracked="untracked.includes(pickerProvider)"
+        />
         <button type="button" class="btn btn--primary" :disabled="busy || !changed || !draft.length" @click="patch({ watches: draft })">Save changes</button>
       </section>
 

@@ -42,6 +42,7 @@ describe("AvailabilityBoard on Hetzner's board", () => {
   it("has no controls, group heading, price column or small print", async () => {
     const html = await board(hetznerBoard(), "hetzner");
     expect(html).not.toContain("aria-pressed");
+    expect(html).not.toContain('role="group"');
     expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain("Orderable only");
     expect(html).not.toContain("<h3");
@@ -102,6 +103,13 @@ describe("AvailabilityBoard on OVHcloud's board", () => {
       ["false", "Rise 1"],
     ]);
     expect(html).toMatch(/<label[^>]*><input type="checkbox"[^>]*> Orderable only<\/label>/);
+  });
+
+  it("names the range chips as one group, without the orderable-only box", async () => {
+    const html = await board(ovhBoard(), "ovh");
+    const group = html.match(/<div[^>]*role="group"[^>]*aria-label="Range"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? "";
+    expect(group.match(/aria-pressed=/g)).toHaveLength(3);
+    expect(group).not.toContain("checkbox");
   });
 
   it("heads each group with its name and summary, and prices each row", async () => {

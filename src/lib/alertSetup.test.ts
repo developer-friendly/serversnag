@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWatches, randomTopic, sameWatch, setupReducer, toggleWatch, watchesFor, watchLabel, type SetupState } from "./alertSetup";
+import { addWatches, randomTopic, sameWatch, setupReducer, stopWatchingLabel, toggleWatch, watchesFor, watchLabel, type SetupState } from "./alertSetup";
 import { pairIndex } from "./board";
 import { hetznerBoard, ovhBoard } from "./fixtures";
 import type { AvailabilityResponse, CreateResponse, Watch } from "./types";
@@ -123,11 +123,12 @@ describe("addWatches", () => {
   });
 });
 
+const ovh = ovhBoard();
+const syd: AvailabilityResponse = JSON.parse(JSON.stringify(ovh).replaceAll("24sk202", "24sk202-syd"));
+syd.locations.push({ name: "syd", city: "Sydney", country: "AU" });
+const hz = hetznerBoard();
+
 describe("watchLabel", () => {
-  const ovh = ovhBoard();
-  const syd: AvailabilityResponse = JSON.parse(JSON.stringify(ovh).replaceAll("24sk202", "24sk202-syd"));
-  syd.locations.push({ name: "syd", city: "Sydney", country: "AU" });
-  const hz = hetznerBoard();
   it("names a one-code row and its city", () => {
     expect(watchLabel({ provider: "ovh", server_type: "24sk102", location: "fra" }, ovh, "datacenter")).toBe("KS-1 · Frankfurt");
   });
@@ -147,6 +148,26 @@ describe("watchLabel", () => {
   });
   it("keeps the city of a Hetzner server type that left the board", () => {
     expect(watchLabel({ server_type: "gone1", location: "fsn1" }, hz, "location")).toBe("GONE1 · Falkenstein");
+  });
+});
+
+describe("stopWatchingLabel", () => {
+  it("reads as today for Hetzner", () => {
+    expect(stopWatchingLabel({ server_type: "cax21", location: "fsn1" }, hz, "location")).toBe("Stop watching CAX21 in Falkenstein");
+    expect(stopWatchingLabel({ server_type: "cax21", location: "*" }, hz, "location")).toBe("Stop watching CAX21 in any location");
+  });
+  it("names a one-code row without its code", () => {
+    expect(stopWatchingLabel({ provider: "ovh", server_type: "24sk102", location: "*" }, ovh, "datacenter")).toBe("Stop watching KS-1 in any datacenter");
+  });
+  it("brackets the plan code when the row has several", () => {
+    expect(stopWatchingLabel({ provider: "ovh", server_type: "24sk202-syd", location: "syd" }, syd, "datacenter")).toBe(
+      "Stop watching KS-2 (24sk202-syd) in Sydney",
+    );
+  });
+  it("gives a plan on no board in capitals, as its chip does", () => {
+    expect(stopWatchingLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "fra" }, ovh, "datacenter")).toBe(
+      "Stop watching 24SK202-SGP in Frankfurt",
+    );
   });
 });
 

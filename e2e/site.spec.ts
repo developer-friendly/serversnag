@@ -437,7 +437,7 @@ test("the OVHcloud page draws its groups", async ({ page }) => {
 test("the OVHcloud board's chips and Orderable only filter its rows", async ({ page }) => {
   await page.goto("/ovh/");
   const names = page.locator("tbody th[scope=row] .type");
-  const chip = (name: string) => page.getByRole("button", { name, exact: true });
+  const chip = (name: string) => page.getByRole("group", { name: "Range" }).getByRole("button", { name, exact: true });
   const orderableOnly = page.getByRole("checkbox", { name: "Orderable only" });
   await expect(names).toHaveText(["KS-1", "SYS-5", "RISE-STOR", "RISE-8"]);
   await expect(chip("All 4")).toHaveAttribute("aria-pressed", "true");
@@ -456,7 +456,7 @@ test("the OVHcloud board's chips and Orderable only filter its rows", async ({ p
   await expect(names).toHaveText(["KS-1", "RISE-STOR", "RISE-8"]);
   await expect(page.getByRole("heading", { name: "So you Start", exact: true })).toHaveCount(0);
   await chip("So you Start 1").click();
-  await expect(page.getByText("Nothing here is orderable right now. Pick a sold-out cell to get an alert.")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Nothing here is orderable right now. Pick a sold-out cell to get an alert." })).toBeVisible();
   await expect(page.locator("table")).toHaveCount(0);
 
   await orderableOnly.uncheck();

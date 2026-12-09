@@ -54,22 +54,24 @@ function closeOnBackdrop(e: MouseEvent) {
 
 <template>
   <div v-if="controls" class="controls">
-    <button
-      v-for="c in chips"
-      :key="c.id"
-      type="button"
-      class="range"
-      :aria-pressed="c.id === current ? 'true' : 'false'"
-      @click="range = c.id"
-    >
-      {{ c.label }} <span class="count">{{ c.count }}</span>
-    </button>
+    <div role="group" aria-label="Range" class="ranges">
+      <button
+        v-for="c in chips"
+        :key="c.id"
+        type="button"
+        class="range"
+        :aria-pressed="c.id === current ? 'true' : 'false'"
+        @click="range = c.id"
+      >
+        {{ c.label }} <span class="count">{{ c.count }}</span>
+      </button>
+    </div>
     <label class="only"><input v-model="orderableOnly" type="checkbox" /> Orderable only</label>
   </div>
   <p class="legend muted">
     <template v-for="(e, i) in legend" :key="e.kind"><template v-if="i > 0"> · </template><span :class="cellClass[e.kind]">{{ e.sample }}</span> {{ e.text }}</template>. Pick a sold-out cell to get an alert.
   </p>
-  <p v-if="only && !shown.length" class="empty muted">Nothing here is orderable right now. Pick a sold-out cell to get an alert.</p>
+  <p v-if="only && !shown.length" class="empty muted" role="status">Nothing here is orderable right now. Pick a sold-out cell to get an alert.</p>
   <BoardTable
     v-for="g in shown"
     :key="g.id"
@@ -103,6 +105,8 @@ function closeOnBackdrop(e: MouseEvent) {
 <style scoped src="../styles/cells.css"></style>
 <style scoped>
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+/* A group for assistive technology only: the chips stay items of the row above. */
+.ranges { display: contents; }
 .range {
   display: inline-flex; align-items: baseline; gap: var(--space-2); min-height: 2.25rem; padding: 0.35rem 0.85rem;
   border-radius: var(--radius-pill); border: 1px solid var(--chip-border); background: var(--chip-bg); color: var(--color-text);

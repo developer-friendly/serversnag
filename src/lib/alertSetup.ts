@@ -75,12 +75,25 @@ export function addWatches(current: Watch[], adds: Watch[], max = MAX_WATCHES): 
   return { watches: [...current, ...fresh], overflow: false };
 }
 
-/** One chip: "KS-1 · Frankfurt"; a row with several plan codes adds the code. `place` is the
- * provider's word for a place ("location"). A plan on no board reads as its code in capitals,
- * with the city when the board knows the location and the code when it does not. */
-export function watchLabel(w: Watch, board: AvailabilityResponse | undefined, place: string): string {
+/** What a watch is called: its row's name, the place, and the plan code when the row has
+ * several. `place` is the provider's word for a place ("location"). A plan on no board is
+ * named by its code in capitals, with the city when the board knows the location and the
+ * code when it does not. */
+function watchNames(w: Watch, board: AvailabilityResponse | undefined, place: string): { name: string; where: string; code: string } {
   const row = board ? findRow(board, w.server_type) : undefined;
   const where = w.location === "*" ? `any ${place}` : board ? placeOf(board, w.location).city : w.location;
-  if (!row) return `${w.server_type.toUpperCase()} · ${where}`;
-  return `${row.name} · ${where}${row.server_types.length > 1 ? ` · ${w.server_type}` : ""}`;
+  if (!row) return { name: w.server_type.toUpperCase(), where, code: "" };
+  return { name: row.name, where, code: row.server_types.length > 1 ? w.server_type : "" };
+}
+
+/** One chip: "KS-1 · Frankfurt", "KS-2 · Sydney · 24sk202-syd". */
+export function watchLabel(w: Watch, board: AvailabilityResponse | undefined, place: string): string {
+  const { name, where, code } = watchNames(w, board, place);
+  return `${name} · ${where}${code ? ` · ${code}` : ""}`;
+}
+
+/** A chip's remove button: "Stop watching CAX21 in Falkenstein", "Stop watching KS-2 (24sk202-syd) in Sydney". */
+export function stopWatchingLabel(w: Watch, board: AvailabilityResponse | undefined, place: string): string {
+  const { name, where, code } = watchNames(w, board, place);
+  return `Stop watching ${name}${code ? ` (${code})` : ""} in ${where}`;
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { site, type ProviderSite } from "~/shared/site";
-import { MAX_WATCHES, addWatches, toggleWatch, watchesFor, watchLabel } from "../lib/alertSetup";
+import { MAX_WATCHES, addWatches, stopWatchingLabel, toggleWatch, watchesFor, watchLabel } from "../lib/alertSetup";
 import { findRow, pairIndex, rowLocations } from "../lib/board";
 import { providerById, providerOf } from "../lib/providers";
 import type { AvailabilityResponse, Watch } from "../lib/types";
@@ -10,6 +10,8 @@ const props = defineProps<{
   boards: Record<string, AvailabilityResponse | undefined>;
   defaultType?: string;
   providers?: readonly ProviderSite[];
+  /** The API does not track the chosen provider. */
+  untracked?: boolean;
 }>();
 const watches = defineModel<Watch[]>({ required: true });
 const provider = defineModel<string>("provider", { default: site.defaultProvider });
@@ -59,7 +61,9 @@ function add() {
 }
 
 const boardOf = (w: Watch) => props.boards[providerOf(w)];
-const label = (w: Watch) => watchLabel(w, boardOf(w), providerById(providerOf(w))?.place ?? "location");
+const placeWord = (w: Watch) => providerById(providerOf(w))?.place ?? "location";
+const label = (w: Watch) => watchLabel(w, boardOf(w), placeWord(w));
+const stopLabel = (w: Watch) => stopWatchingLabel(w, boardOf(w), placeWord(w));
 const keyOf = (w: Watch) => `${providerOf(w)}:${w.server_type}@${w.location}`;
 function remove(w: Watch) {
   overflow.value = false;
@@ -98,10 +102,11 @@ function remove(w: Watch) {
       </label>
       <button type="button" class="btn" :disabled="!row || full" :aria-describedby="limit ? 'pairs-limit' : undefined" @click="add">Add</button>
     </div>
+    <p v-if="untracked" class="muted hint">This ServerSnag does not track {{ copy.label }}.</p>
     <ul v-if="watches.length" class="chips" aria-label="Watching">
       <li v-for="w in watches" :key="keyOf(w)" class="chip">
         {{ label(w) }}
-        <button type="button" :aria-label="`Stop watching ${label(w)}`" @click="remove(w)">×</button>
+        <button type="button" :aria-label="stopLabel(w)" @click="remove(w)">×</button>
       </li>
     </ul>
     <p v-else class="muted hint">Add at least one {{ copy.thing.toLowerCase() }}.</p>

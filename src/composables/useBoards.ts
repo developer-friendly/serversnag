@@ -6,6 +6,7 @@ import { boardKey } from "./useAvailability";
 
 // useBoards loads one board per provider id (the manage page: every provider an
 // alert watches, plus the picker's), sharing the cache with useAvailability.
+// untracked: the ids the API says it does not track.
 export function useBoards(providers: MaybeRefOrGetter<string[]>) {
   const results = useQueries({
     queries: computed(() =>
@@ -18,7 +19,10 @@ export function useBoards(providers: MaybeRefOrGetter<string[]>) {
       })),
     ),
   });
-  return computed<Record<string, AvailabilityResponse | undefined>>(() =>
-    Object.fromEntries(toValue(providers).map((id, i) => [id, results.value[i]?.data])),
-  );
+  return {
+    boards: computed<Record<string, AvailabilityResponse | undefined>>(() =>
+      Object.fromEntries(toValue(providers).map((id, i) => [id, results.value[i]?.data])),
+    ),
+    untracked: computed(() => toValue(providers).filter((_, i) => isUnknownProvider(results.value[i]?.error))),
+  };
 }
