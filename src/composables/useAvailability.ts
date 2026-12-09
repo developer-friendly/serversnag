@@ -1,24 +1,34 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { onBeforeUnmount, onMounted, ref } from "vue";
-import { api, apiPrefix } from "../lib/api";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { apiPrefix, fetchBoard, isUnknownProvider } from "../lib/api";
 import { applyChange } from "../lib/availability";
 import { openLiveStream } from "../lib/liveStream";
+import { pollInterval, providerQuery } from "../lib/providers";
 import type { AvailabilityResponse, CellBody } from "../lib/types";
 
-const key = ["availability"] as const;
+export const boardKey = (provider: string) => ["availability", provider] as const;
 
-// useAvailability serves the board: one GET, then live updates over SSE
+// useAvailability serves one provider's board: one GET, then live updates over SSE
 // (openLiveStream reconnects after a deploy); while it is down the query polls.
-export function useAvailability() {
+// untracked: the API does not track the provider, so nothing polls or streams.
+export function useAvailability(provider: string) {
   const qc = useQueryClient();
+  const key = boardKey(provider);
   const live = ref(false);
   // ponytail: also polls (slowly) while live, because the verdict text carries the check age.
-  const query = useAvailabilitySnapshot(() => (live.value ? 60_000 : 30_000));
+  const query = useAvailabilitySnapshot(provider, (err) => pollInterval(live.value, isUnknownProvider(err)));
+  const untracked = computed(() => isUnknownProvider(query.error.value));
 
   let close: (() => void) | undefined;
   let refresh: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    close?.();
+    close = undefined;
+    clearTimeout(refresh);
+  };
   onMounted(() => {
-    close = openLiveStream(`${apiPrefix}/availability/stream`, {
+    const search = new URLSearchParams(providerQuery(provider)).toString();
+    close = openLiveStream(`${apiPrefix}/availability/stream${search && `?${search}`}`, {
       live: (on) => (live.value = on),
       snapshot: (data) => {
         qc.setQueryData<AvailabilityResponse>(key, JSON.parse(data));
@@ -34,22 +44,26 @@ export function useAvailability() {
       },
     });
   });
-  onBeforeUnmount(() => {
-    close?.();
-    clearTimeout(refresh);
+  watch(untracked, (gone) => {
+    if (gone) {
+      stop();
+      live.value = false;
+    }
   });
+  onBeforeUnmount(stop);
 
-  return { data: query.data, isLoading: query.isLoading, error: query.error, live };
+  return { data: query.data, isLoading: query.isLoading, error: query.error, live, untracked };
 }
 
-// useAvailabilitySnapshot is the board without the live stream, for pages that
-// only need the type and location lists.
-export function useAvailabilitySnapshot(refetchInterval: () => number | false = () => false) {
+// useAvailabilitySnapshot is one provider's board without the live stream, for
+// pages that only need the lists.
+export function useAvailabilitySnapshot(provider: string, refetchInterval: (error: Error | null) => number | false = () => false) {
   return useQuery({
-    queryKey: key,
-    queryFn: () => api.get("availability").json<AvailabilityResponse>(),
+    queryKey: boardKey(provider),
+    queryFn: () => fetchBoard(provider),
     staleTime: 30_000,
     enabled: !import.meta.env.SSR,
-    refetchInterval,
+    refetchInterval: (q) => refetchInterval(q.state.error),
+    retry: (count, err) => !isUnknownProvider(err) && count < 3,
   });
 }

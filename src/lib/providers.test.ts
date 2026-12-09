@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { site } from "~/shared/site";
+import { pollInterval, providerById, providerOf, providerQuery, providerTabs } from "./providers";
+
+describe("providers", () => {
+  it("lists Hetzner first and makes it the default", () => {
+    expect(site.defaultProvider).toBe("hetzner");
+    expect(site.providers.map((p) => p.id)).toEqual(["hetzner", "ovh"]);
+    expect(providerById("ovh")?.label).toBe("OVHcloud");
+    expect(providerById("nope")).toBeUndefined();
+  });
+
+  it("reads a watch without a provider as the default provider's", () => {
+    expect(providerOf({ server_type: "a", location: "b" })).toBe("hetzner");
+    expect(providerOf({ server_type: "a", location: "b", provider: "ovh" })).toBe("ovh");
+  });
+
+  it("sends no provider parameter for the default provider", () => {
+    expect(providerQuery("hetzner")).toBeUndefined();
+    expect(providerQuery("ovh")).toEqual({ provider: "ovh" });
+  });
+});
+
+describe("providerTabs", () => {
+  it("marks only the current provider, in list order", () => {
+    const tabs = providerTabs(site.providers, "ovh");
+    expect(tabs.map((t) => [t.id, t.label, t.path, t.current])).toEqual([
+      ["hetzner", "Hetzner Cloud", "/", false],
+      ["ovh", "OVHcloud", "/ovh/", true],
+    ]);
+  });
+
+  it("is empty for one provider or no current one", () => {
+    expect(providerTabs(site.providers.slice(0, 1), "hetzner")).toEqual([]);
+    expect(providerTabs(site.providers, undefined)).toEqual([]);
+  });
+});
+
+describe("pollInterval", () => {
+  it("stops polling an untracked provider", () => {
+    expect(pollInterval(true, true)).toBe(false);
+    expect(pollInterval(false, true)).toBe(false);
+  });
+
+  it("polls slowly while live and faster while the stream is down", () => {
+    expect(pollInterval(true, false)).toBe(60_000);
+    expect(pollInterval(false, false)).toBe(30_000);
+  });
+});

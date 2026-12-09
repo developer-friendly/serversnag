@@ -1,6 +1,8 @@
 // The only HTTP client in the app. ESLint forbids fetch() and direct ky imports.
 import ky, { isHTTPError } from "ky";
 import { site } from "~/shared/site";
+import { providerQuery } from "./providers";
+import type { AvailabilityResponse } from "./types";
 
 export const apiPrefix = `${site.apiBaseUrl.replace(/\/$/, "")}/api/v1`;
 
@@ -25,3 +27,13 @@ export async function apiError(err: unknown): Promise<string> {
 export function isUnauthorized(err: unknown): boolean {
   return isHTTPError(err) && err.response.status === 401;
 }
+
+/** isUnknownProvider is true when the API does not track the provider asked for (404). */
+export function isUnknownProvider(err: unknown): boolean {
+  return isHTTPError(err) && err.response.status === 404;
+}
+
+/** fetchBoard loads one provider's board. The default provider's request carries
+ * no `provider` parameter, as before providers existed. */
+export const fetchBoard = (provider: string) =>
+  api.get("availability", { searchParams: providerQuery(provider) }).json<AvailabilityResponse>();

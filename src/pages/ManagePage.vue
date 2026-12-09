@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useHead } from "@unhead/vue";
 import { computed, onMounted, ref, watch } from "vue";
+import { site } from "~/shared/site";
 import { useRouter } from "vue-router";
 import PairPicker from "../components/PairPicker.vue";
 import { useAvailabilitySnapshot } from "../composables/useAvailability";
@@ -46,7 +47,7 @@ const me = useQuery({
   enabled: () => !!token.value,
   retry: false,
 });
-const board = useAvailabilitySnapshot();
+const board = useAvailabilitySnapshot(site.defaultProvider);
 
 const draft = ref<Watch[]>([]);
 watch(

@@ -21,6 +21,18 @@ const snap = (): AvailabilityResponse => ({
 });
 
 describe("applyChange", () => {
+  it("replaces a cell's state and leaves the groups as they were", () => {
+    const before: AvailabilityResponse = {
+      ...snap(),
+      cells: [cell({ state: "sold_out" })],
+      groups: [{ id: "", name: "", summary: "", priced: false, locations: ["fsn1"], rows: [{ name: "CAX21", specs: "", price: "", orderable: false, server_types: ["cax21"] }] }],
+    };
+    const groups = structuredClone(before.groups);
+    const after = applyChange(before, cell({ available: true, state: "in_stock" }));
+    expect(after.cells[0]?.state).toBe("in_stock");
+    expect(after.groups).toEqual(groups);
+  });
+
   it("replaces only the matching cell and leaves the input untouched", () => {
     const before = snap();
     const after = applyChange(before, cell({ available: true }));

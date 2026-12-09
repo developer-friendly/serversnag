@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
 import { nextTick } from "vue";
+import { site } from "~/shared/site";
 import { useRouter } from "vue-router";
 import AvailabilityBoard from "../components/AvailabilityBoard.vue";
 import AlertForm from "../components/AlertForm.vue";
@@ -19,7 +20,7 @@ useHead({
   ],
 });
 
-const { data, error, live } = useAvailability();
+const { data, error, live } = useAvailability(site.defaultProvider);
 const now = useNow();
 const router = useRouter();
 

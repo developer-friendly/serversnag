@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/vue-query";
 import { useHead } from "@unhead/vue";
 import { computed, nextTick } from "vue";
+import { site } from "~/shared/site";
 import { useRoute, useRouter } from "vue-router";
 import serverTypes from "~/shared/server-types.json";
 import AvailabilityBoard from "../components/AvailabilityBoard.vue";
@@ -29,7 +30,7 @@ useHead(() => ({
   ],
 }));
 
-const { data, live } = useAvailability();
+const { data, live } = useAvailability(site.defaultProvider);
 const now = useNow();
 const stats = useQuery({
   queryKey: ["server-type", name],
