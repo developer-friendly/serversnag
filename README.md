@@ -71,7 +71,8 @@ and set `CF-Connecting-IP`.
 The schema is in [`internal/storage/migrations`](internal/storage/migrations): the destinations
 you add and what they watch, the server type catalogue, the last known state of each server type
 and location, availability events, delivery records, an offer history, and counters for the
-spam check and the daily email cap. There are no user accounts and no passwords. Deleting your alerts from the manage link removes them at once.
+spam check and the daily email cap. There are no user accounts and no passwords. Deleting your
+alerts from the manage link removes them at once.
 
 ## Configuration
 
