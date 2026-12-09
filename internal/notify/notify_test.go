@@ -8,8 +8,8 @@ import (
 )
 
 var sample = Alert{
-	EventID: 1, ServerType: "cax21", Location: "fsn1", City: "Falkenstein", Architecture: "arm",
-	Cores: 4, MemoryGB: 8, DiskGB: 80, PriceMonthly: "4.4900000000",
+	EventID: 1, ServerType: "cax21", Location: "fsn1", City: "Falkenstein", Name: "CAX21",
+	Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", PriceMonthly: "4.4900000000",
 	DetectedAt: time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC),
 }
 
@@ -27,7 +27,7 @@ func TestFormat(t *testing.T) {
 		t.Errorf("SpecsLine with a lead time = %q", got)
 	}
 	x86 := sample
-	x86.Architecture, x86.PriceMonthly = "x86", ""
+	x86.Specs, x86.PriceMonthly = "4 vCPU x86 · 8 GB RAM · 80 GB disk", ""
 	if got := SpecsLine(x86); got != "4 vCPU x86 · 8 GB RAM · 80 GB disk · seen 14:02:07 UTC" {
 		t.Errorf("SpecsLine without price = %q", got)
 	}

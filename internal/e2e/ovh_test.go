@@ -152,7 +152,7 @@ func TestOVHRestockAlertsOnlyItsWatchers(t *testing.T) {
 	}
 	alert, _ := ch.to("/webhook")
 	for _, want := range []string{`"type":"availability.available"`, `"provider":"ovh"`, `"server_type":"24sk102"`, `"location":"lon"`, `"city":"London"`,
-		`"console_url":"https://eco.ovhcloud.com/en-ie/kimsufi/ks-1/"`, `4 vCPU x86 · 32 GB RAM · 4000 GB disk · €20.90/mo`} {
+		`"console_url":"https://eco.ovhcloud.com/en-ie/kimsufi/ks-1/"`, `4 cores x86 · 32 GB RAM · 4 TB disk · €20.90/mo`} {
 		if !strings.Contains(alert.Body, want) {
 			t.Errorf("the OVH alert lacks %s:\n%s", want, alert.Body)
 		}

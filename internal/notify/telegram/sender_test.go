@@ -49,7 +49,7 @@ func TestEscapesHTML(t *testing.T) {
 	srv := notifytest.NewServer(t)
 	srv.Body = `{"ok":true}`
 	a := notifytest.Alert
-	a.ServerType = "<x>&"
+	a.Name = "<X>&"
 	if err := NewSender(newAPI(srv)).Send(context.Background(), notify.Destination{Target: "1"}, a); err != nil {
 		t.Fatal(err)
 	}
