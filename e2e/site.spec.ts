@@ -480,6 +480,70 @@ test("the OVHcloud alert form lists OVHcloud's servers", async ({ page }) => {
   await expect(form.getByRole("list", { name: "Watching" }).getByRole("listitem")).toHaveText([/^KS-1 · London/]);
 });
 
+test("a server sold under two plan codes is watched under both", async ({ page }) => {
+  // The fake OVHcloud sells KS-1 under one plan code. The board as the API would send it
+  // if KS-1 had a second, 24sk102-sgp, sold out in a datacenter the row had no cell in yet.
+  const folded = async (url: string) => {
+    const board = await (await page.request.get(url)).json();
+    const group = board.groups.find((g: { rows: { name: string }[] }) => g.rows.some((r) => r.name === "KS-1"));
+    group.rows.find((r: { name: string }) => r.name === "KS-1").server_types.push("24sk102-sgp");
+    group.locations.push("sgp");
+    board.locations.push({ name: "sgp", city: "Singapore", country: "SG" });
+    board.server_types.push({ ...board.server_types.find((t: { name: string }) => t.name === "24sk102"), name: "24sk102-sgp" });
+    const ks1 = board.cells.find((c: { server_type: string }) => c.server_type === "24sk102");
+    board.cells.push({
+      server_type: "24sk102-sgp",
+      location: "sgp",
+      available: false,
+      state: "sold_out",
+      changed_at: board.checked_at,
+      last_available_at: null,
+      price_monthly: ks1.price_monthly,
+      provider: "ovh",
+      order_url: ks1.order_url,
+    });
+    return board;
+  };
+  await page.route(/\/api\/v1\/availability\?provider=ovh$/, async (route) => route.fulfill({ headers: cors, json: await folded(route.request().url()) }));
+  await page.route(/\/api\/v1\/availability\/stream\?provider=ovh$/, async (route) => {
+    const board = await folded(route.request().url().replace("/availability/stream", "/availability"));
+    await route.fulfill({ headers: cors, contentType: "text/event-stream", body: `event: snapshot\ndata: ${JSON.stringify(board)}\n\n` });
+  });
+  // The alert is not sent: the API knows no 24sk102-sgp. A plausible answer lets the form finish.
+  let sent: unknown;
+  await page.route(/\/api\/v1\/subscriptions$/, (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent = route.request().postDataJSON().watches;
+    return route.fulfill({
+      status: 201,
+      headers: cors,
+      json: { id: "e2e", status: "active", next: { kind: "done", url: "" }, manage_url: "http://localhost/manage/#t=e2e", webhook_secret: "" },
+    });
+  });
+
+  await page.goto("/ovh/");
+  const form = page.locator("#get-alerts");
+  const datacenter = form.getByRole("combobox", { name: "Datacenter", exact: true });
+  await form.getByRole("combobox", { name: "Server", exact: true }).selectOption({ label: "KS-1" });
+  await expect(datacenter.locator("option", { hasText: "Singapore (sgp)" })).toHaveCount(1);
+  await datacenter.selectOption({ label: "Any datacenter" });
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+
+  const chips = form.getByRole("list", { name: "Watching" }).getByRole("listitem");
+  await expect(chips).toHaveText([/^KS-1 · any datacenter · 24sk102\s*×$/, /^KS-1 · any datacenter · 24sk102-sgp\s*×$/]);
+  await expect(chips.nth(0).getByRole("button")).toHaveAccessibleName("Stop watching KS-1 (24sk102) in any datacenter");
+  await expect(chips.nth(1).getByRole("button")).toHaveAccessibleName("Stop watching KS-1 (24sk102-sgp) in any datacenter");
+
+  await page.getByText("Webhook", { exact: true }).click();
+  await page.getByLabel("Your HTTPS endpoint").fill("https://hooks.example.com/h");
+  await page.getByRole("button", { name: "Turn on alerts" }).click();
+  await expect(page.getByText("You're set. Save this link to change or stop your alerts:")).toBeVisible({ timeout: 20_000 });
+  expect(sent).toEqual([
+    { provider: "ovh", server_type: "24sk102", location: "*" },
+    { provider: "ovh", server_type: "24sk102-sgp", location: "*" },
+  ]);
+});
+
 test("a later OVHcloud cell offers an alert first", async ({ page }) => {
   await page.goto("/ovh/");
   await page.getByRole("button", { name: "KS-1 not in stock in Beauharnois, delivered in about 72h: order or get an alert" }).click();
@@ -514,7 +578,6 @@ test("a provider the API does not track says so", async ({ page }) => {
   const body = JSON.stringify({ error: "That provider is not tracked here.", code: "unknown_provider" });
   const unknown = { status: 404, headers: cors, contentType: "application/json", body };
   const answered = /\/api\/v1\/availability(\/stream)?\?provider=ovh$/;
-  const board = page.waitForResponse((r) => /\/availability\?provider=ovh$/.test(r.url()));
   const stream = page.waitForResponse((r) => /\/availability\/stream\?provider=ovh$/.test(r.url()));
   await page.route(/\/availability\/stream\?provider=ovh$/, (route) => route.fulfill(unknown));
   // The page opens the stream while the board loads and closes it once the board says
@@ -534,7 +597,8 @@ test("a provider the API does not track says so", async ({ page }) => {
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.getByText("Checking OVHcloud now.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Get an alert", exact: true })).toHaveCount(0);
-  await Promise.all([board, stream]);
+  // A response can arrive before the browser logs it: wait for both lines.
+  await expect.poll(() => expected.length).toBe(2);
   for (const text of expected) problems.splice(problems.indexOf(text), 1);
 });
 
@@ -665,10 +729,17 @@ test("the manage page keeps a watch's provider", async ({ page }) => {
   await expect(page.getByText("Done. You won't get any more alerts from ServerSnag.")).toBeVisible();
 });
 
+// Measured before the web fonts load, text has the fallback font's width.
+const fontsReady = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+
 test("no Hetzner specs line wraps", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await expect(page.locator("tbody th[scope=row] .specs").first()).toBeVisible();
+  await fontsReady(page);
   const lines = await page.locator(".board .specs").evaluateAll((els) =>
     els.map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize)),
   );
@@ -681,7 +752,22 @@ test("on a desktop screen no OVHcloud table scrolls sideways", async ({ page }) 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/ovh/");
   await expect(page.locator("tbody th[scope=row] .specs").first()).toBeVisible();
+  await fontsReady(page);
   const overflow = await page.locator(".board-wrap").evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
   expect(overflow.length).toBeGreaterThan(0);
   for (const o of overflow) expect(o).toBeLessThanOrEqual(0);
+});
+
+test("on a phone screen the OVHcloud page does not scroll sideways, a table wider than the screen does", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/ovh/");
+  await expect(page.locator("tbody th[scope=row] .type").first()).toBeVisible();
+  await fontsReady(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const wraps = await page.locator(".board-wrap").evaluateAll((els) =>
+    els.map((el) => ({ wider: el.scrollWidth > el.clientWidth, scrolls: getComputedStyle(el).overflowX === "auto" })),
+  );
+  // At least one table is wider than the screen, and each that is scrolls inside its own box.
+  expect(wraps.some((w) => w.wider)).toBe(true);
+  for (const w of wraps) if (w.wider) expect(w.scrolls).toBe(true);
 });
