@@ -164,7 +164,7 @@ func TestGroupsByRange(t *testing.T) {
 		locations, rows   []string
 	}{
 		{"kimsufi", "Kimsufi", "2 servers · 1 orderable", []string{"gra", "fra"}, []string{"KS-2", "KS-1"}},
-		{"soyoustart", "So you Start", "1 servers · 0 orderable", []string{"rbx", "gra"}, []string{"SYS-1"}},
+		{"soyoustart", "So you Start", "1 server · 0 orderable", []string{"rbx", "gra"}, []string{"SYS-1"}},
 		{"rise", "Rise", "2 servers · 0 orderable", []string{"gra", "bhs"}, []string{"RISE-2", "RISE-1"}},
 	}
 	if len(groups) != len(want) {
@@ -237,8 +237,8 @@ func TestRowOfUnknownRangeIsKept(t *testing.T) {
 		locations   []string
 		rows        []string
 	}{
-		{"rise", "1 servers · 0 orderable", []string{"rbx"}, []string{"RISE-1"}},
-		{"advance", "1 servers · 0 orderable", []string{"gra"}, []string{"ADV-1"}},
+		{"rise", "1 server · 0 orderable", []string{"rbx"}, []string{"RISE-1"}},
+		{"advance", "1 server · 0 orderable", []string{"gra"}, []string{"ADV-1"}},
 		{"other", "2 servers · 1 orderable", []string{"gra", "rbx"}, []string{"24SK102", "NEW-1"}},
 	}
 	if len(groups) != len(want) {
@@ -321,7 +321,7 @@ func TestGroupJSON(t *testing.T) {
 		// The cell's location is not on the board: the group lists none.
 		Cells: []availability.Cell{ovhCell("24sk202-sgp", "sgp", true, "67.64")},
 	}
-	want := `[{"id":"kimsufi","name":"Kimsufi","summary":"1 servers · 1 orderable","priced":true,"locations":[],` +
+	want := `[{"id":"kimsufi","name":"Kimsufi","summary":"1 server · 1 orderable","priced":true,"locations":[],` +
 		`"rows":[{"name":"KS-2","specs":"Intel Core i7 · 4 cores · 32 GB RAM · 4 TB disk","price":"€67.64","orderable":true,"server_types":["24sk202-sgp"]}]}]`
 	if got := marshal(t, buildGroups(s, ovhAdapter, false)); got != want {
 		t.Errorf("groups JSON\n got %s\nwant %s", got, want)
@@ -484,5 +484,22 @@ func TestZeroPriceIsNoPrice(t *testing.T) {
 	}
 	if !slices.Equal(names, []string{"MIX-1", "PAID-1", "ZERO-1"}) || !slices.Equal(prices, []string{"€12.00", "€30.00", ""}) {
 		t.Errorf("rows %v prices %q", names, prices)
+	}
+}
+
+// TestGroupSummaryNumber: one server is "1 server", any other count is plural.
+func TestGroupSummaryNumber(t *testing.T) {
+	one := availability.Snapshot{
+		Provider: provider.OVH,
+		Types:    []provider.Product{ks2("24sk202-sgp")},
+		Cells:    []availability.Cell{ovhCell("24sk202-sgp", "sgp", true, "67.64")},
+	}
+	if got := buildGroups(one, ovhAdapter, false)[0].Summary; got != "1 server · 1 orderable" {
+		t.Errorf("one row: summary %q", got)
+	}
+	// Kimsufi has KS-1 and KS-2, one of them orderable.
+	groups := buildGroups(rangedSnapshot(), ovhAdapter, false)
+	if got := groups[0].Summary; got != "2 servers · 1 orderable" {
+		t.Errorf("two rows: summary %q", got)
 	}
 }

@@ -65,11 +65,13 @@ const ovh provider.ID = "ovh"
 
 type ovhAdapter struct{}
 
-func (ovhAdapter) ID() provider.ID                         { return ovh }
-func (ovhAdapter) Name() string                            { return "OVH" }
-func (ovhAdapter) OrderLabel() string                      { return "Order" }
-func (ovhAdapter) Command(_, _ string) string              { return "" }
-func (ovhAdapter) Wording() provider.Wording               { return provider.Wording{Noun: "server types"} }
+func (ovhAdapter) ID() provider.ID            { return ovh }
+func (ovhAdapter) Name() string               { return "OVH" }
+func (ovhAdapter) OrderLabel() string         { return "Order" }
+func (ovhAdapter) Command(_, _ string) string { return "" }
+func (ovhAdapter) Wording() provider.Wording {
+	return provider.Wording{Noun: "server types", One: "server type"}
+}
 func (ovhAdapter) ProductName(p provider.Product) string   { return strings.ToUpper(p.Name) }
 func (ovhAdapter) Specs(p provider.Product, _ bool) string { return p.Name }
 func (ovhAdapter) OrderURL(p, l string) string             { return "https://ovh.example/" + p + "/" + l }

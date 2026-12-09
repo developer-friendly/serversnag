@@ -504,7 +504,7 @@ func TestOVHWording(t *testing.T) {
 			t.Errorf("Ranges[%d] = %+v, want %+v", i, w.Ranges[i], r)
 		}
 	}
-	if w.Noun != "servers" || !w.RowPrices {
+	if w.Noun != "servers" || w.One != "server" || !w.RowPrices {
 		t.Errorf("Wording = %+v", w)
 	}
 	if w.PriceNote != "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown." {

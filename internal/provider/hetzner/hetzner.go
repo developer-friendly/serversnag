@@ -51,7 +51,9 @@ func (a *Adapter) ID() provider.ID { return provider.Hetzner }
 func (a *Adapter) Name() string { return "Hetzner" }
 
 // Wording speaks of server types, in one list.
-func (a *Adapter) Wording() provider.Wording { return provider.Wording{Noun: "server types"} }
+func (a *Adapter) Wording() provider.Wording {
+	return provider.Wording{Noun: "server types", One: "server type"}
+}
 
 // ProductName is the server type's name in capitals: "CAX21".
 func (a *Adapter) ProductName(p provider.Product) string { return strings.ToUpper(p.Name) }

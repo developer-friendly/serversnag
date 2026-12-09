@@ -192,7 +192,11 @@ func newGroup(s availability.Snapshot, w provider.Wording, rg provider.Range, ro
 		}
 	}
 	if ranged {
-		g.Summary = fmt.Sprintf("%d %s · %d orderable", len(rows), w.Noun, orderable)
+		noun := w.Noun
+		if len(rows) == 1 {
+			noun = w.One
+		}
+		g.Summary = fmt.Sprintf("%d %s · %d orderable", len(rows), noun, orderable)
 	}
 	return g
 }

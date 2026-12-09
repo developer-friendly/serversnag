@@ -77,6 +77,7 @@ func (a *Adapter) Name() string { return "OVHcloud" }
 func (a *Adapter) Wording() provider.Wording {
 	return provider.Wording{
 		Noun: "servers",
+		One:  "server",
 		Ranges: []provider.Range{
 			{ID: "kimsufi", Name: "Kimsufi"},
 			{ID: "soyoustart", Name: "So you Start"},

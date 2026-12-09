@@ -103,6 +103,8 @@ type Range struct{ ID, Name string }
 type Wording struct {
 	// Noun is what the products are called in a count: "server types".
 	Noun string
+	// One is what one of them is called: "server", "server type".
+	One string
 	// Ranges are the groups of the board, in order; none means one list.
 	Ranges []Range
 	// RowPrices says a board row shows a price.

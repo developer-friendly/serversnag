@@ -229,7 +229,7 @@ func TestLinks(t *testing.T) {
 
 func TestHetznerWording(t *testing.T) {
 	w := New(nil, logger.NopPtr()).Wording()
-	if w.Noun != "server types" || len(w.Ranges) != 0 || w.RowPrices || w.PriceNote != "" || w.AlertNote != "" {
+	if w.Noun != "server types" || w.One != "server type" || len(w.Ranges) != 0 || w.RowPrices || w.PriceNote != "" || w.AlertNote != "" {
 		t.Errorf("Wording = %+v", w)
 	}
 }
