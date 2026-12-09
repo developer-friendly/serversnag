@@ -9,10 +9,20 @@ export const legal = {
   privacyEmail: "privacy@serversnag.com",
 } as const;
 
+/** A link in the header or footer: `to` is a route, `href` an external address. */
+export type SiteLink = { label: string; to: string } | { label: string; href: string };
+
+const sourceUrl = "https://github.com/developer-friendly/serversnag";
+const docs: SiteLink = { label: "Docs", to: "/docs/mcp/" };
+const source: SiteLink = { label: "Source", href: sourceUrl };
+
 export const site = {
   name: "ServerSnag",
   url: "https://serversnag.com",
-  sourceUrl: "https://github.com/developer-friendly/serversnag",
+  sourceUrl,
+  mcpUrl: "https://mcp.serversnag.com/mcp",
+  nav: [docs, source] as readonly SiteLink[],
+  footerNav: [docs, { label: "Privacy", to: "/privacy/" }, { label: "Terms", to: "/terms/" }, source] as readonly SiteLink[],
   // Production by default, so CI's build is the one that ships; `bun start`
   // and the e2e point elsewhere.
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:8080" : "https://api.serversnag.com"),
