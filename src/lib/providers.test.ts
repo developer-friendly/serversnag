@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { site } from "~/shared/site";
-import { pollInterval, providerById, providerOf, providerQuery, providerTabs } from "./providers";
+import { pollInterval, providersOf, providerById, providerOf, providerQuery, providerTabs } from "./providers";
 
 describe("providers", () => {
   it("lists Hetzner first and makes it the default", () => {
@@ -18,6 +18,19 @@ describe("providers", () => {
   it("sends no provider parameter for the default provider", () => {
     expect(providerQuery("hetzner")).toBeUndefined();
     expect(providerQuery("ovh")).toEqual({ provider: "ovh" });
+  });
+});
+
+describe("providersOf", () => {
+  it("lists each provider of the watches once, in first-seen order, then the picked one", () => {
+    const ws = [
+      { provider: "ovh", server_type: "a", location: "x" },
+      { server_type: "b", location: "y" },
+      { provider: "ovh", server_type: "c", location: "z" },
+    ];
+    expect(providersOf(ws, "hetzner")).toEqual(["ovh", "hetzner"]);
+    expect(providersOf(ws, "ovh")).toEqual(["ovh", "hetzner"]);
+    expect(providersOf([], "ovh")).toEqual(["ovh"]);
   });
 });
 

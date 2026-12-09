@@ -76,10 +76,11 @@ export function addWatches(current: Watch[], adds: Watch[], max = MAX_WATCHES): 
 }
 
 /** One chip: "KS-1 · Frankfurt"; a row with several plan codes adds the code. `place` is the
- * provider's word for a place ("location"). A plan on no board reads as its code in capitals. */
+ * provider's word for a place ("location"). A plan on no board reads as its code in capitals,
+ * with the city when the board knows the location and the code when it does not. */
 export function watchLabel(w: Watch, board: AvailabilityResponse | undefined, place: string): string {
   const row = board ? findRow(board, w.server_type) : undefined;
-  if (!board || !row) return `${w.server_type.toUpperCase()} · ${w.location === "*" ? `any ${place}` : w.location}`;
-  const where = w.location === "*" ? `any ${place}` : placeOf(board, w.location).city;
+  const where = w.location === "*" ? `any ${place}` : board ? placeOf(board, w.location).city : w.location;
+  if (!row) return `${w.server_type.toUpperCase()} · ${where}`;
   return `${row.name} · ${where}${row.server_types.length > 1 ? ` · ${w.server_type}` : ""}`;
 }

@@ -139,8 +139,31 @@ describe("watchLabel", () => {
     expect(watchLabel({ server_type: "cax21", location: "*" }, hz, "location")).toBe("CAX21 · any location");
     expect(watchLabel({ server_type: "cax21", location: "fsn1" }, hz, "location")).toBe("CAX21 · Falkenstein");
   });
-  it("gives a plan on no board in capitals with the location's code", () => {
-    expect(watchLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "fra" }, ovh, "datacenter")).toBe("24SK202-SGP · fra");
+  it("gives a plan on no board in capitals with the city when the board knows the location, else the code", () => {
+    expect(watchLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "fra" }, ovh, "datacenter")).toBe("24SK202-SGP · Frankfurt");
+    expect(watchLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "zzz" }, ovh, "datacenter")).toBe("24SK202-SGP · zzz");
     expect(watchLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "fra" }, undefined, "datacenter")).toBe("24SK202-SGP · fra");
+    expect(watchLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "*" }, ovh, "datacenter")).toBe("24SK202-SGP · any datacenter");
+  });
+  it("keeps the city of a Hetzner server type that left the board", () => {
+    expect(watchLabel({ server_type: "gone1", location: "fsn1" }, hz, "location")).toBe("GONE1 · Falkenstein");
+  });
+});
+
+describe("editing a draft never changes a watch's provider", () => {
+  const draft: Watch[] = [
+    { server_type: "cax11", location: "fsn1" },
+    { provider: "ovh", server_type: "24sk102", location: "fra" },
+    { provider: "ovh", server_type: "24sk202", location: "*" },
+  ];
+  it("addWatches keeps every existing watch as it came", () => {
+    const r = addWatches(draft, [{ provider: "ovh", server_type: "cax11", location: "fsn1" }]);
+    expect(r.watches.slice(0, 3)).toEqual(draft);
+    expect(r.watches[3]).toEqual({ provider: "ovh", server_type: "cax11", location: "fsn1" });
+  });
+  it("toggleWatch removes only the watch of that provider", () => {
+    expect(toggleWatch(draft, { provider: "ovh", server_type: "cax11", location: "fsn1" }).slice(0, 3)).toEqual(draft);
+    expect(toggleWatch(draft, { server_type: "cax11", location: "fsn1" })).toEqual(draft.slice(1));
+    expect(toggleWatch(draft, draft[1]!)).toEqual([draft[0], draft[2]]);
   });
 });

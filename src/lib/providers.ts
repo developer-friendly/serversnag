@@ -6,6 +6,9 @@ export const providerById = (id: string): ProviderSite | undefined => site.provi
 /** The provider a watch belongs to: one saved before providers existed is Hetzner's. */
 export const providerOf = (w: Watch): string => w.provider ?? site.defaultProvider;
 
+/** The providers whose boards the manage page loads: those of the watches, then the picked one; each once. */
+export const providersOf = (watches: Watch[], picked: string): string[] => [...new Set([...watches.map(providerOf), picked])];
+
 /** The query a request adds for a provider; the default provider's requests carry none. */
 export const providerQuery = (id: string): { provider: string } | undefined =>
   id === site.defaultProvider ? undefined : { provider: id };

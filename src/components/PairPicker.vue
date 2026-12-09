@@ -42,6 +42,11 @@ watch([type, provider], () => {
   overflow.value = false;
 });
 
+// A live update can drop the chosen place from the row: fall back to "any" so Add still works.
+watch(locations, (ls) => {
+  if (location.value !== "*" && !ls.some((l) => l.name === location.value)) location.value = "*";
+});
+
 const full = computed(() => watches.value.length >= MAX_WATCHES);
 const limit = computed(() => full.value || overflow.value);
 
