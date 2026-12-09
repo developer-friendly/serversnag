@@ -14,8 +14,46 @@ endpoints of OVH's API.
   downloads OVH's whole availability list, about 5 MB before compression, and the catalogue (about
   12 MB) is read again every 12 hours. OVH documents no rate limit for these endpoints.
 - **The site does not show OVH yet.** Its board is at `/api/v1/availability?provider=ovh`, and an
-  alert is set up through the API with `"provider": "ovh"` on the watch. Alerts name a plan by its
-  code (`24sk102`) and link to its page on OVH's site.
+  alert is set up through the API with `"provider": "ovh"` on the watch. Alerts name the server
+  (`KS-1`) and link to its page on OVH's site. Watches and the API still use the plan code
+  (`24sk102`).
+- **Servers and plan codes.** OVH sells one server under several plan codes, one for each
+  datacenter group it ships from. The verdict sentence counts servers ("11 of 43 servers are
+  orderable right now."). `server_types` and `GET /providers` count plan codes (74).
+- **`groups`** is the board ready to draw, and the API decides all of it:
+  - **Ranges.** One group for each range that has servers: `id`, `name`, `summary` ("16 servers ·
+    3 orderable"), `priced` and `locations`, the datacenter codes where any of its servers has a
+    cell, in board order. A server in none of the three ranges goes in a last group named for its
+    category.
+  - **Rows.** One row for each server name, with the plan codes folded in: `name` ("KS-1"),
+    `specs`, `price`, `orderable` and `server_types`, the row's plan codes in ascending order.
+    Two plan codes of one name that share a datacenter are not folded: each is a row of its own,
+    named with its plan code ("KS-2 (24sk202-sgp)").
+  - **Order.** Rows run cheapest first, then by name. A server with no price comes last.
+  - **Price.** The lowest price among the row's cells ("€20.90"), or "from €67.64" when its cells
+    differ.
+  - **Orderable.** A cell of the row is available and the board is not stale.
+  - **MCP.** `get_availability` has no `groups`, because it filters and caps its cells. Its cells
+    carry `state`.
+- **To watch a server in any datacenter**, send one `*` watch for each entry of the row's
+  `server_types`.
+- **`state`** is on every cell, so a client never combines `available`, `stock` and `lead_time`:
+  - `in_stock`: orderable now.
+  - `low`: orderable now, little left.
+  - `unconfirmed`: reported orderable, but OVH did not say how much is left.
+  - `later`: not orderable now; it ships after a lead time (`lead_time`, "72H").
+  - `unknown`: not orderable as far as known, but OVH did not say it is sold out.
+  - `sold_out`: not orderable.
+- **A stale board** (OVH has not answered for a while) marks its available cells `unconfirmed`
+  and no row orderable, and every summary counts 0 orderable. `available` keeps the last known
+  value. Cells that are not available keep their state.
+- **`provider_name`, `order_label`, `price_note` and `alert_note`** are on every response. They
+  are sentences for people, written for the provider: "OVHcloud", "Order at OVHcloud", the price
+  note ("The price includes Irish VAT. OVHcloud's one-off setup fee is not shown.") and what an
+  alert means. Hetzner's two notes are empty.
+- **The data.** Paris's three zones (`eu-west-par-a`, `-b`, `-c`) read city Paris, country FR. A
+  plan's `category` follows the first word of its name (KS, SYS, RISE), so SYS-6 is So you Start.
+  A plan sold without data disks reports its system disks as its disk (RISE-7, 8 and 9: 960 GB).
 - **If you alert on stale polls**, group by the `provider` label of
   `serversnag_last_poll_success_timestamp_seconds` and give each provider a threshold above its own
   interval. A rule that takes the freshest poll of any provider would let a healthy OVH poller
