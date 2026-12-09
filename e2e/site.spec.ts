@@ -323,6 +323,17 @@ test("the navbar fits a 320px screen on one row", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("the docs page explains the MCP server and is the current nav item", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Docs" }).click();
+  await expect(page).toHaveURL(/\/docs\/mcp\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Connect an AI assistant" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Docs" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("https://mcp.serversnag.com/mcp").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy address" })).toBeVisible();
+  await expect(page.getByRole("rowheader")).toHaveText(["get_availability", "get_server_type", "list_providers", "prepare_alert"]);
+});
+
 test("unknown pages say so", async ({ page }) => {
   await page.goto("/nope/");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

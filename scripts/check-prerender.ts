@@ -9,7 +9,7 @@ const problems: string[] = [];
 const read = (path: string) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), "utf8") : null);
 
 // .well-known/ ships only because the Pages upload keeps dot directories.
-const required = ["index.html", "privacy/index.html", "terms/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
+const required = ["index.html", "privacy/index.html", "terms/index.html", "docs/mcp/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
   "robots.txt", "sitemap.xml", "llms.txt", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json"];
 for (const file of required) {
   if (read(file) === null) problems.push(`missing dist/${file}`);
@@ -21,12 +21,19 @@ for (const { name } of serverTypes) {
   else if (!html.includes(title)) problems.push(`dist/types/${name}/index.html lacks its title`);
 }
 
+// The docs page carries its text in the HTML: title, address and every tool.
+const docs = read("docs/mcp/index.html") ?? "";
+for (const need of ["<title>Connect an AI assistant (MCP) | ServerSnag</title>", "https://mcp.serversnag.com/mcp",
+  "get_availability", "get_server_type", "list_providers", "prepare_alert"]) {
+  if (!docs.includes(need)) problems.push(`dist/docs/mcp/index.html lacks ${need}`);
+}
+
 // The upload keeps dot entries: only .well-known/ may ship.
 for (const e of readdirSync(dist)) if (e.startsWith(".") && e !== ".well-known") problems.push(`dist/${e} would ship`);
 
 // The sitemap lists every indexable page and none of the noindex ones.
 const sitemap = read("sitemap.xml") ?? "";
-for (const path of ["/", "/privacy/", "/terms/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
+for (const path of ["/", "/privacy/", "/terms/", "/docs/mcp/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
   if (!sitemap.includes(`<loc>https://serversnag.com${path}</loc>`)) problems.push(`sitemap.xml lacks ${path}`);
 }
 for (const path of ["/manage/", "/confirm/", "/unsubscribe/", "/404"]) {
