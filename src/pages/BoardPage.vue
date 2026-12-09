@@ -36,21 +36,21 @@ async function watch(type: string, location: string) {
 </script>
 
 <template>
-  <div class="page-container">
+  <div v-if="untracked" class="page-container not-tracked">
+    <h1>This ServerSnag does not track {{ copy.label }}.</h1>
+    <p class="muted"><RouterLink :to="defaultCopy.path">See the {{ defaultCopy.label }} board.</RouterLink></p>
+  </div>
+  <div v-else class="page-container">
     <VerdictHero :verdict="data?.verdict" :live="live" :stale="data?.stale" :copy="copy" />
 
     <section class="board-section" aria-labelledby="board-title">
       <h2 id="board-title" class="section-title">{{ copy.boardTitle }}</h2>
-      <p v-if="untracked" class="muted">
-        This ServerSnag does not track {{ copy.label }}.
-        <RouterLink :to="defaultCopy.path">See the {{ defaultCopy.label }} board.</RouterLink>
-      </p>
-      <AvailabilityBoard v-else-if="data?.groups" :data="data" :now="now" :provider="provider" @watch="watch" />
+      <AvailabilityBoard v-if="data?.groups" :data="data" :now="now" :provider="provider" @watch="watch" />
       <p v-else-if="error" class="error">We can't reach ServerSnag right now. The board retries every 30 seconds.</p>
       <p v-else class="muted">Loading the board…</p>
     </section>
 
-    <section v-if="!untracked" id="get-alerts" class="get-alerts-section" aria-labelledby="get-alerts-title">
+    <section id="get-alerts" class="get-alerts-section" aria-labelledby="get-alerts-title">
       <h2 id="get-alerts-title" class="section-title">Get an alert when it's back</h2>
       <AlertForm :data="data" />
     </section>
@@ -58,6 +58,7 @@ async function watch(type: string, location: string) {
 </template>
 
 <style scoped>
+.not-tracked { padding-block: var(--space-6) var(--space-8); }
 .section-title { font-size: var(--text-xl); margin-bottom: var(--space-3); }
 .get-alerts-section { padding-top: var(--space-8); scroll-margin-top: var(--space-4); }
 </style>
