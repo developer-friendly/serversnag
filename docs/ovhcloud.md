@@ -42,11 +42,15 @@ endpoints of OVH's API.
   - `in_stock`: orderable now.
   - `low`: orderable now, little left.
   - `unconfirmed`: a cell that was orderable stays orderable for up to an hour after OVH stops
-    stating its stock, and is then taken as sold out; while it is kept, it reads `unconfirmed`.
+    stating its stock, and reads `unconfirmed` while it is kept. After the hour it is no longer
+    orderable, and while OVH still does not state its stock it reads `unknown`.
     On a stale board (below) every orderable cell reads `unconfirmed`.
   - `later`: not orderable now; it ships after a lead time (`lead_time`, "72H").
   - `unknown`: not orderable as far as known, but OVH did not say it is sold out.
   - `sold_out`: not orderable.
+- **The stream's `change` event** carries the cell and its `state`, not `groups`. A row's
+  `orderable` and `price` and a group's `summary` are refreshed by the next `snapshot` event or
+  `GET /availability`; a client takes them from there and never recomputes them.
 - **A stale board** (OVH has not answered for a while) marks its available cells `unconfirmed`
   and no row orderable, and every summary counts 0 orderable. `available` keeps the last known
   value. Cells that are not available keep their state.
