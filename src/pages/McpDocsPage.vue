@@ -17,6 +17,8 @@ useHead({
 });
 
 const claudeCodeCommand = `claude mcp add --transport http serversnag ${site.mcpUrl}`;
+const codexConfig = `[mcp_servers.serversnag]
+url = "${site.mcpUrl}"`;
 </script>
 
 <template>
@@ -31,9 +33,23 @@ const claudeCodeCommand = `claude mcp add --transport http serversnag ${site.mcp
 
     <h2>Add it to your assistant</h2>
     <p>Every assistant needs the address above and nothing else.</p>
+    <h3>Claude</h3>
+    <p>
+      On a Pro or Max plan, open Customize &gt; Connectors, click "+ Add" then "Add custom connector", paste the address,
+      click "Continue", set Sign-in method to "No sign-in" and click "Add". On a Team or Enterprise plan an Owner adds it
+      under Organization settings &gt; Connectors, and members then click "Connect".
+    </p>
     <h3>Claude Code</h3>
     <p>Run this in a terminal:</p>
     <pre><code>{{ claudeCodeCommand }}</code></pre>
+    <h3>Codex</h3>
+    <p>Add this to <code>~/.codex/config.toml</code>:</p>
+    <pre><code>{{ codexConfig }}</code></pre>
+    <h3>ChatGPT</h3>
+    <p>
+      On the web, go to ChatGPT Plugins, select the plus button, then "Add custom MCP server". Paste the address under
+      Server URL, choose "No authentication" and select "Create as a plugin". Your workspace's permissions can restrict this.
+    </p>
     <h3>Another assistant</h3>
     <p>Any assistant that can add a remote MCP server over Streamable HTTP works the same way.</p>
 
