@@ -10,7 +10,8 @@ export const boardKey = (provider: string) => ["availability", provider] as cons
 
 // useAvailability serves one provider's board: one GET, then live updates over SSE
 // (openLiveStream reconnects after a deploy); while it is down the query polls.
-// untracked: the API does not track the provider, so nothing polls or streams.
+// untracked: the API says it does not track the provider, so nothing polls or
+// streams; should it answer again, the stream opens again.
 export function useAvailability(provider: string) {
   const qc = useQueryClient();
   const key = boardKey(provider);
@@ -25,8 +26,9 @@ export function useAvailability(provider: string) {
     close?.();
     close = undefined;
     clearTimeout(refresh);
+    live.value = false;
   };
-  onMounted(() => {
+  const open = () => {
     const search = new URLSearchParams(providerQuery(provider)).toString();
     close = openLiveStream(`${apiPrefix}/availability/stream${search && `?${search}`}`, {
       live: (on) => (live.value = on),
@@ -43,13 +45,8 @@ export function useAvailability(provider: string) {
         refresh = setTimeout(() => void qc.invalidateQueries({ queryKey: key }), 2_000 + Math.random() * 3_000);
       },
     });
-  });
-  watch(untracked, (gone) => {
-    if (gone) {
-      stop();
-      live.value = false;
-    }
-  });
+  };
+  onMounted(() => watch(untracked, (gone) => (gone ? stop() : open()), { immediate: true }));
   onBeforeUnmount(stop);
 
   return { data: query.data, isLoading: query.isLoading, error: query.error, live, untracked };

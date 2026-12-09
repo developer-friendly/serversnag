@@ -510,16 +510,24 @@ test("a setup link is ignored on the OVHcloud page", async ({ page }) => {
 });
 
 test("a provider the API does not track says so", async ({ page }) => {
-  const unknown = { status: 404, headers: cors, contentType: "application/json", body: JSON.stringify({ error: "unknown provider" }) };
+  // The API's own answer (internal/httperr): a 404 alone does not say it.
+  const body = JSON.stringify({ error: "That provider is not tracked here.", code: "unknown_provider" });
+  const unknown = { status: 404, headers: cors, contentType: "application/json", body };
   const answered = /\/api\/v1\/availability(\/stream)?\?provider=ovh$/;
-  await page.route(answered, (route) => route.fulfill(unknown));
+  const board = page.waitForResponse((r) => /\/availability\?provider=ovh$/.test(r.url()));
+  const stream = page.waitForResponse((r) => /\/availability\/stream\?provider=ovh$/.test(r.url()));
+  await page.route(/\/availability\/stream\?provider=ovh$/, (route) => route.fulfill(unknown));
+  // The page opens the stream while the board loads and closes it once the board says
+  // "not tracked": the board answers last, so the stream is answered before it closes.
+  await page.route(/\/availability\?provider=ovh$/, async (route) => {
+    await stream;
+    await route.fulfill(unknown);
+  });
   // The browser logs each 404 it is answered; only those two are expected.
   const expected: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error" && answered.test(m.location().url)) expected.push(m.text());
   });
-  const board = page.waitForResponse((r) => /\/availability\?provider=ovh$/.test(r.url()));
-  const stream = page.waitForResponse((r) => /\/availability\/stream\?provider=ovh$/.test(r.url()));
   await page.goto("/ovh/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This ServerSnag does not track OVHcloud.");
   await expect(page.getByRole("link", { name: "See the Hetzner Cloud board." })).toHaveAttribute("href", "/");
@@ -527,6 +535,24 @@ test("a provider the API does not track says so", async ({ page }) => {
   await expect(page.getByText("Checking OVHcloud now.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Get an alert", exact: true })).toHaveCount(0);
   await Promise.all([board, stream]);
+  for (const text of expected) problems.splice(problems.indexOf(text), 1);
+});
+
+test("a bare 404 for the board is an outage, not a provider the API does not track", async ({ page }) => {
+  // What a proxy or a wrong API address answers: no body, no code.
+  const answered = /\/api\/v1\/availability(\/stream)?$/;
+  await page.route(answered, (route) => route.fulfill({ status: 404, headers: cors }));
+  const expected: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && answered.test(m.location().url)) expected.push(m.text());
+  });
+  await page.goto("/");
+  // The board retries a few times before it shows the error, as for any outage.
+  await expect(page.getByText("We can't reach ServerSnag right now. The board retries every 30 seconds.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("This ServerSnag does not track Hetzner Cloud.")).toHaveCount(0);
+  await expect(page.locator("#get-alerts")).toBeVisible();
+  // Leave before the next retry or reconnect logs another 404.
+  await page.goto("about:blank");
   for (const text of expected) problems.splice(problems.indexOf(text), 1);
 });
 

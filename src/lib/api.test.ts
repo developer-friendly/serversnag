@@ -44,17 +44,29 @@ describe("isUnauthorized", () => {
 });
 
 describe("isUnknownProvider", () => {
-  const failWith = (status: number) =>
+  // body undefined: the answer has no body at all, as a proxy's bare 404 may.
+  const failWith = (status: number, body?: unknown) =>
     api
-      .extend({ retry: 0, fetch: async () => new Response(JSON.stringify({ error: "x" }), { status, headers: { "Content-Type": "application/json" } }) })
+      .extend({
+        retry: 0,
+        fetch: async () =>
+          new Response(body === undefined ? null : JSON.stringify(body), {
+            status,
+            headers: body === undefined ? {} : { "Content-Type": "application/json" },
+          }),
+      })
       .get("availability")
       .json()
       .catch((e: unknown) => e);
 
-  it("is true only when the API answers 404", async () => {
-    expect(isUnknownProvider(await failWith(404))).toBe(true);
-    expect(isUnknownProvider(await failWith(401))).toBe(false);
-    expect(isUnknownProvider(await failWith(500))).toBe(false);
-    expect(isUnknownProvider(new Error("boom"))).toBe(false);
+  it("is true when the API says it does not track the provider", async () => {
+    expect(isUnknownProvider(await failWith(404, { error: "That provider is not tracked here.", code: "unknown_provider" }))).toBe(true);
+  });
+
+  it("is false for any other failure, a bare 404 included", async () => {
+    expect(isUnknownProvider(await failWith(404))).toBe(false);
+    expect(isUnknownProvider(await failWith(404, { error: "Not found.", code: "not_found" }))).toBe(false);
+    expect(isUnknownProvider(await failWith(500, { error: "Something went wrong on our side. Try again in a minute.", code: "internal" }))).toBe(false);
+    expect(isUnknownProvider(new TypeError("Failed to fetch"))).toBe(false);
   });
 });
