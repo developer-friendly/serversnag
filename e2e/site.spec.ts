@@ -611,8 +611,8 @@ test("a bare 404 for the board is an outage, not a provider the API does not tra
     if (m.type() === "error" && answered.test(m.location().url)) expected.push(m.text());
   });
   await page.goto("/");
-  // The board retries a few times before it shows the error, as for any outage.
-  await expect(page.getByText("We can't reach ServerSnag right now. The board retries every 30 seconds.")).toBeVisible({ timeout: 20_000 });
+  // The board retries once before it shows the error, as for any outage.
+  await expect(page.getByText("We can't reach ServerSnag right now. The board retries every 30 seconds.")).toBeVisible();
   await expect(page.getByText("This ServerSnag does not track Hetzner Cloud.")).toHaveCount(0);
   await expect(page.locator("#get-alerts")).toBeVisible();
   // Leave before the next retry or reconnect logs another 404.

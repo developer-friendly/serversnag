@@ -92,6 +92,15 @@ describe("useAvailability", () => {
     expect(query.options.retry(0, query.error.value)).toBe(true);
   });
 
+  it("retries an ordinary error once, as the query client's default does, and a not-tracked answer never", async () => {
+    mount("hetzner");
+    for (const err of [await failWith(500, { error: "boom" }), await failWith(404), new TypeError("Failed to fetch")]) {
+      expect(query.options.retry(0, err)).toBe(true);
+      expect(query.options.retry(1, err)).toBe(false);
+    }
+    expect(query.options.retry(0, await notTracked())).toBe(false);
+  });
+
   it("opens the stream again once the provider is tracked again", async () => {
     const board = mount("ovh");
     query.error.value = await notTracked();

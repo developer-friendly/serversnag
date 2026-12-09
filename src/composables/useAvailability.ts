@@ -15,7 +15,8 @@ export const boardQuery = (provider: string) => ({
   queryFn: () => fetchBoard(provider),
   staleTime: 30_000,
   enabled: !import.meta.env.SSR,
-  retry: (count: number, err: unknown) => !isUnknownProvider(err) && count < 3,
+  // One retry for an ordinary error, the query client's default in src/main.ts.
+  retry: (count: number, err: unknown) => !isUnknownProvider(err) && count < 1,
 });
 
 // useAvailability serves one provider's board: one GET, then live updates over SSE
