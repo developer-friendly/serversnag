@@ -60,7 +60,7 @@ type AvailabilityIn struct {
 
 // AvailabilityOut is the filtered, capped board.
 type AvailabilityOut struct {
-	api.AvailabilityResponse
+	api.BoardBody
 	Truncated bool `json:"truncated"`
 }
 
@@ -109,13 +109,13 @@ func fail(msg string) *sdk.CallToolResult {
 }
 
 // board resolves the provider (hetzner when omitted) and shapes its snapshot.
-func (t *tools) board(prov string) (api.AvailabilityResponse, provider.Adapter, string) {
+func (t *tools) board(prov string) (api.BoardBody, provider.Adapter, string) {
 	id := provider.ID(cmp.Or(norm(prov), string(provider.Hetzner)))
 	a, ok := t.Adapters[id]
 	if !ok {
-		return api.AvailabilityResponse{}, nil, httperr.MsgUnknownProvider
+		return api.BoardBody{}, nil, httperr.MsgUnknownProvider
 	}
-	return api.AvailabilityBody(t.Snapshot(id), a, t.Now()), a, ""
+	return api.AvailabilityBody(t.Snapshot(id), a, t.Now()).BoardBody, a, ""
 }
 
 func norm(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
@@ -146,7 +146,7 @@ func (t *tools) getAvailability(_ context.Context, _ *sdk.CallToolRequest, in Av
 	for _, c := range kept {
 		hasT[c.ServerType], hasL[c.Location] = true, true
 	}
-	out.AvailabilityResponse = body
+	out.BoardBody = body
 	out.Cells = kept
 	out.Locations = out.Locations[:0:0]
 	for _, l := range body.Locations {
@@ -169,7 +169,7 @@ func (t *tools) getAvailability(_ context.Context, _ *sdk.CallToolRequest, in Av
 	return t.run(toolAvailability, nil), out, nil
 }
 
-func hasType(b api.AvailabilityResponse, name string) bool {
+func hasType(b api.BoardBody, name string) bool {
 	for _, ty := range b.ServerTypes {
 		if ty.Name == name {
 			return true
@@ -178,7 +178,7 @@ func hasType(b api.AvailabilityResponse, name string) bool {
 	return false
 }
 
-func hasLocation(b api.AvailabilityResponse, name string) bool {
+func hasLocation(b api.BoardBody, name string) bool {
 	for _, l := range b.Locations {
 		if l.Name == name {
 			return true

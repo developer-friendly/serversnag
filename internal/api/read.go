@@ -98,7 +98,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := chi.URLParam(r, "name")
-	body := AvailabilityBody(s.Snapshot(a.ID()), a, s.Now())
+	body := AvailabilityBody(s.Snapshot(a.ID()), a, s.Now()).BoardBody
 	resp, found := ServerTypeCells(body, name)
 	if !found {
 		httperr.NotFound(w)
@@ -117,7 +117,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 
 // ServerTypeCells finds name on the board and collects its cells; Stats is
 // left for the caller.
-func ServerTypeCells(body AvailabilityResponse, name string) (ServerTypeResponse, bool) {
+func ServerTypeCells(body BoardBody, name string) (ServerTypeResponse, bool) {
 	resp := ServerTypeResponse{Cells: []CellBody{}, CheckedAt: body.CheckedAt, Stale: body.Stale}
 	found := false
 	for _, t := range body.ServerTypes {
@@ -144,14 +144,20 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 	for _, c := range s.Cells {
 		hasType[c.ServerType], hasLoc[c.Location] = true, true
 	}
-	out := AvailabilityResponse{
-		Stale:       s.Stale(now),
-		Verdict:     Verdict(s, a.Name(), now),
-		Locations:   []LocationBody{},
-		ServerTypes: []ServerTypeBody{},
-		Cells:       make([]CellBody, 0, len(s.Cells)),
-		Provider:    string(a.ID()),
-	}
+	w := a.Wording()
+	stale := s.Stale(now)
+	out := AvailabilityResponse{BoardBody: BoardBody{
+		Stale:        stale,
+		Verdict:      Verdict(s, a, now),
+		Locations:    []LocationBody{},
+		ServerTypes:  []ServerTypeBody{},
+		Cells:        make([]CellBody, 0, len(s.Cells)),
+		Provider:     string(a.ID()),
+		ProviderName: a.Name(),
+		OrderLabel:   a.OrderLabel(),
+		PriceNote:    w.PriceNote,
+		AlertNote:    w.AlertNote,
+	}}
 	if !s.CheckedAt.IsZero() {
 		out.CheckedAt = s.CheckedAt.UTC().Format(time.RFC3339)
 	}
@@ -170,8 +176,9 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 		return cmp.Or(cmp.Compare(archRank(a.Architecture), archRank(b.Architecture)), cmp.Compare(a.Name, b.Name))
 	})
 	for _, c := range s.Cells {
-		out.Cells = append(out.Cells, cellBody(a, c, out.Stale))
+		out.Cells = append(out.Cells, cellBody(a, c, stale))
 	}
+	out.Groups = buildGroups(s, a, stale)
 	return out
 }
 

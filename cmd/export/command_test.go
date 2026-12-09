@@ -49,12 +49,12 @@ func TestExportGolden(t *testing.T) {
 }
 
 func TestFromAvailability(t *testing.T) {
-	resp := api.AvailabilityResponse{
+	resp := api.AvailabilityResponse{BoardBody: api.BoardBody{
 		ServerTypes: []api.ServerTypeBody{{Name: "cx23", Cores: 2}, {Name: "cax21", Cores: 4, Architecture: "arm"}},
 		Cells: []api.CellBody{
 			{ServerType: "cax21", Location: "nbg1"}, {ServerType: "cax21", Location: "fsn1"}, {ServerType: "cx23", Location: "hel1"},
 		},
-	}
+	}}
 	b, _ := json.Marshal(resp)
 	entries, err := fromAvailability(b)
 	if err != nil {

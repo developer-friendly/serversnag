@@ -13,6 +13,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/goccy/go-json"
+
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/provider"
@@ -89,6 +91,28 @@ func TestStreamSnapshotFirst(t *testing.T) {
 		synctest.Wait()
 		if !strings.HasPrefix(rec.String(), "event: snapshot\ndata: {") || rec.h.Get("Content-Type") != "text/event-stream" {
 			t.Fatalf("stream %q headers %+v", rec.String(), rec.h)
+		}
+		cancel()
+		<-done
+	})
+}
+
+func TestStreamSnapshotHasGroups(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHub(10, 10)
+		rec := newRec()
+		cancel, done := connect(h, "203.0.113.1", rec)
+		synctest.Wait()
+		first, _, _ := strings.Cut(strings.TrimPrefix(rec.String(), "event: snapshot\ndata: "), "\n")
+		var snap AvailabilityResponse
+		if err := json.Unmarshal([]byte(first), &snap); err != nil {
+			t.Fatalf("snapshot %q: %v", first, err)
+		}
+		if snap.ProviderName != "Hetzner" || len(snap.Groups) != 1 || len(snap.Groups[0].Rows) != 2 || snap.Groups[0].Rows[0].Name != "CAX21" {
+			t.Fatalf("snapshot %+v", snap)
+		}
+		if !strings.Contains(first, `"groups":[{`) || strings.Contains(first, "BoardBody") {
+			t.Fatalf("snapshot %q", first)
 		}
 		cancel()
 		<-done

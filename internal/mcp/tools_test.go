@@ -156,6 +156,32 @@ func TestGetAvailability(t *testing.T) {
 	}
 }
 
+// The board's groups are the site's; MCP's answer is the filtered cells, so
+// it has no groups key at all.
+func TestMCPGetAvailabilityHasNoGroups(t *testing.T) {
+	f := newFixture(t, fixtureSpecs(), withOVH)
+	for _, prov := range []string{"hetzner", "ovh"} {
+		var out AvailabilityOut
+		raw := f.ok(t, "get_availability", map[string]any{"provider": prov, "only_available": false}, &out)
+		var m map[string]any
+		noErr(t, json.Unmarshal(raw, &m))
+		if _, has := m["groups"]; has {
+			t.Fatalf("%s: groups in %s", prov, raw)
+		}
+		if _, has := m["provider_name"]; !has {
+			t.Fatalf("%s: provider_name missing in %s", prov, raw)
+		}
+		if len(out.Cells) == 0 {
+			t.Fatalf("%s: no cells", prov)
+		}
+		for _, c := range out.Cells {
+			if c.State == "" {
+				t.Errorf("%s: cell %+v has no state", prov, c)
+			}
+		}
+	}
+}
+
 func TestGetAvailabilityProviderNotEnabled(t *testing.T) {
 	f := newFixture(t, fixtureSpecs())
 	eq(t, httperr.MsgUnknownProvider, f.fails(t, "get_availability", map[string]any{"provider": "ovh"}))

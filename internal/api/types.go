@@ -89,8 +89,9 @@ type RowBody struct {
 	ServerTypes []string `json:"server_types"`
 }
 
-// AvailabilityResponse is GET /availability and the SSE snapshot event.
-type AvailabilityResponse struct {
+// BoardBody is everything on the board but its groups: what MCP's
+// get_availability answers, since its cells are the filtered list.
+type BoardBody struct {
 	CheckedAt string `json:"checked_at"`
 	// Stale: the provider has not answered for too long to vouch for the
 	// board; cells show what it last reported.
@@ -100,6 +101,23 @@ type AvailabilityResponse struct {
 	ServerTypes []ServerTypeBody `json:"server_types"`
 	Cells       []CellBody       `json:"cells"`
 	Provider    string           `json:"provider"`
+	// ProviderName is the provider as a sentence names it ("OVHcloud").
+	ProviderName string `json:"provider_name"`
+	// OrderLabel is the text of the button that opens a cell's order URL.
+	OrderLabel string `json:"order_label"`
+	// PriceNote qualifies the prices ("includes Irish VAT"); empty when
+	// there is nothing to add.
+	PriceNote string `json:"price_note"`
+	// AlertNote says what an alert means for this provider; empty when the
+	// provider has nothing to add.
+	AlertNote string `json:"alert_note"`
+}
+
+// AvailabilityResponse is GET /availability and the SSE snapshot event: the
+// board plus its rows filed under the provider's ranges.
+type AvailabilityResponse struct {
+	BoardBody
+	Groups []GroupBody `json:"groups"`
 }
 
 // ProviderBody is one provider this instance tracks.
