@@ -7,7 +7,7 @@ vi.mock("@unhead/vue", () => ({ useHead: () => undefined }));
 vi.mock("vue-router", () => ({ useRouter: () => ({}) }));
 vi.mock("../composables/useNow", () => ({ useNow: () => ref(new Date()) }));
 vi.mock("../composables/useAvailability", () => ({
-  useAvailability: () => ({ data: ref(undefined), isLoading: ref(false), error: ref(new Error("404")), live: ref(false), untracked: ref(true) }),
+  useAvailability: () => ({ data: ref(undefined), error: ref(new Error("404")), live: ref(false), untracked: ref(true) }),
 }));
 
 import BoardPage from "./BoardPage.vue";

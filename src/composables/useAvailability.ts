@@ -8,6 +8,16 @@ import type { AvailabilityResponse, CellBody } from "../lib/types";
 
 export const boardKey = (provider: string) => ["availability", provider] as const;
 
+/** One provider's board as a query, the same for every page that loads it: a provider
+ * the API does not track is not asked again. */
+export const boardQuery = (provider: string) => ({
+  queryKey: boardKey(provider),
+  queryFn: () => fetchBoard(provider),
+  staleTime: 30_000,
+  enabled: !import.meta.env.SSR,
+  retry: (count: number, err: unknown) => !isUnknownProvider(err) && count < 3,
+});
+
 // useAvailability serves one provider's board: one GET, then live updates over SSE
 // (openLiveStream reconnects after a deploy); while it is down the query polls.
 // untracked: the API says it does not track the provider, so nothing polls or
@@ -17,7 +27,7 @@ export function useAvailability(provider: string) {
   const key = boardKey(provider);
   const live = ref(false);
   // ponytail: also polls (slowly) while live, because the verdict text carries the check age.
-  const query = useAvailabilitySnapshot(provider, (err) => pollInterval(live.value, isUnknownProvider(err)));
+  const query = useQuery({ ...boardQuery(provider), refetchInterval: (q) => pollInterval(live.value, isUnknownProvider(q.state.error)) });
   const untracked = computed(() => isUnknownProvider(query.error.value));
 
   let close: (() => void) | undefined;
@@ -49,18 +59,5 @@ export function useAvailability(provider: string) {
   onMounted(() => watch(untracked, (gone) => (gone ? stop() : open()), { immediate: true }));
   onBeforeUnmount(stop);
 
-  return { data: query.data, isLoading: query.isLoading, error: query.error, live, untracked };
-}
-
-// useAvailabilitySnapshot is one provider's board without the live stream, for
-// pages that only need the lists.
-export function useAvailabilitySnapshot(provider: string, refetchInterval: (error: Error | null) => number | false = () => false) {
-  return useQuery({
-    queryKey: boardKey(provider),
-    queryFn: () => fetchBoard(provider),
-    staleTime: 30_000,
-    enabled: !import.meta.env.SSR,
-    refetchInterval: (q) => refetchInterval(q.state.error),
-    retry: (count, err) => !isUnknownProvider(err) && count < 3,
-  });
+  return { data: query.data, error: query.error, live, untracked };
 }
