@@ -51,6 +51,44 @@ type CellBody struct {
 	State CellState `json:"state"`
 }
 
+// GroupBody is one range of the board, in drawing order: a heading and the
+// rows under it. A provider without ranges has one group, unnamed.
+type GroupBody struct {
+	// ID is the range's key ("kimsufi"); empty for a provider without ranges.
+	ID string `json:"id"`
+	// Name is the range's name ("Kimsufi"); empty for a provider without
+	// ranges.
+	Name string `json:"name"`
+	// Summary counts the rows and the orderable ones: "16 servers · 3
+	// orderable". Empty for a provider without ranges.
+	Summary string `json:"summary"`
+	// Priced says the rows show a price.
+	Priced bool `json:"priced"`
+	// Locations are the codes of the board's locations where any row of the
+	// group has a cell, in board order.
+	Locations []string  `json:"locations"`
+	Rows      []RowBody `json:"rows"`
+}
+
+// RowBody is one server as a person reads the board: every plan code sold
+// under one name, unless two of them share a location.
+type RowBody struct {
+	// Name is the product's name in a sentence ("KS-2"). When two plan codes
+	// of that name share a location, each is a row of its own that adds its
+	// plan code: "KS-2 (24sk202-sgp)".
+	Name string `json:"name"`
+	// Specs is the board's specs line of the row's first plan code.
+	Specs string `json:"specs"`
+	// Price is the lowest price among the row's cells, "€20.90", or "from
+	// €67.64" when they differ. Empty when the provider shows no row price or
+	// no cell has one.
+	Price string `json:"price"`
+	// Orderable: a cell of the row is available and the board is not stale.
+	Orderable bool `json:"orderable"`
+	// ServerTypes are the row's plan codes, ascending.
+	ServerTypes []string `json:"server_types"`
+}
+
 // AvailabilityResponse is GET /availability and the SSE snapshot event.
 type AvailabilityResponse struct {
 	CheckedAt string `json:"checked_at"`
