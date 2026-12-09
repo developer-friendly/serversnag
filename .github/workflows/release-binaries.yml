@@ -1,5 +1,5 @@
 # Versioned release binaries. Called by ci.yml once release-please has created
-# a release; goreleaser builds linux/amd64 + linux/arm64 from the tag, writes
+# a release; goreleaser builds every platform from the tag, writes
 # checksums.txt and one SBOM per binary, signs the checksums keyless, and
 # attaches everything (.goreleaser.yaml). A GitHub build-provenance attestation
 # then covers every file in checksums.txt. A host verifies the signature and
@@ -21,6 +21,10 @@ on:
         description: The release tag to build, e.g. v1.2.3
         required: true
         type: string
+    secrets:
+      HOMEBREW_TAP_GITHUB_TOKEN:
+        description: Token with write access to meysam81/homebrew-tap
+        required: false
 
 permissions: {}
 
@@ -56,11 +60,15 @@ jobs:
       - name: Build, checksum, sign and attach the binaries
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
-          # Exact: this job signs what it builds.
-          version: "v2.17.1"
-          args: release --clean
+          # Exact: this job signs what it builds. The snapshot job in ci.yml
+          # pins the same version, so a pull request tests what a release runs.
+          version: "v2.20.3"
+          # Brew publishing start once the HOMEBREW_TAP_GITHUB_TOKEN
+          # secret is set on this repository.
+          args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           GORELEASER_CURRENT_TAG: ${{ inputs.tag }}
       # The identity written out, not derived: a mismatch fails here.
       - name: Verify the signed checksums

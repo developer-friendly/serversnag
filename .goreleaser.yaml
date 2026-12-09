@@ -11,17 +11,54 @@ project_name: serversnag
 
 dist: .goreleaser-dist
 
+before:
+  hooks:
+    - go mod download
+    - go mod verify
+
 builds:
   - id: serversnag
     main: .
     binary: serversnag
     env:
       - CGO_ENABLED=0
+    # Every OS and architecture the code compiles for; goreleaser drops the
+    # pairs Go has no port for (darwin/386, windows/riscv64, ...).
     goos:
       - linux
+      - darwin
+      - windows
+      - freebsd
+      - openbsd
+      - netbsd
     goarch:
       - amd64
       - arm64
+      - "386"
+      - arm
+      - riscv64
+      - ppc64le
+      - s390x
+      - loong64
+    goarm:
+      - "6"
+      - "7"
+    # modernc.org/sqlite (the pure-Go SQLite driver) ships no port for these
+    # pairs: `go build modernc.org/sqlite/lib` fails with "undefined: TBitvec"
+    # or modernc.org/libc has no port for them.
+    ignore:
+      - goos: netbsd
+        goarch: "386"
+      - goos: netbsd
+        goarch: arm
+      - goos: netbsd
+        goarch: arm64
+      - goos: openbsd
+        goarch: "386"
+      - goos: openbsd
+        goarch: arm
+      - goos: openbsd
+        goarch: riscv64
     flags:
       - -trimpath
     ldflags:
@@ -36,7 +73,14 @@ archives:
   - id: binaries
     formats:
       - binary
-    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+
+# Source tarball, so the source SBOM below has something to describe.
+source:
+  enabled: true
+  name_template: "{{ .ProjectName }}_{{ .Version }}_source"
 
 checksum:
   name_template: checksums.txt
@@ -67,8 +111,13 @@ sboms:
   - id: binaries
     artifacts: binary
     documents:
-      - "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}.sbom.spdx.json"
+      - >-
+        {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+        {{- if .Arm }}v{{ .Arm }}{{ end }}.sbom.spdx.json
     args: ["scan", "$artifact", "--output", "spdx-json=$document"]
+  # SPDX SBOM for the source tarball.
+  - id: source
+    artifacts: source
 
 release:
   # The release already exists and carries release-please's notes.
@@ -77,3 +126,32 @@ release:
 
 changelog:
   disable: true
+
+homebrew_casks:
+  - name: serversnag
+    description: Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again. Free, no account.
+    homepage: https://github.com/developer-friendly/serversnag
+    license: AGPL-3.0-only
+    commit_msg_template: Brew formula update for {{ .ProjectName }} version {{ .Tag }}
+    commit_author:
+      name: "{{ .Env.GITHUB_ACTOR }}"
+      email: "{{ .Env.GITHUB_ACTOR_ID }}+{{ .Env.GITHUB_ACTOR }}@users.noreply.github.com"
+    repository:
+      name: homebrew-tap
+      owner: meysam81
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    # Homebrew quarantines unsigned binaries on macOS; without this the first
+    # run is blocked by Gatekeeper.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/serversnag"]
+          end
+    caveats: |
+      Documentation:
+        https://github.com/developer-friendly/serversnag
+
+# No `nix:` block: goreleaser's nix pipe only packages archives and fails with
+# "no archives found" on the raw binaries (`formats: [binary]`) this project
+# ships on purpose, so the signed-asset format stays as it is.
