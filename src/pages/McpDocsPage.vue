@@ -36,8 +36,12 @@ url = "${site.mcpUrl}"`;
     <h3>Claude</h3>
     <p>
       On a Pro or Max plan, open Customize &gt; Connectors, click "+ Add" then "Add custom connector", paste the address,
-      click "Continue", set Sign-in method to "No sign-in" and click "Add". On a Team or Enterprise plan an Owner adds it
-      under Organization settings &gt; Connectors, and members then click "Connect".
+      click "Continue", set Sign-in method to "No sign-in" and click "Add".
+    </p>
+    <p>
+      On a Team or Enterprise plan, an Owner or Primary Owner opens Organization settings &gt; Connectors, clicks "Add",
+      hovers over "Custom", selects "Web" and then follows the same steps. Members then open Customize &gt; Connectors
+      and click "Connect".
     </p>
     <h3>Claude Code</h3>
     <p>Run this in a terminal:</p>
@@ -47,8 +51,10 @@ url = "${site.mcpUrl}"`;
     <pre><code>{{ codexConfig }}</code></pre>
     <h3>ChatGPT</h3>
     <p>
-      On the web, go to ChatGPT Plugins, select the plus button, then "Add custom MCP server". Paste the address under
-      Server URL, choose "No authentication" and select "Create as a plugin". Your workspace's permissions can restrict this.
+      On the web, go to ChatGPT Plugins, select the plus button, then "Add custom MCP server". Enter a name, paste the
+      address under Server URL, and choose "No authentication". Review the risk warning, select "I understand and want
+      to continue", then "Create as a plugin", and install the plugin before using it in a conversation. Your
+      workspace's permissions can restrict this.
     </p>
     <h3>Another assistant</h3>
     <p>Any assistant that can add a remote MCP server over Streamable HTTP works the same way.</p>
