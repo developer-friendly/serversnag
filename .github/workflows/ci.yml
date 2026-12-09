@@ -69,7 +69,9 @@ jobs:
       - uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
-          version: "~> v2"
+          # The version release-binaries.yml pins: the config must parse and
+          # build on what the release runs.
+          version: "v2.20.3"
           args: release --snapshot --clean --skip=sign
         env:
           GITHUB_TOKEN: ${{ github.token }}

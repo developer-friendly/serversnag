@@ -60,8 +60,9 @@ jobs:
       - name: Build, checksum, sign and attach the binaries
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
-          # Exact: this job signs what it builds.
-          version: "v2.17.1"
+          # Exact: this job signs what it builds. The snapshot job in ci.yml
+          # pins the same version, so a pull request tests what a release runs.
+          version: "v2.20.3"
           # Brew publishing start once the HOMEBREW_TAP_GITHUB_TOKEN
           # secret is set on this repository.
           args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew' || '' }}
