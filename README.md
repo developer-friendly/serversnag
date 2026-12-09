@@ -89,7 +89,7 @@ answers for Hetzner unless a request names another with `?provider=`, and
 ### OVHcloud
 
 `PROVIDERS=hetzner,ovh` also tracks OVHcloud's Eco dedicated servers (Kimsufi, So you Start, Rise).
-It needs no account. What "available" and the price mean, and how to alert on it, is in
+serversnag.com shows its board at `/ovh/`. It needs no account. What "available" and the price mean, and how to alert on it, is in
 [docs/ovhcloud.md](docs/ovhcloud.md).
 
 ## Self-hosting
