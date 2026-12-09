@@ -38,7 +38,7 @@ async function watch(type: string, location: string) {
 
     <section class="board-section" aria-labelledby="board-title">
       <h2 id="board-title" class="section-title">Every server type, every location</h2>
-      <AvailabilityBoard v-if="data" :data="data" :now="now" @watch="watch" />
+      <AvailabilityBoard v-if="data?.groups" :data="data" :now="now" :provider="site.defaultProvider" @watch="watch" />
       <p v-else-if="error" class="error">We can't reach ServerSnag right now. The board retries every 30 seconds.</p>
       <p v-else class="muted">Loading the board…</p>
     </section>

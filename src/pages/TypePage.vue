@@ -11,7 +11,8 @@ import { useAvailability } from "../composables/useAvailability";
 import { useNow } from "../composables/useNow";
 import { api } from "../lib/api";
 import { specsLine } from "../lib/availability";
-import type { AvailabilityResponse, ServerTypeResponse } from "../lib/types";
+import { narrowToType } from "../lib/board";
+import type { ServerTypeResponse } from "../lib/types";
 
 const route = useRoute();
 const router = useRouter();
@@ -39,13 +40,9 @@ const stats = useQuery({
   staleTime: 60_000,
 });
 
-// The board, narrowed to this type and the locations that sell it.
-const row = computed<AvailabilityResponse | undefined>(() => {
-  const d = data.value;
-  if (!d) return undefined;
-  const sold = new Set(d.cells.filter((c) => c.server_type === name.value).map((c) => c.location));
-  return { ...d, server_types: d.server_types.filter((t) => t.name === name.value), locations: d.locations.filter((l) => sold.has(l.name)) };
-});
+// The board, narrowed to this type's row and the locations that sell it; nothing
+// until the API sends groups. The alert form keeps the whole board.
+const narrowed = computed(() => (data.value?.groups ? narrowToType(data.value, name.value) : undefined));
 
 const city = (code: string) => data.value?.locations.find((l) => l.name === code)?.city ?? code;
 
@@ -73,9 +70,9 @@ async function watchPair(type: string, location: string) {
       <section aria-labelledby="now-title">
         <h2 id="now-title" class="section-title">Right now</h2>
         <!-- Always present, so screen readers announce the note when it appears. -->
-        <p class="muted stale-note" role="status"><template v-if="row?.stale">{{ row.verdict.headline }} {{ row.verdict.detail }}</template></p>
-        <AvailabilityBoard v-if="row?.server_types.length" :data="row" :now="now" @watch="watchPair" />
-        <p v-else-if="data" class="muted">Hetzner doesn't list {{ upper }} right now.</p>
+        <p class="muted stale-note" role="status"><template v-if="narrowed?.stale">{{ narrowed.verdict.headline }} {{ narrowed.verdict.detail }}</template></p>
+        <AvailabilityBoard v-if="narrowed?.groups?.length" :data="narrowed" :now="now" :provider="site.defaultProvider" @watch="watchPair" />
+        <p v-else-if="narrowed" class="muted">Hetzner doesn't list {{ upper }} right now.</p>
         <p v-else class="muted">Loading live status…</p>
       </section>
 

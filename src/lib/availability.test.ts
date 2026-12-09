@@ -3,11 +3,7 @@ import {
   applyChange,
   cellAria,
   cellLook,
-  cellView,
-  consoleUrl,
-  hcloudCommand,
   legendEntries,
-  orderClaim,
   orderSentence,
   priceLabel,
   relativeTime,
@@ -67,62 +63,12 @@ describe("relativeTime", () => {
   const now = new Date("2026-11-11T12:00:00.000Z");
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
   it.each([
-    [null, "never"],
     [ago(30_000), "now"],
     [ago(40 * 60_000), "40m ago"],
     [ago(2 * 3_600_000), "2h ago"],
     [ago(3 * 86_400_000), "3d ago"],
   ])("%s → %s", (iso, want) => {
     expect(relativeTime(iso, now)).toBe(want);
-  });
-});
-
-describe("cellView", () => {
-  const now = new Date("2026-11-11T12:00:00.000Z");
-  it("marks an orderable pair now", () => {
-    expect(cellView(cell({ available: true }), now)).toEqual({ kind: "now", label: "now" });
-  });
-  it("shows a sold-out pair's last orderable time", () => {
-    expect(cellView(cell({ last_available_at: "2026-11-11T10:00:00.000Z" }), now)).toEqual({ kind: "was", label: "2h ago" });
-    expect(cellView(cell({}), now)).toEqual({ kind: "was", label: "never" });
-  });
-  it("shows a dash where Hetzner does not sell the type", () => {
-    expect(cellView(undefined, now)).toEqual({ kind: "none", label: "–" });
-  });
-  it("on a stale board, shows when an orderable pair was last confirmed instead of now", () => {
-    const confirmed = cell({ available: true, last_available_at: "2026-11-11T11:58:00.000Z" });
-    expect(cellView(confirmed, now, true)).toEqual({ kind: "now", label: "2m ago" });
-  });
-  it("never labels a stale orderable pair now, even with a skewed clock", () => {
-    const confirmed = cell({ available: true, last_available_at: "2026-11-11T11:59:50.000Z" });
-    expect(cellView(confirmed, now, true)).toEqual({ kind: "now", label: "<1m ago" });
-  });
-  it("leaves a sold-out pair as it is on a stale board", () => {
-    const sold = cell({ last_available_at: "2026-11-11T10:00:00.000Z" });
-    expect(cellView(sold, now, true)).toEqual(cellView(sold, now, false));
-  });
-});
-
-describe("orderClaim", () => {
-  it("says Hetzner reports the pair orderable while the board is live", () => {
-    expect(orderClaim("CAX21", "Falkenstein", "4.49")).toBe(
-      "Hetzner reports CAX21 orderable in Falkenstein at €4.49/mo. Create it soon: it can sell out again before your order goes through.",
-    );
-    expect(orderClaim("CAX21", "Falkenstein", "")).toBe(
-      "Hetzner reports CAX21 orderable in Falkenstein. Create it soon: it can sell out again before your order goes through.",
-    );
-  });
-  it("on a stale board, says when Hetzner last reported it, not that it is orderable", () => {
-    expect(orderClaim("CAX21", "Falkenstein", "4.49", "12m ago")).toBe(
-      "Hetzner last reported CAX21 orderable in Falkenstein at €4.49/mo 12m ago, and has not answered since. The console shows whether it still is.",
-    );
-  });
-});
-
-describe("links", () => {
-  it("match the alert's console URL and command", () => {
-    expect(consoleUrl("cax21", "fsn1")).toBe("https://console.hetzner.com/create/server?type=cax21&location=fsn1");
-    expect(hcloudCommand("cax21", "fsn1")).toBe("hcloud server create --type cax21 --location fsn1 --image debian-13 --name snagged");
   });
 });
 
@@ -235,14 +181,17 @@ describe("orderSentence", () => {
     hetzner({ provider: "OVHcloud", name: "KS-A", city: "Singapore", price: "67.64", phrases: { soon: "Order it soon", where: "OVHcloud's site" }, ...over });
 
   it("says Hetzner's two sentences as today, character for character", () => {
-    for (const price of ["4.49", ""]) {
-      expect(orderSentence(hetzner({ price }))).toBe(orderClaim("CAX21", "Falkenstein", price));
-      expect(orderSentence(hetzner({ price, state: "unconfirmed", since: "12m ago", stale: true }))).toBe(
-        orderClaim("CAX21", "Falkenstein", price, "12m ago"),
-      );
-    }
     expect(orderSentence(hetzner())).toBe(
       "Hetzner reports CAX21 orderable in Falkenstein at €4.49/mo. Create it soon: it can sell out again before your order goes through.",
+    );
+    expect(orderSentence(hetzner({ price: "" }))).toBe(
+      "Hetzner reports CAX21 orderable in Falkenstein. Create it soon: it can sell out again before your order goes through.",
+    );
+    expect(orderSentence(hetzner({ state: "unconfirmed", since: "12m ago", stale: true }))).toBe(
+      "Hetzner last reported CAX21 orderable in Falkenstein at €4.49/mo 12m ago, and has not answered since. The console shows whether it still is.",
+    );
+    expect(orderSentence(hetzner({ price: "", state: "unconfirmed", since: "12m ago", stale: true }))).toBe(
+      "Hetzner last reported CAX21 orderable in Falkenstein 12m ago, and has not answered since. The console shows whether it still is.",
     );
   });
   it("words OVHcloud's in_stock, low and unconfirmed", () => {

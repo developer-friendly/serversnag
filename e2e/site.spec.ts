@@ -68,7 +68,7 @@ async function live(page: Page) {
 test("the board renders live with a sold-out cell", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("status").first()).toContainText("orderable");
-  await expect(page.getByRole("button", { name: "CAX21 sold out in Falkenstein, last orderable never: get an alert" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "CAX21 sold out in Falkenstein, never seen orderable: get an alert" })).toBeVisible();
   await live(page);
   // Arm64 leads the board.
   await expect(page.locator("tbody th[scope=row] .type").first()).toHaveText("CAX11");

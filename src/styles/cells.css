@@ -1,0 +1,20 @@
+/* A cell's look, on the board and in its legend: one source for both. Each
+ * component imports it scoped; cellClass (src/lib/availability.ts) names the
+ * classes per look. */
+.pill, .was, .none, .lead { font: inherit; font-family: var(--font-mono); font-size: var(--text-xs); }
+.pill {
+  display: inline-flex; align-items: center; gap: 0.35em; padding: 0.15rem 0.55rem; border: 0; border-radius: var(--radius-pill);
+  background: var(--cell-now-bg); color: var(--cell-now-text); font-weight: 600; cursor: pointer;
+}
+.pill::before { content: ""; width: 0.45em; height: 0.45em; border-radius: var(--radius-pill); background: var(--cell-dot); }
+.pill--stale { background: var(--cell-stale-bg); color: var(--cell-stale-text); }
+.pill--stale::before { background: var(--cell-stale-dot); }
+/* Same hue as "now": the outline and the word tell them apart. */
+.pill--low { background: none; border: 1px solid var(--cell-low-border); color: var(--cell-low-text); padding: calc(0.15rem - 1px) calc(0.55rem - 1px); }
+.lead {
+  background: none; border: 1px solid var(--cell-lead-border); border-radius: var(--radius); padding: calc(0.15rem - 1px) 0.45rem;
+  color: var(--cell-lead-text); font-weight: 500; cursor: pointer;
+}
+.was { background: none; border: 0; padding: 0.15rem 0.3rem; color: var(--cell-was-text); cursor: pointer; border-radius: var(--radius); }
+button.was:hover, button.lead:hover { color: var(--color-brand-text); background: var(--color-brand-soft); }
+.none { color: var(--cell-none-text); }
