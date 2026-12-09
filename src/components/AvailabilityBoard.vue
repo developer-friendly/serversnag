@@ -17,7 +17,7 @@ const words = computed(() => providerById(props.provider) ?? providerById(site.d
 const providerName = computed(() => props.data.provider_name ?? words.value.label);
 const groups = computed(() => props.data.groups ?? []);
 const idx = computed(() => pairIndex(props.data.cells));
-const legend = computed(() => legendEntries(props.data.cells, providerName.value));
+const legend = computed(() => legendEntries(props.data.cells, providerName.value, !!props.data.stale));
 
 // The controls show only when there is more than one group to pick from.
 const controls = computed(() => groups.value.length > 1);
@@ -34,10 +34,11 @@ const shown = computed(() => visibleGroups(groups.value, controls.value ? curren
 
 const dialog = ref<HTMLDialogElement>();
 // Taken at the click, so a live update does not rewrite the panel being read.
-const picked = ref<{ cell: CellBody; row: RowBody; location: LocationBody; label: string }>();
+const picked = ref<{ cell: CellBody; row: RowBody; location: LocationBody; label: string; stale: boolean }>();
 
 function order(cell: CellBody, row: RowBody) {
-  picked.value = { cell, row, location: placeOf(props.data, cell.location), label: cellLook(cell, props.now).label };
+  const location = placeOf(props.data, cell.location);
+  picked.value = { cell, row, location, label: cellLook(cell, props.now).label, stale: !!props.data.stale };
   dialog.value?.showModal();
 }
 
@@ -90,6 +91,7 @@ function closeOnBackdrop(e: MouseEvent) {
       :location="picked.location"
       :data="data"
       :label="picked.label"
+      :stale="picked.stale"
       :provider="words"
       :provider-name="providerName"
       @watch="watchFromPanel"

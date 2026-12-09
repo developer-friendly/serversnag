@@ -58,6 +58,14 @@ describe("AvailabilityBoard on Hetzner's board", () => {
     );
   });
 
+  it("keeps the last-check entry on a stale board with no available cell", async () => {
+    const stale = staleBoard(hetznerBoard());
+    const soldOut = { ...stale, cells: stale.cells.filter((c) => !c.available) };
+    expect(legendOf(await board(soldOut, "hetzner"))).toBe(
+      "2m ago orderable at the last check · now orderable · 2h ago last orderable · – not sold there. Pick a sold-out cell to get an alert.",
+    );
+  });
+
   it("keeps today's table: region label, corner, linked type names, cells", async () => {
     const html = await board(hetznerBoard(), "hetzner");
     expect(html).toMatch(/role="region" aria-label="Availability by server type and location" tabindex="0"/);
@@ -121,11 +129,12 @@ describe("AvailabilityBoard on OVHcloud's board", () => {
 });
 
 describe("CellActions", () => {
-  const panel = (data: AvailabilityResponse, provider: string, cell: CellBody) => {
+  // stale is what the board said when the panel opened.
+  const panel = (data: AvailabilityResponse, provider: string, cell: CellBody, stale = !!data.stale) => {
     const row = data.groups!.flatMap((g) => g.rows).find((r) => r.server_types.includes(cell.server_type))!;
     const location = data.locations.find((l) => l.name === cell.location)!;
     const words = providerById(provider)!;
-    return render(CellActions, { cell, row, location, data, label: cellLook(cell, now).label, provider: words, providerName: data.provider_name });
+    return render(CellActions, { cell, row, location, data, label: cellLook(cell, now).label, stale, provider: words, providerName: data.provider_name });
   };
   const cellOf = (data: AvailabilityResponse, type: string, location: string) => data.cells.find((c) => c.server_type === type && c.location === location)!;
 
@@ -151,21 +160,43 @@ describe("CellActions", () => {
     );
   });
 
+  it("keeps the sentence it opened with when the board stops being stale", async () => {
+    const opened = cellOf(staleBoard(hetznerBoard()), "cax11", "fsn1");
+    // The board has recovered (stale cleared) while the panel still shows the cell it opened on.
+    const html = await panel(hetznerBoard(), "hetzner", opened, true);
+    expect(text(html)).toContain(
+      "Hetzner last reported CAX11 orderable in Falkenstein at €3.79/mo <1m ago, and has not answered since. The console shows whether it still is.",
+    );
+    expect(text(html)).not.toContain("does not say now");
+  });
+
   it("puts the alert first on a later cell, then the order button, then the small print", async () => {
     const data = ovhBoard();
-    const html = await panel(data, "ovh", cellOf(data, "24sk202", "fra"));
+    const html = await panel(data, "ovh", { ...cellOf(data, "24sk202", "fra"), order_url: "https://eco.ovhcloud.com/" });
     expect(text(html)).toContain(
       "KS-2 in Frankfurt OVHcloud reports KS-2 not in stock in Frankfurt. An order placed now is delivered in about 72h, at €29.90/mo. Get an alert when it's in stock Order at OVHcloud Plan 24sk202. The price includes Irish VAT. OVHcloud's one-off setup fee is not shown.",
     );
     expect(html).toMatch(/<button type="button" class="btn btn--primary"[^>]*> Get an alert when it&#39;s in stock <\/button>/);
-    // No order URL from the API: the button links nowhere rather than to this page.
-    expect(html).toMatch(/<a class="btn" target="_blank"/);
     expect(html).not.toContain("<code");
+  });
+
+  it("links the order button to the cell's order URL, secondary on a later cell", async () => {
+    const data = ovhBoard();
+    const cell = { ...cellOf(data, "24sk202", "fra"), order_url: "https://eco.ovhcloud.com/en-ie/?display=list&range=kimsufi" };
+    const html = await panel(data, "ovh", cell);
+    expect(html).toMatch(/<a class="btn" href="https:\/\/eco\.ovhcloud\.com\/en-ie\/\?display=list&amp;range=kimsufi" target="_blank" rel="noopener"[^>]*>Order at OVHcloud<\/a>/);
+  });
+
+  it("draws no order button when the cell has no order URL", async () => {
+    const data = ovhBoard();
+    const html = await panel(data, "ovh", cellOf(data, "24sk102", "gra"));
+    expect(html).not.toContain("<a");
+    expect(text(html)).not.toContain("Order at OVHcloud");
   });
 
   it("words a low cell with few left, and shows the order button as primary", async () => {
     const data = ovhBoard();
-    const html = await panel(data, "ovh", cellOf(data, "24sk102", "gra"));
+    const html = await panel(data, "ovh", { ...cellOf(data, "24sk102", "gra"), order_url: "https://eco.ovhcloud.com/" });
     expect(text(html)).toContain(
       "OVHcloud reports KS-1 orderable in Gravelines, with few left, at €20.90/mo. Order it soon: it can sell out again before your order goes through.",
     );

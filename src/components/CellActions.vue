@@ -6,13 +6,15 @@ import { orderSentence } from "../lib/availability";
 import type { AvailabilityResponse, CellBody, LocationBody, RowBody } from "../lib/types";
 
 // label: the cell as the board shows it, read as when it was last orderable
-// (unconfirmed) or as its lead time (later).
+// (unconfirmed) or as its lead time (later). label and stale are taken when the
+// panel opens, so the sentence does not change while it is read.
 const props = defineProps<{
   cell: CellBody;
   row: RowBody;
   location: LocationBody;
   data: AvailabilityResponse;
   label: string;
+  stale: boolean;
   provider: ProviderSite;
   providerName: string;
 }>();
@@ -29,7 +31,7 @@ const sentence = computed(() =>
         state: props.cell.state,
         lead: props.label,
         since: props.label,
-        stale: !!props.data.stale,
+        stale: props.stale,
         phrases: props.provider.order,
       })
     : "",
@@ -65,8 +67,9 @@ async function copy() {
         Get an alert when it's in stock
       </button>
       <a
+        v-if="cell.order_url"
         :class="later ? 'btn' : 'btn btn--primary'"
-        :href="cell.order_url || undefined"
+        :href="cell.order_url"
         target="_blank"
         rel="noopener"
         @click="track('console_link_clicked', where)"

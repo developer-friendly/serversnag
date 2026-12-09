@@ -247,6 +247,13 @@ describe("legendEntries", () => {
       ...today,
     ]);
   });
+  it("puts the last-check entry first on a stale board with no available cell, as today", () => {
+    const board = staleBoard(hetznerBoard());
+    const cells = board.cells.filter((c) => !c.available);
+    expect(cells.some((c) => c.state === "unconfirmed")).toBe(false);
+    expect(legendEntries(cells, "Hetzner", true)).toEqual([{ sample: "2m ago", kind: "grey", text: "orderable at the last check" }, ...today]);
+    expect(legendEntries(cells, "Hetzner", false)).toEqual(today);
+  });
   it("adds low, later and unknown after today's entries, only while the board holds them", () => {
     expect(legendEntries(ovhBoard().cells, "OVHcloud")).toEqual([
       { sample: "2m ago", kind: "grey", text: "orderable at the last check" },

@@ -137,11 +137,12 @@ export interface LegendEntry {
 }
 
 // legendEntries explains what the board shows: today's entries, then one for
-// each further state the board currently holds.
-export function legendEntries(cells: CellBody[], providerName: string): LegendEntry[] {
+// each further state the board currently holds. The last-check entry leads
+// while the API says the board is stale, as it always has, or a cell is unconfirmed.
+export function legendEntries(cells: CellBody[], providerName: string, stale = false): LegendEntry[] {
   const holds = (s: CellState) => cells.some((c) => c.state === s);
   return [
-    ...(holds("unconfirmed") ? [{ sample: "2m ago", kind: "grey" as const, text: "orderable at the last check" }] : []),
+    ...(stale || holds("unconfirmed") ? [{ sample: "2m ago", kind: "grey" as const, text: "orderable at the last check" }] : []),
     { sample: "now", kind: "now", text: "orderable" },
     { sample: "2h ago", kind: "was", text: "last orderable" },
     { sample: "–", kind: "none", text: "not sold there" },
