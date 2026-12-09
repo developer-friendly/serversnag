@@ -6,12 +6,12 @@ import { MCP_MAX_CELLS, mcpTools } from "./mcpDocs";
 
 describe("mcpDocs", () => {
   it("lists exactly the tools the server registers", () => {
-    const registered = [...tools.matchAll(/^\ttool\w+\s*=\s*"([a-z_]+)"$/gm)].map((m) => m[1]);
+    const registered = [...tools.matchAll(/^\ttool\w+\s*=\s*"([^"]+)"/gm)].map((m) => m[1]);
     expect(registered).toHaveLength(4);
     expect(mcpTools.map((t) => t.name)).toEqual(registered);
   });
   it("states the server's limits", () => {
-    expect(tools).toContain(`MaxAvailabilityCells = ${MCP_MAX_CELLS}`);
+    expect(tools).toMatch(new RegExp(`MaxAvailabilityCells = ${MCP_MAX_CELLS}\\b`));
     expect(subscribe).toMatch(new RegExp(`MaxWatches = ${MAX_WATCHES}\\b`));
   });
 });

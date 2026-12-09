@@ -35,7 +35,7 @@ url = "${site.mcpUrl}"`;
     <p>Every assistant needs the address above and nothing else.</p>
     <h3>Claude</h3>
     <p>
-      On a Pro or Max plan, open Customize &gt; Connectors, click "+ Add" then "Add custom connector", paste the address,
+      Open Customize &gt; Connectors, click "+ Add" then "Add custom connector", paste the address,
       click "Continue", set Sign-in method to "No sign-in" and click "Add".
     </p>
     <p>
@@ -60,7 +60,7 @@ url = "${site.mcpUrl}"`;
     <p>Any assistant that can add a remote MCP server over Streamable HTTP works the same way.</p>
 
     <h2>What it can do</h2>
-    <div class="table-scroll">
+    <div class="table-scroll" role="region" aria-label="What the MCP server can do" tabindex="0">
       <table>
         <thead>
           <tr><th scope="col">Tool</th><th scope="col">What it answers</th></tr>
@@ -98,7 +98,7 @@ url = "${site.mcpUrl}"`;
       <li>When a provider stops answering, your assistant is told that availability is unknown, and when it was last checked.</li>
     </ul>
     <p>
-      The board your assistant reads is the same one this site shows: an indicator, not a guarantee. See the
+      What your assistant reads is what each provider reports: an indicator, not a guarantee. See the
       <RouterLink to="/terms/">Terms</RouterLink> and the <RouterLink to="/privacy/">Privacy</RouterLink> page.
     </p>
   </article>

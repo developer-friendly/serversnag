@@ -18,6 +18,7 @@ async function copy() {
     <code>{{ url }}</code>
     <div class="actions">
       <button type="button" class="btn" @click="copy">{{ copied ? "Copied" : label }}</button>
+      <span class="visually-hidden" role="status">{{ copied ? "Copied" : "" }}</span>
       <a v-if="open" class="btn" :href="url">Open it</a>
     </div>
   </div>
