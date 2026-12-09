@@ -9,6 +9,29 @@ saves both of us time.
   write the code.
 - **Security:** never in a public issue. See [SECURITY.md](SECURITY.md).
 
+## Run it locally
+
+You need Go, [bun](https://bun.sh) and [just](https://just.systems); `nix develop` provides all
+three and the linters.
+
+```sh
+just deps    # Go modules and web dependencies
+just check   # lint and test the Go code
+bun run test # test the web code
+```
+
+Start the API with your own read-only Hetzner token, then the site. `bun start` talks to
+`http://localhost:8080` unless `VITE_API_BASE_URL` says otherwise.
+[`contrib/systemd/serversnag.env.example`](contrib/systemd/serversnag.env.example) lists every
+setting.
+
+```sh
+HCLOUD_TOKEN=... SITE_URL=http://localhost:5173 API_BASE_URL=http://localhost:8080 \
+  DATABASE_PATH=./serversnag.db ALTCHA_HMAC_KEY=$(openssl rand -hex 32) \
+  TOKEN_HMAC_KEY=$(openssl rand -hex 32) go run . server
+bun start
+```
+
 ## Pull requests
 
 - Keep a pull request to one change, with tests for what it changes.

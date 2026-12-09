@@ -1,10 +1,38 @@
-# ServerSnag
+<p align="center">
+  <img src="public/icons/icon-192.png" alt="" width="96" height="96">
+</p>
 
-ServerSnag alerts you within seconds when Hetzner Cloud reports a sold-out server type orderable
-again in a location you watch. It is free, needs no account, and delivers to Telegram, browser
-push, email, ntfy, Discord, Slack or a webhook.
+<h1 align="center">ServerSnag</h1>
 
-This repository is the source of [serversnag.com](https://serversnag.com).
+<p align="center">
+  <strong>Alerts you within seconds when Hetzner Cloud reports a sold-out server type orderable again. Free, no account, and it reaches you on Telegram, browser push, email, ntfy, Discord, Slack or a webhook.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/developer-friendly/serversnag/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/developer-friendly/serversnag/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white&style=flat-square"></a>
+  <a href="https://github.com/developer-friendly/serversnag/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/developer-friendly/serversnag?label=release&logo=github&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/developer-friendly/serversnag?style=flat-square"></a>
+  <a href="https://developer.mend.io/github/developer-friendly/serversnag"><img alt="Renovate" src="https://img.shields.io/badge/renovate-enabled-1f8b4c?logo=renovatebot&logoColor=white&style=flat-square"></a>
+  <br>
+  <a href="https://serversnag.com"><img alt="serversnag.com" src="https://img.shields.io/website?url=https%3A%2F%2Fserversnag.com&label=serversnag.com&style=flat-square"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/developer-friendly/serversnag?logo=go&logoColor=white&style=flat-square"></a>
+  <a href="#agents"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-5b3cc4?style=flat-square"></a>
+  <a href="#how-it-works"><img alt="No account" src="https://img.shields.io/badge/account-none-2ea44f?style=flat-square"></a>
+  <a href="#verify-a-release"><img alt="Releases signed with cosign" src="https://img.shields.io/badge/signed-cosign-5b3cc4?logo=sigstore&logoColor=white&style=flat-square"></a>
+</p>
+
+When a Hetzner Cloud server type is sold out, the only way to know it is back is to keep checking.
+ServerSnag does the checking: it polls Hetzner's API every few seconds and messages you the moment
+a server type you watch is orderable again in a location you watch. This repository is the source
+of [serversnag.com](https://serversnag.com), where you set the alerts up.
+
+## Quick start
+
+Open [serversnag.com](https://serversnag.com), pick the server types and locations to watch and
+where the alerts should go, and turn them on. There is nothing to install and no account to make.
+
+For an agent, add the MCP server at `https://mcp.serversnag.com/mcp` (Streamable HTTP, no key). It
+can read the live board and prepare an alert for you to confirm: see [Agents](#agents).
 
 ## How it works
 
@@ -42,29 +70,8 @@ and set `CF-Connecting-IP`.
 
 The schema is in [`internal/storage/migrations`](internal/storage/migrations): the destinations
 you add and what they watch, the server type catalogue, the last known state of each server type
-and location, availability events, delivery records, and counters for the spam check and the
-daily email cap. There are no
-user accounts and no passwords. Deleting your alerts from the manage link removes them at once.
-
-## Run it locally
-
-You need Go, [bun](https://bun.sh) and [just](https://just.systems); `nix develop` provides all
-three and the linters.
-
-```sh
-just deps    # Go modules and web dependencies
-just check   # lint and test the Go code
-bun run test # test the web code
-```
-
-Start the API with your own Hetzner token, then the site:
-
-```sh
-HCLOUD_TOKEN=... SITE_URL=http://localhost:5173 API_BASE_URL=http://localhost:8080 \
-  DATABASE_PATH=./serversnag.db ALTCHA_HMAC_KEY=$(openssl rand -hex 32) \
-  TOKEN_HMAC_KEY=$(openssl rand -hex 32) go run . server
-bun start
-```
+and location, availability events, delivery records, an offer history, and counters for the
+spam check and the daily email cap. There are no user accounts and no passwords. Deleting your alerts from the manage link removes them at once.
 
 ## Configuration
 
@@ -79,34 +86,17 @@ answers for Hetzner unless a request names another with `?provider=`, and
 
 ### OVHcloud
 
-`PROVIDERS=hetzner,ovh` also tracks OVHcloud's Eco dedicated servers: the Kimsufi, So you Start
-and Rise ranges (`OVH_RANGES`). It is off by default and needs no account: it reads two public
-endpoints of OVH's API.
-
-- **Available** means the plan's default configuration, the one its advertised price buys, can be
-  delivered in that datacenter within 24 hours. A dearer configuration in stock does not count.
-  When OVH states a lead time, alerts and the API pass it on.
-- **The price** is per month for the default configuration, in euros, including Irish VAT (23%):
-  the catalogue read is the one of OVH's Irish subsidiary. OVH also charges a one-off setup fee,
-  which is not shown.
-- **Polling** is once a minute by default (`OVH_POLL_INTERVAL_SECONDS`). Each poll downloads OVH's
-  whole availability list, about 5 MB before compression, and the catalogue (about 12 MB) is read
-  again every 12 hours. OVH documents no rate limit for these endpoints.
-- **The site does not show OVH yet.** Its board is at `/api/v1/availability?provider=ovh`, and an
-  alert is set up through the API with `"provider": "ovh"` on the watch. Alerts name a plan by its
-  code (`24sk102`) and link to its page on OVH's site.
-- **If you alert on stale polls**, group by the `provider` label of
-  `serversnag_last_poll_success_timestamp_seconds` and give each provider a threshold above its own
-  interval. A rule that takes the freshest poll of any provider would let a healthy OVH poller
-  hide a dead Hetzner one.
+`PROVIDERS=hetzner,ovh` also tracks OVHcloud's Eco dedicated servers (Kimsufi, So you Start, Rise).
+It needs no account. What "available" and the price mean, and how to alert on it, is in
+[docs/ovhcloud.md](docs/ovhcloud.md).
 
 ## Self-hosting
 
 Self-hosting is possible but not supported. If you run your own:
 
 - Use a read-only API token from your own Hetzner Cloud project. The API allows 3,600 requests an
-  hour per project, so keep `POLL_INTERVAL_SECONDS` at 2 or higher and do not share a token
-  between instances.
+  hour per project. `POLL_INTERVAL_SECONDS` defaults to 2 (it accepts 1 to 60): keep it there or
+  higher, and do not share a token between instances.
 - Set `SITE_URL` and `API_BASE_URL`, and `LEGAL_NAME` and `POSTAL_ADDRESS` if you send email: they
   are printed in every message. None of them has a default.
 - Put your own domain, API address and operator details in [`shared/site.ts`](shared/site.ts)
@@ -115,8 +105,8 @@ Self-hosting is possible but not supported. If you run your own:
   `public/.well-known/` and the sitemap origin in `vite.config.ts` describe serversnag.com: edit
   or delete them. The terms page ([`src/pages/TermsPage.vue`](src/pages/TermsPage.vue)) is
   written for serversnag.com, under Estonian law: rewrite it for your own service.
-- Run the binary behind a TLS-terminating proxy that forwards `/api/` only, plus `/mcp` on the MCP host. Rate limits count per
-  client address, which the API reads from the `CF-Connecting-IP` header. Behind Cloudflare, accept
+- Run the binary behind a TLS-terminating proxy that forwards `/api/` only, plus `/mcp` on the MCP
+  host. Rate limits count per client address, which the API reads from the `CF-Connecting-IP` header. Behind Cloudflare, accept
   requests from Cloudflare only. Behind anything else, have your proxy set that header to the real
   client address and never pass one a client sent.
   [`contrib/systemd/serversnag.service`](contrib/systemd/serversnag.service) is a hardened unit
@@ -130,7 +120,7 @@ Release binaries are built by this repository's release workflow and signed with
 key. Check a download before you run it:
 
 ```sh
-gh release download v1.2.3 --repo developer-friendly/serversnag \
+gh release download v<version> --repo developer-friendly/serversnag \
   --pattern 'checksums.txt*' --pattern '*_linux_amd64'
 cosign verify-blob --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -145,8 +135,9 @@ Each release also carries an SPDX SBOM per binary and a build-provenance attesta
 
 ## Contributing and security
 
-Bug reports and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report
-vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
+Bug reports and fixes are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) covers running the API and
+the site locally and the checks to run before a pull request. Please report vulnerabilities
+privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
@@ -154,3 +145,8 @@ Copyright © 2026 Developer Friendly OÜ.
 
 ServerSnag is free software under the [GNU Affero General Public License, version 3](LICENSE).
 The bundled IBM Plex fonts are under the [SIL Open Font License](public/fonts/LICENSE.txt).
+
+---
+
+If ServerSnag got you a server, a [star](https://github.com/developer-friendly/serversnag) helps
+other people find it.
