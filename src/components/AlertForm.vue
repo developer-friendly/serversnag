@@ -149,7 +149,7 @@ function again() {
     <form v-else ref="form" class="form" novalidate @submit.prevent="onSubmit">
       <div class="step">
         <p class="step__title">What should we watch?</p>
-        <PairPicker v-model="watches" :boards="boards" :default-type="defaultType" />
+        <PairPicker v-model="watches" :provider="provider" :boards="boards" :default-type="defaultType" />
       </div>
       <ChannelPicker v-if="meta.data.value" :key="pickerKey" :prefill="prefill" v-model:channel="channel" v-model:target="target" :channels="meta.data.value.channels" />
       <p v-else-if="meta.error.value" class="error">We can't reach ServerSnag right now. Try again in a minute.</p>
