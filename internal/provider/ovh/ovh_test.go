@@ -487,3 +487,60 @@ func TestLive(t *testing.T) {
 		t.Fatal("nothing observed")
 	}
 }
+
+func TestOVHWording(t *testing.T) {
+	w := New(DefaultBaseURL, allRanges, logger.NopPtr()).Wording()
+	want := []provider.Range{{ID: "kimsufi", Name: "Kimsufi"}, {ID: "soyoustart", Name: "So you Start"}, {ID: "rise", Name: "Rise"}}
+	if len(w.Ranges) != len(want) {
+		t.Fatalf("Ranges = %+v", w.Ranges)
+	}
+	for i, r := range want {
+		if w.Ranges[i] != r {
+			t.Errorf("Ranges[%d] = %+v, want %+v", i, w.Ranges[i], r)
+		}
+	}
+	if w.Noun != "servers" || !w.RowPrices {
+		t.Errorf("Wording = %+v", w)
+	}
+	if w.PriceNote != "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown." {
+		t.Errorf("PriceNote = %q", w.PriceNote)
+	}
+	if w.AlertNote != "An alert means OVHcloud reports the advertised configuration deliverable within 24 hours." {
+		t.Errorf("AlertNote = %q", w.AlertNote)
+	}
+}
+
+func TestOVHProductNameAndSpecs(t *testing.T) {
+	a := New(DefaultBaseURL, allRanges, logger.NopPtr())
+	ks1 := provider.Product{Name: "24sk102", Description: "KS-1", CPUType: "Intel Xeon-D 1520", Cores: 4, MemoryGB: 32, DiskGB: 4000, Architecture: "x86"}
+	if got := a.ProductName(ks1); got != "KS-1" {
+		t.Errorf("ProductName = %q", got)
+	}
+	if got := a.ProductName(provider.Product{Name: "24sk102"}); got != "24SK102" {
+		t.Errorf("ProductName without description = %q", got)
+	}
+	if got := a.Specs(ks1, false); got != "4 cores x86 · 32 GB RAM · 4 TB disk" {
+		t.Errorf("Specs = %q", got)
+	}
+	if got := a.Specs(ks1, true); got != "Intel Xeon-D 1520 · 4 cores · 32 GB RAM · 4 TB disk" {
+		t.Errorf("Specs(board) = %q", got)
+	}
+	noDisk := ks1
+	noDisk.DiskGB = 0
+	if got := a.Specs(noDisk, true); !strings.HasSuffix(got, "32 GB RAM") {
+		t.Errorf("Specs without disk = %q", got)
+	}
+	noCPU := ks1
+	noCPU.CPUType = ""
+	if got := a.Specs(noCPU, true); !strings.HasPrefix(got, "4 cores") {
+		t.Errorf("Specs without CPU = %q", got)
+	}
+}
+
+func TestDiskText(t *testing.T) {
+	for gb, want := range map[int]string{120: "120 GB", 960: "960 GB", 1000: "1 TB", 1920: "1.9 TB", 4000: "4 TB", 4900: "4.9 TB", 56000: "56 TB"} {
+		if got := diskText(gb); got != want {
+			t.Errorf("diskText(%d) = %q, want %q", gb, got, want)
+		}
+	}
+}

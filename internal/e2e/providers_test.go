@@ -18,11 +18,14 @@ import (
 // stuck is a provider whose API never answers.
 type stuck struct{ asked atomic.Int32 }
 
-func (*stuck) ID() provider.ID             { return "stuck" }
-func (*stuck) Name() string                { return "Stuck" }
-func (*stuck) OrderLabel() string          { return "Order at Stuck" }
-func (*stuck) OrderURL(_, _ string) string { return "https://stuck.example/order" }
-func (*stuck) Command(_, _ string) string  { return "" }
+func (*stuck) ID() provider.ID                         { return "stuck" }
+func (*stuck) Name() string                            { return "Stuck" }
+func (*stuck) OrderLabel() string                      { return "Order at Stuck" }
+func (*stuck) OrderURL(_, _ string) string             { return "https://stuck.example/order" }
+func (*stuck) Command(_, _ string) string              { return "" }
+func (*stuck) Wording() provider.Wording               { return provider.Wording{Noun: "server types"} }
+func (*stuck) ProductName(p provider.Product) string   { return strings.ToUpper(p.Name) }
+func (*stuck) Specs(p provider.Product, _ bool) string { return p.Name }
 func (s *stuck) Observe(ctx context.Context) (provider.Observation, error) {
 	s.asked.Add(1)
 	<-ctx.Done()

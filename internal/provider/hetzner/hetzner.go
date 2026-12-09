@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -47,6 +49,22 @@ func (a *Adapter) ID() provider.ID { return provider.Hetzner }
 
 // Name is how Hetzner is called in a sentence.
 func (a *Adapter) Name() string { return "Hetzner" }
+
+// Wording speaks of server types, in one list.
+func (a *Adapter) Wording() provider.Wording { return provider.Wording{Noun: "server types"} }
+
+// ProductName is the server type's name in capitals: "CAX21".
+func (a *Adapter) ProductName(p provider.Product) string { return strings.ToUpper(p.Name) }
+
+// Specs reads "4 vCPU Arm64 · 8 GB RAM · 80 GB disk". The board shows the
+// same.
+func (a *Adapter) Specs(p provider.Product, _ bool) string {
+	arch := "x86"
+	if p.Architecture == "arm" {
+		arch = "Arm64"
+	}
+	return fmt.Sprintf("%d vCPU %s · %s GB RAM · %d GB disk", p.Cores, arch, strconv.FormatFloat(p.MemoryGB, 'f', -1, 64), p.DiskGB)
+}
 
 // OrderLabel is the text of the button that opens the console.
 func (a *Adapter) OrderLabel() string { return "Create in Hetzner Console" }
