@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { nextTick } from "vue";
+import { computed, nextTick } from "vue";
 import { site } from "~/shared/site";
 import { useRouter } from "vue-router";
 import AvailabilityBoard from "../components/AvailabilityBoard.vue";
@@ -8,19 +8,22 @@ import AlertForm from "../components/AlertForm.vue";
 import VerdictHero from "../components/VerdictHero.vue";
 import { useAvailability } from "../composables/useAvailability";
 import { useNow } from "../composables/useNow";
+import { providerById } from "../lib/providers";
 
-useHead({
-  title: "Hetzner Cloud availability alerts in seconds | ServerSnag",
-  meta: [
-    {
-      name: "description",
-      content:
-        "Live Hetzner Cloud availability for every server type and location. Get an alert within seconds when a sold-out type is orderable again. Free, no account.",
-    },
-  ],
-});
+const props = defineProps<{ provider: string }>();
 
-const { data, error, live } = useAvailability(site.defaultProvider);
+// The route table names only providers the site knows; the default's copy backs a mistake.
+const copy = computed(() => providerById(props.provider) ?? site.providers[0]);
+const defaultCopy = computed(() => providerById(site.defaultProvider) ?? site.providers[0]);
+
+// The pre-rendered page and index.html's shared description both come from here:
+// useHead replaces the static meta by name, so the OVHcloud page never says "within seconds".
+useHead(() => ({
+  title: copy.value.title,
+  meta: [{ name: "description", content: copy.value.description }],
+}));
+
+const { data, error, live, untracked } = useAvailability(props.provider);
 const now = useNow();
 const router = useRouter();
 
@@ -34,16 +37,20 @@ async function watch(type: string, location: string) {
 
 <template>
   <div class="page-container">
-    <VerdictHero :verdict="data?.verdict" :live="live" :stale="data?.stale" />
+    <VerdictHero :verdict="data?.verdict" :live="live" :stale="data?.stale" :copy="copy" />
 
     <section class="board-section" aria-labelledby="board-title">
-      <h2 id="board-title" class="section-title">Every server type, every location</h2>
-      <AvailabilityBoard v-if="data?.groups" :data="data" :now="now" :provider="site.defaultProvider" @watch="watch" />
+      <h2 id="board-title" class="section-title">{{ copy.boardTitle }}</h2>
+      <p v-if="untracked" class="muted">
+        This ServerSnag does not track {{ copy.label }}.
+        <RouterLink :to="defaultCopy.path">See the {{ defaultCopy.label }} board.</RouterLink>
+      </p>
+      <AvailabilityBoard v-else-if="data?.groups" :data="data" :now="now" :provider="provider" @watch="watch" />
       <p v-else-if="error" class="error">We can't reach ServerSnag right now. The board retries every 30 seconds.</p>
       <p v-else class="muted">Loading the board…</p>
     </section>
 
-    <section id="get-alerts" class="get-alerts-section" aria-labelledby="get-alerts-title">
+    <section v-if="!untracked" id="get-alerts" class="get-alerts-section" aria-labelledby="get-alerts-title">
       <h2 id="get-alerts-title" class="section-title">Get an alert when it's back</h2>
       <AlertForm :data="data" />
     </section>
