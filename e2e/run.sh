@@ -45,7 +45,7 @@ env -i PATH="$PATH" HOME="$HOME" SSL_CERT_FILE="$work/cert.pem" \
 VITE_API_BASE_URL="http://localhost:$API_PORT" bunx vite preview --port "$SITE_PORT" --strictPort --host localhost \
   >"$work/preview.log" 2>&1 & pids+=($!)
 
-for url in "http://127.0.0.1:$API_PORT/readyz" "http://localhost:$SITE_PORT/" "http://127.0.0.1:$MAILPIT_PORT/api/v1/info"; do
+for url in "http://127.0.0.1:$API_PORT/readyz" "http://127.0.0.1:$OVH_PORT/dedicated/server/datacenter/availabilities" "http://localhost:$SITE_PORT/" "http://127.0.0.1:$MAILPIT_PORT/api/v1/info"; do
   for _ in $(seq 100); do curl -fsS -o /dev/null "$url" && break; sleep 0.1; done
 done
 

@@ -402,7 +402,7 @@ test("the OVHcloud page draws its groups", async ({ page }) => {
 
   const kimsufi = page.getByRole("heading", { level: 3, name: "Kimsufi", exact: true });
   await expect(kimsufi).toBeVisible();
-  await expect(kimsufi.locator("..")).toContainText(/\d+ servers · \d+ orderable/);
+  await expect(kimsufi.locator("..")).toContainText(/\d+ servers? · \d+ orderable/);
   const table = page.getByRole("region", { name: "Kimsufi availability by server and datacenter" });
   await expect(table.getByRole("columnheader", { name: "Per month" })).toBeVisible();
   await expect(table.locator("tbody th[scope=row] .type")).toHaveText(["KS-1"]);
@@ -511,15 +511,23 @@ test("a setup link is ignored on the OVHcloud page", async ({ page }) => {
 
 test("a provider the API does not track says so", async ({ page }) => {
   const unknown = { status: 404, headers: cors, contentType: "application/json", body: JSON.stringify({ error: "unknown provider" }) };
-  await page.route(/\/api\/v1\/availability(\/stream)?\?provider=ovh$/, (route) => route.fulfill(unknown));
+  const answered = /\/api\/v1\/availability(\/stream)?\?provider=ovh$/;
+  await page.route(answered, (route) => route.fulfill(unknown));
+  // The browser logs each 404 it is answered; only those two are expected.
+  const expected: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && answered.test(m.location().url)) expected.push(m.text());
+  });
+  const board = page.waitForResponse((r) => /\/availability\?provider=ovh$/.test(r.url()));
+  const stream = page.waitForResponse((r) => /\/availability\/stream\?provider=ovh$/.test(r.url()));
   await page.goto("/ovh/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This ServerSnag does not track OVHcloud.");
   await expect(page.getByRole("link", { name: "See the Hetzner Cloud board." })).toHaveAttribute("href", "/");
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.getByText("Checking OVHcloud now.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Get an alert", exact: true })).toHaveCount(0);
-  // The browser logs each 404 it was answered; that is all it may log.
-  problems = problems.filter((p) => p !== "Failed to load resource: the server responded with a status of 404 (Not Found)");
+  await Promise.all([board, stream]);
+  for (const text of expected) problems.splice(problems.indexOf(text), 1);
 });
 
 test("the board waits for the API's groups", async ({ page }) => {
@@ -582,7 +590,7 @@ test("an OVHcloud restock turns the cell live and opens an OVHcloud panel", asyn
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker), "the page reloaded").toBe(1);
 
   await expect(() => {
-    const alert = hooks.slice(before).find((h) => h.event === "availability.available");
+    const alert = hooks.slice(before).find((h) => h.event === "availability.available" && h.body.includes('"provider":"ovh"'));
     expect(alert).toBeTruthy();
     expect(signedWith(alert as Hook, ovhSecret)).toBe(true);
     expect(JSON.parse((alert as Hook).body)).toMatchObject({ provider: "ovh", server_type: "24sk102", location: "lon" });
@@ -629,4 +637,25 @@ test("the manage page keeps a watch's provider", async ({ page }) => {
   page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Stop all alerts" }).click();
   await expect(page.getByText("Done. You won't get any more alerts from ServerSnag.")).toBeVisible();
+});
+
+test("no Hetzner specs line wraps", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("tbody th[scope=row] .specs").first()).toBeVisible();
+  const lines = await page.locator(".board .specs").evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize)),
+  );
+  expect(lines.length).toBeGreaterThan(0);
+  // One line is about 1.5 times the font size; two would be 3.
+  for (const h of lines) expect(h).toBeLessThan(2);
+});
+
+test("on a desktop screen no OVHcloud table scrolls sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/ovh/");
+  await expect(page.locator("tbody th[scope=row] .specs").first()).toBeVisible();
+  const overflow = await page.locator(".board-wrap").evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
+  expect(overflow.length).toBeGreaterThan(0);
+  for (const o of overflow) expect(o).toBeLessThanOrEqual(0);
 });

@@ -102,5 +102,6 @@ function act(cell: CellBody | undefined, look: CellLook, row: RowBody) {
 .code, .specs { display: block; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-muted); font-weight: 400; }
 .type { font-family: var(--font-mono); font-weight: 500; color: var(--color-text); text-decoration: none; }
 a.type:hover { color: var(--color-brand-text); text-decoration: underline; }
+.specs { max-width: 42ch; white-space: normal; }
 @media (max-width: 640px) { .specs { display: none; } }
 </style>

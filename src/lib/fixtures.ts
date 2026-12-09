@@ -88,7 +88,7 @@ export function ovhBoard(): AvailabilityResponse {
     order_label: "Order at OVHcloud",
     price_note: "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown.",
     alert_note:
-      "OVHcloud is checked once a minute. An alert means OVHcloud reports the advertised configuration deliverable within 24 hours.",
+      "An alert means OVHcloud reports the advertised configuration deliverable within 24 hours.",
     verdict: { headline: "1 of 3 servers is orderable right now.", detail: "OVHcloud reports 1 of 3 servers orderable somewhere. Checked 20s ago." },
     locations: [
       { name: "fra", city: "Frankfurt", country: "DE" },
