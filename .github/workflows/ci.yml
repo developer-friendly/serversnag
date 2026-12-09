@@ -45,6 +45,36 @@ jobs:
           go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
           govulncheck ./ ./cmd/... ./internal/...
 
+  # The whole release pipeline short of signing and publishing: every target
+  # builds, is checksummed and gets its SBOM, and the brew cask renders, so a
+  # broken release fails the PR and not the tag.
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          # A build cache of its own: the one lint and test share is keyed on
+          # go.sum alone and never holds the cross-compiled targets.
+          cache-dependency-path: |
+            go.sum
+            .goreleaser.yaml
+      - uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: release --snapshot --clean --skip=sign
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ""
+
   hygiene:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -158,10 +188,12 @@ jobs:
     uses: ./.github/workflows/release-binaries.yml # zizmor: ignore[self-repository] the signer identity is this exact path
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
+    secrets:
+      HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
   ci-gate:
     if: always()
-    needs: [go, hygiene, web]
+    needs: [go, snapshot, hygiene, web]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
