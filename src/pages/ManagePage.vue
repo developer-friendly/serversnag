@@ -48,6 +48,7 @@ const me = useQuery({
   retry: false,
 });
 const board = useAvailabilitySnapshot(site.defaultProvider);
+const boards = computed(() => ({ [site.defaultProvider]: board.data.value }));
 
 const draft = ref<Watch[]>([]);
 watch(
@@ -149,7 +150,7 @@ const statusLine = computed(() => {
 
       <section class="card watching" aria-labelledby="watching-title">
         <h2 id="watching-title">What we watch</h2>
-        <PairPicker v-model="draft" :data="board.data.value" />
+        <PairPicker v-model="draft" :boards="boards" />
         <button type="button" class="btn btn--primary" :disabled="busy || !changed || !draft.length" @click="patch({ watches: draft })">Save changes</button>
       </section>
 

@@ -1,4 +1,6 @@
-import type { CreateResponse, Watch } from "./types";
+import { findRow, placeOf, rowCell } from "./board";
+import { providerOf } from "./providers";
+import type { AvailabilityResponse, CellBody, CreateResponse, RowBody, Watch } from "./types";
 
 export type SetupState =
   | { kind: "editing" }
@@ -46,10 +48,38 @@ export function randomTopic(): string {
 
 export const MAX_WATCHES = 50;
 
-const same = (a: Watch, b: Watch) => a.server_type === b.server_type && a.location === b.location;
+/** Two watches are the same only when provider, plan code and place all match. */
+export const sameWatch = (a: Watch, b: Watch) =>
+  providerOf(a) === providerOf(b) && a.server_type === b.server_type && a.location === b.location;
 
 // toggleWatch adds a pair or removes it; it refuses to grow past max.
 export function toggleWatch(watches: Watch[], w: Watch, max = MAX_WATCHES): Watch[] {
-  if (watches.some((x) => same(x, w))) return watches.filter((x) => !same(x, w));
+  if (watches.some((x) => sameWatch(x, w))) return watches.filter((x) => !sameWatch(x, w));
   return watches.length >= max ? watches : [...watches, w];
+}
+
+/** What watching a row somewhere asks for: "*" is one watch per plan code of the row (the
+ * API's rule); a place is the one watch of that cell's plan code, none without a cell. */
+export function watchesFor(row: RowBody, location: string, provider: string, idx: Map<string, CellBody>): Watch[] {
+  if (location === "*") return row.server_types.map((server_type) => ({ provider, server_type, location }));
+  const cell = rowCell(row, location, idx);
+  return cell ? [{ provider, server_type: cell.server_type, location }] : [];
+}
+
+/** All of `adds` or none: a set that would pass `max` is refused. Watches already present do not count. */
+export function addWatches(current: Watch[], adds: Watch[], max = MAX_WATCHES): { watches: Watch[]; overflow: boolean } {
+  const fresh: Watch[] = [];
+  for (const w of adds) if (![...current, ...fresh].some((x) => sameWatch(x, w))) fresh.push(w);
+  if (fresh.length === 0) return { watches: current, overflow: false };
+  if (current.length + fresh.length > max) return { watches: current, overflow: true };
+  return { watches: [...current, ...fresh], overflow: false };
+}
+
+/** One chip: "KS-1 · Frankfurt"; a row with several plan codes adds the code. `place` is the
+ * provider's word for a place ("location"). A plan on no board reads as its code in capitals. */
+export function watchLabel(w: Watch, board: AvailabilityResponse | undefined, place: string): string {
+  const row = board ? findRow(board, w.server_type) : undefined;
+  if (!board || !row) return `${w.server_type.toUpperCase()} · ${w.location === "*" ? `any ${place}` : w.location}`;
+  const where = w.location === "*" ? `any ${place}` : placeOf(board, w.location).city;
+  return `${row.name} · ${where}${row.server_types.length > 1 ? ` · ${w.server_type}` : ""}`;
 }

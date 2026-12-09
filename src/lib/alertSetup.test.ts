@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { randomTopic, setupReducer, toggleWatch, type SetupState } from "./alertSetup";
-import type { CreateResponse } from "./types";
+import { addWatches, randomTopic, sameWatch, setupReducer, toggleWatch, watchesFor, watchLabel, type SetupState } from "./alertSetup";
+import { pairIndex } from "./board";
+import { hetznerBoard, ovhBoard } from "./fixtures";
+import type { AvailabilityResponse, CreateResponse, Watch } from "./types";
 
 describe("randomTopic", () => {
   it("is serversnag- plus 10 lowercase letters or digits, different every time", () => {
@@ -61,5 +63,84 @@ describe("toggleWatch", () => {
     const fifty = Array.from({ length: 50 }, (_, i) => w(i));
     expect(toggleWatch(fifty, w(99))).toHaveLength(50);
     expect(toggleWatch(fifty, w(0))).toHaveLength(49);
+  });
+});
+
+describe("sameWatch", () => {
+  it("treats a watch without a provider as Hetzner's", () => {
+    expect(sameWatch({ server_type: "cax11", location: "fsn1" }, { server_type: "cax11", location: "fsn1", provider: "hetzner" })).toBe(true);
+  });
+  it("tells the same plan code and place under another provider apart", () => {
+    expect(sameWatch({ server_type: "x", location: "fra" }, { server_type: "x", location: "fra", provider: "ovh" })).toBe(false);
+  });
+});
+
+describe("toggleWatch with providers", () => {
+  const ovh: Watch = { provider: "ovh", server_type: "x", location: "fra" };
+  const hz: Watch = { server_type: "x", location: "fra" };
+  it("keeps the provider of what it adds and removes only the matching provider's", () => {
+    const both = toggleWatch([hz], ovh);
+    expect(both).toEqual([hz, ovh]);
+    expect(toggleWatch(both, { ...ovh })).toEqual([hz]);
+  });
+});
+
+describe("watchesFor", () => {
+  const board = ovhBoard();
+  const idx = pairIndex(board.cells);
+  const ks2 = board.groups![0]!.rows[1]!;
+  it("anywhere: one * watch per plan code of the row", () => {
+    expect(watchesFor(ks2, "*", "ovh", idx)).toEqual([
+      { provider: "ovh", server_type: "24sk202", location: "*" },
+      { provider: "ovh", server_type: "24sk203", location: "*" },
+    ]);
+  });
+  it("a place: the one watch of that cell's plan code", () => {
+    expect(watchesFor(ks2, "gra", "ovh", idx)).toEqual([{ provider: "ovh", server_type: "24sk202", location: "gra" }]);
+  });
+  it("a place with no cell: nothing", () => {
+    expect(watchesFor(ks2, "rbx", "ovh", idx)).toEqual([]);
+  });
+});
+
+describe("addWatches", () => {
+  const w = (i: number): Watch => ({ provider: "ovh", server_type: `p${i}`, location: "fra" });
+  const many = (n: number) => Array.from({ length: n }, (_, i) => w(i));
+  it("adds none when an Any does not all fit", () => {
+    const cur = many(49);
+    const r = addWatches(cur, [w(100), w(101)]);
+    expect(r.overflow).toBe(true);
+    expect(r.watches).toBe(cur);
+  });
+  it("counts only what is new", () => {
+    const r = addWatches(many(49), [w(0), w(100)]);
+    expect(r.overflow).toBe(false);
+    expect(r.watches).toHaveLength(50);
+  });
+  it("changes nothing, without overflow, when everything is there", () => {
+    const cur = many(50);
+    expect(addWatches(cur, [w(3), w(4)])).toEqual({ watches: cur, overflow: false });
+  });
+});
+
+describe("watchLabel", () => {
+  const ovh = ovhBoard();
+  const syd: AvailabilityResponse = JSON.parse(JSON.stringify(ovh).replaceAll("24sk202", "24sk202-syd"));
+  syd.locations.push({ name: "syd", city: "Sydney", country: "AU" });
+  const hz = hetznerBoard();
+  it("names a one-code row and its city", () => {
+    expect(watchLabel({ provider: "ovh", server_type: "24sk102", location: "fra" }, ovh, "datacenter")).toBe("KS-1 · Frankfurt");
+  });
+  it("adds the plan code when the row has several", () => {
+    expect(watchLabel({ provider: "ovh", server_type: "24sk202-syd", location: "*" }, syd, "datacenter")).toBe("KS-2 · any datacenter · 24sk202-syd");
+    expect(watchLabel({ provider: "ovh", server_type: "24sk202-syd", location: "syd" }, syd, "datacenter")).toBe("KS-2 · Sydney · 24sk202-syd");
+  });
+  it("reads as today for Hetzner", () => {
+    expect(watchLabel({ server_type: "cax21", location: "*" }, hz, "location")).toBe("CAX21 · any location");
+    expect(watchLabel({ server_type: "cax21", location: "fsn1" }, hz, "location")).toBe("CAX21 · Falkenstein");
+  });
+  it("gives a plan on no board in capitals with the location's code", () => {
+    expect(watchLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "fra" }, ovh, "datacenter")).toBe("24SK202-SGP · fra");
+    expect(watchLabel({ provider: "ovh", server_type: "24sk202-sgp", location: "fra" }, undefined, "datacenter")).toBe("24SK202-SGP · fra");
   });
 });

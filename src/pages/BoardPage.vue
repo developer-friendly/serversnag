@@ -52,7 +52,7 @@ async function watch(type: string, location: string) {
 
     <section id="get-alerts" class="get-alerts-section" aria-labelledby="get-alerts-title">
       <h2 id="get-alerts-title" class="section-title">Get an alert when it's back</h2>
-      <AlertForm :data="data" />
+      <AlertForm :data="data" :provider="provider" />
     </section>
   </div>
 </template>

@@ -96,7 +96,7 @@ async function watchPair(type: string, location: string) {
 
       <section id="get-alerts" class="get-alerts-section" aria-labelledby="get-alerts-title">
         <h2 id="get-alerts-title" class="section-title">Get an alert when {{ upper }} is back</h2>
-        <AlertForm :data="data" :default-type="name" />
+        <AlertForm :data="data" :provider="site.defaultProvider" :default-type="name" />
       </section>
     </template>
 
