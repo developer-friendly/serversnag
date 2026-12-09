@@ -20,6 +20,8 @@ func TestMCPPrepareAlertEndToEnd(t *testing.T) {
 	h := startWith(t, nil, func(c *config.Config) { c.MCPBaseURL = "http://localhost:4174" }, nil)
 	srv := httptest.NewServer(h.app.Handler())
 	t.Cleanup(srv.Close)
+	// prepare_alert refuses a pair that is not on the board yet.
+	ready(t, h)
 
 	ctx := context.Background()
 	db, err := storage.Open(ctx, h.cfg.DatabasePath)
