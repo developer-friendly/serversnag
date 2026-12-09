@@ -46,6 +46,9 @@ type CellBody struct {
 	// Command is a one-line way to order from a terminal; left out when the
 	// provider has none.
 	Command string `json:"command,omitempty"`
+	// State is what the cell is: in_stock, low, unconfirmed, later, unknown
+	// or sold_out. The site draws it as is.
+	State CellState `json:"state"`
 }
 
 // AvailabilityResponse is GET /availability and the SSE snapshot event.

@@ -340,3 +340,27 @@ func TestStreamResendsSnapshotWhenStalenessFlips(t *testing.T) {
 		<-done
 	})
 }
+
+// A change event's state follows the change, not the snapshot's older cell.
+func TestChangeEventStateFollowsTheChange(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		snap := func(provider.ID) availability.Snapshot {
+			s := testSnapshot()
+			s.Cells[0].Stock = provider.StockLow
+			return s
+		}
+		h := NewHub(10, 10, snap, bothAdapters(), func() time.Time { return now }, logger.NopPtr())
+		rec := newRec()
+		cancel, done := connect(h, "203.0.113.1", rec)
+		synctest.Wait()
+		h.Publish(context.Background(), []availability.Change{{Pair: pair("cax21", "fsn1"), Available: false}})
+		synctest.Wait()
+		out := rec.String()
+		i := strings.Index(out, "event: change")
+		if i < 0 || !strings.Contains(out[i:], `"available":false`) || !strings.Contains(out[i:], `"state":"sold_out"`) || strings.Contains(out[i:], `"state":"low"`) {
+			t.Fatalf("stream %q", out)
+		}
+		cancel()
+		<-done
+	})
+}

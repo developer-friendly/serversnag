@@ -190,3 +190,61 @@ func TestOVHOffByDefault(t *testing.T) {
 		t.Fatalf("OVH's board while off: %s", s)
 	}
 }
+
+// Every cell of the board says its state, decided by the backend from the
+// fixture alone: KS-1 is in stock in gra and rbx, low in sbg, deliverable
+// later in bhs, sold out in lon and unknown where OVHcloud says coming soon
+// or nothing.
+func TestOVHBoardStates(t *testing.T) {
+	ovh, url := newFakeOVH(t)
+	h := startWith(t, []models.Watch{{ServerType: "cax21", Location: "fsn1"}}, withOVH(url), nil)
+	ready(t, h)
+	if !waitFor(t, 5*time.Second, func() bool { return ovh.count() >= 3 }) {
+		t.Fatal("OVH was never polled twice")
+	}
+	// call wraps the response in an envelope; the board is its body.
+	var board struct {
+		Body struct {
+			Cells []struct {
+				ServerType string `json:"server_type"`
+				Location   string `json:"location"`
+				State      string `json:"state"`
+			} `json:"cells"`
+		} `json:"body"`
+	}
+	if !waitFor(t, 5*time.Second, func() bool {
+		board.Body.Cells = nil
+		raw := call(t, h.app.Handler(), http.MethodGet, "/api/v1/availability?provider=ovh", h.cfg.SiteURL)
+		return json.Unmarshal(raw, &board) == nil && len(board.Body.Cells) > 0
+	}) {
+		t.Fatal("OVH's board never filled")
+	}
+	got := map[string]string{}
+	for _, c := range board.Body.Cells {
+		if c.ServerType == "24sk102" {
+			got[c.Location] = c.State
+		}
+	}
+	want := map[string]string{"gra": "in_stock", "rbx": "in_stock", "sbg": "low", "bhs": "later", "lon": "sold_out", "fra": "unknown", "waw": "unknown"}
+	for loc, state := range want {
+		if got[loc] != state {
+			t.Errorf("KS-1 in %s is %q, want %q", loc, got[loc], state)
+		}
+	}
+
+	var hz struct {
+		Body struct {
+			Cells []struct {
+				State string `json:"state"`
+			} `json:"cells"`
+		} `json:"body"`
+	}
+	if err := json.Unmarshal(call(t, h.app.Handler(), http.MethodGet, "/api/v1/availability", h.cfg.SiteURL), &hz); err != nil || len(hz.Body.Cells) == 0 {
+		t.Fatalf("Hetzner's board: %v", err)
+	}
+	for _, c := range hz.Body.Cells {
+		if c.State != "in_stock" && c.State != "sold_out" {
+			t.Errorf("a Hetzner cell is %q", c.State)
+		}
+	}
+}

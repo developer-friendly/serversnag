@@ -79,8 +79,9 @@ func (h *Hub) Publish(_ context.Context, changes []availability.Change) {
 			s = h.snap(c.Provider)
 			snaps[c.Provider] = s
 		}
-		cell := CellBodyFor(s, a, c.Pair)
+		cell := CellBodyFor(s, a, c.Pair, h.now())
 		cell.Available = c.Available
+		cell.State = stateFor(c.Available, provider.Stock(cell.Stock), cell.LeadTime, s.Stale(h.now()))
 		if m, err := event("change", cell); err == nil {
 			msgs[c.Provider] = append(msgs[c.Provider], m)
 		} else {

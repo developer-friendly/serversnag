@@ -170,26 +170,30 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 		return cmp.Or(cmp.Compare(archRank(a.Architecture), archRank(b.Architecture)), cmp.Compare(a.Name, b.Name))
 	})
 	for _, c := range s.Cells {
-		out.Cells = append(out.Cells, cellBody(a, c))
+		out.Cells = append(out.Cells, cellBody(a, c, out.Stale))
 	}
 	return out
 }
 
-// CellBodyFor shapes one pair's current cell (a bare one when it has none).
-func CellBodyFor(s availability.Snapshot, a provider.Adapter, p availability.Pair) CellBody {
+// CellBodyFor shapes one pair's current cell (a bare one when it has none);
+// its state follows the snapshot's staleness at now.
+func CellBodyFor(s availability.Snapshot, a provider.Adapter, p availability.Pair, now time.Time) CellBody {
+	stale := s.Stale(now)
 	for _, c := range s.Cells {
 		if c.Pair == p {
-			return cellBody(a, c)
+			return cellBody(a, c, stale)
 		}
 	}
-	return cellBody(a, availability.Cell{Pair: p})
+	return cellBody(a, availability.Cell{Pair: p}, stale)
 }
 
-func cellBody(a provider.Adapter, c availability.Cell) CellBody {
+// cellBody shapes one cell; stale is its snapshot's staleness.
+func cellBody(a provider.Adapter, c availability.Cell, stale bool) CellBody {
 	b := CellBody{
 		ServerType: c.ServerType, Location: c.Location, Available: c.Available, ChangedAt: rfc(c.ChangedAt), PriceMonthly: c.PriceMonthly,
 		Provider: string(c.Provider), Stock: string(c.Stock), LeadTime: c.LeadTime,
 		OrderURL: a.OrderURL(c.ServerType, c.Location), Command: a.Command(c.ServerType, c.Location),
+		State: stateFor(c.Available, c.Stock, c.LeadTime, stale),
 	}
 	if !c.LastAvailableAt.IsZero() {
 		v := rfc(c.LastAvailableAt)
