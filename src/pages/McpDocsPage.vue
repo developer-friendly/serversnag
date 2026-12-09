@@ -17,6 +17,7 @@ useHead({
 });
 
 const claudeCodeCommand = `claude mcp add --transport http serversnag ${site.mcpUrl}`;
+const cursorConfig = JSON.stringify({ mcpServers: { serversnag: { url: site.mcpUrl } } }, null, 2);
 const codexConfig = `[mcp_servers.serversnag]
 url = "${site.mcpUrl}"`;
 </script>
@@ -46,6 +47,13 @@ url = "${site.mcpUrl}"`;
     <h3>Claude Code</h3>
     <p>Run this in a terminal:</p>
     <pre><code>{{ claudeCodeCommand }}</code></pre>
+    <h3>Cursor</h3>
+    <p>
+      Add the server to <code>~/.cursor/mcp.json</code> to have it in every project, or to
+      <code>.cursor/mcp.json</code> inside one project:
+    </p>
+    <pre><code>{{ cursorConfig }}</code></pre>
+    <p>Save the file. You are connected when Cursor lists the server's tools.</p>
     <h3>Codex</h3>
     <p>Add this to <code>~/.codex/config.toml</code>:</p>
     <pre><code>{{ codexConfig }}</code></pre>

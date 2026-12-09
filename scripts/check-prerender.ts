@@ -24,7 +24,7 @@ for (const { name } of serverTypes) {
 // The docs page carries its text in the HTML: title, address and every tool.
 const docs = read("docs/mcp/index.html") ?? "";
 for (const need of ["<title>Connect an AI assistant (MCP) | ServerSnag</title>", "https://mcp.serversnag.com/mcp",
-  "get_availability", "get_server_type", "list_providers", "prepare_alert", "claude mcp add", "Copy address"]) {
+  "get_availability", "get_server_type", "list_providers", "prepare_alert", "claude mcp add", "Copy address", ".cursor/mcp.json"]) {
   if (!docs.includes(need)) problems.push(`dist/docs/mcp/index.html lacks ${need}`);
 }
 
