@@ -43,6 +43,7 @@ Without an MCP client, send the person to https://serversnag.com/ to set up an a
 ## Pages
 
 - [Home](https://serversnag.com/): live availability board and alert setup
+- [Connect an AI assistant](https://serversnag.com/docs/mcp/): the MCP server's address, setup steps per assistant, its tools and limits
 - [Server type pages](https://serversnag.com/types/cax21/): one page per Hetzner server type, at `/types/{name}/`
 - [Privacy policy](https://serversnag.com/privacy/): what is stored and for how long
 - [Terms](https://serversnag.com/terms/): what an alert means, fair use of the site, API and MCP server, and the limits of liability
