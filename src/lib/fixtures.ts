@@ -5,10 +5,14 @@ import type { AvailabilityResponse, CellBody, RowBody } from "./types";
 export const checkedAt = "2026-12-09T12:00:00.000Z";
 const iso = (minutesAgo: number) => new Date(Date.parse(checkedAt) - minutesAgo * 60_000).toISOString();
 
+// The label the API would send for a euro price: fixtures only, the site never formats one.
+const label = (price: string) => (Number(price) > 0 ? `€${Number(price).toFixed(2)}/mo` : "");
+
 const cell = (over: Partial<CellBody> & Pick<CellBody, "server_type" | "location" | "available">): CellBody => ({
   changed_at: iso(5),
   last_available_at: null,
   price_monthly: "0",
+  price_label: label(over.price_monthly ?? "0"),
   ...over,
 });
 
@@ -20,7 +24,7 @@ const row = (name: string, specs: string, price: string, orderable: boolean, ...
   server_types,
 });
 
-/** Hetzner: one unnamed, unpriced group, no notes, rows in the API's order (Arm64 first). */
+/** Hetzner: one unnamed, priced group, rows in the API's order (Arm64 first); CAX21 costs more in Nuremberg. */
 export function hetznerBoard(): AvailabilityResponse {
   const arm = { architecture: "arm", cpu_type: "shared", category: "cost_optimized", description: "" };
   return {
@@ -28,7 +32,7 @@ export function hetznerBoard(): AvailabilityResponse {
     provider: "hetzner",
     provider_name: "Hetzner",
     order_label: "Create in Hetzner Console",
-    price_note: "",
+    price_note: "The price excludes VAT.",
     alert_note: "",
     verdict: { headline: "1 of 2 server types is orderable right now.", detail: "Checked 20s ago." },
     locations: [
@@ -51,18 +55,18 @@ export function hetznerBoard(): AvailabilityResponse {
         command: "hcloud server create --type cax11 --location fsn1 --image debian-13 --name snagged",
       }),
       cell({ server_type: "cax21", location: "fsn1", available: false, state: "sold_out", price_monthly: "6.49" }),
-      cell({ server_type: "cax21", location: "nbg1", available: false, state: "sold_out", last_available_at: iso(120), price_monthly: "6.49" }),
+      cell({ server_type: "cax21", location: "nbg1", available: false, state: "sold_out", last_available_at: iso(120), price_monthly: "7.49" }),
     ],
     groups: [
       {
         id: "",
         name: "",
         summary: "",
-        priced: false,
+        priced: true,
         locations: ["fsn1", "nbg1"],
         rows: [
-          row("CAX11", "2 vCPU Arm64 · 4 GB RAM · 40 GB disk", "", true, "cax11"),
-          row("CAX21", "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", "", false, "cax21"),
+          row("CAX11", "2 vCPU Arm64 · 4 GB RAM · 40 GB disk", "€3.79", true, "cax11"),
+          row("CAX21", "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", "from €6.49", false, "cax21"),
         ],
       },
     ],

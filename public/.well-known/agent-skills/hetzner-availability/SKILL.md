@@ -29,7 +29,8 @@ The response has `server_type` (specs) and `cells`, one per location that sells 
 | `last_available_at` | The last time it was seen orderable; `null` if never |
 | `stock` | `available`, `low`, `unavailable` or `unknown`; absent when the provider states none |
 | `lead_time` | The provider's wording when delivery is not immediate; absent otherwise |
-| `price_monthly` | Monthly price in euros as the provider reports it (a decimal string) |
+| `price_monthly` | Monthly price as the provider reports it (a decimal string) |
+| `price_label` | The same price ready to show, such as `€5.99/mo`; empty when there is none |
 | `order_url` | The Hetzner Console page that orders this type in this location |
 | `command` | An `hcloud server create` command for it |
 
@@ -41,7 +42,7 @@ For every type and location at once:
 GET https://api.serversnag.com/api/v1/availability
 ```
 
-It returns `locations` (code, city, country), `server_types`, `cells` with the fields above, `checked_at`, `stale`, and a one-line `verdict`.
+It returns `locations` (code, city, country), `server_types`, `cells` with the fields above, `checked_at`, `stale`, a one-line `verdict`, the `currency` of every price (such as `EUR`) and `price_note`, which says whether the price includes VAT.
 
 ## How to report it
 

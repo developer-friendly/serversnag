@@ -6,11 +6,16 @@ describe("fixtures", () => {
     for (const b of [hetznerBoard(), ovhBoard()]) expect(b.cells.every((c) => c.state)).toBe(true);
   });
 
-  it("shapes Hetzner as one unnamed, unpriced group with empty notes", () => {
+  it("shapes Hetzner as one unnamed, priced group with a price note", () => {
     const b = hetznerBoard();
     expect(b.groups).toHaveLength(1);
-    expect(b.groups?.[0]).toMatchObject({ id: "", name: "", summary: "", priced: false });
-    expect([b.price_note, b.alert_note]).toEqual(["", ""]);
+    expect(b.groups?.[0]).toMatchObject({ id: "", name: "", summary: "", priced: true });
+    expect([b.price_note, b.alert_note]).toEqual(["The price excludes VAT.", ""]);
+  });
+
+  it("labels every priced cell as the API does", () => {
+    expect(hetznerBoard().cells.map((c) => c.price_label)).toEqual(["€3.79/mo", "€6.49/mo", "€7.49/mo"]);
+    expect(ovhBoard().cells[0]?.price_label).toBe("€20.90/mo");
   });
 
   it("shapes OVHcloud as named, priced groups holding every state but one", () => {
