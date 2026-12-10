@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.5.0](https://github.com/developer-friendly/serversnag/compare/v1.4.0...v1.5.0) (2026-12-10)
+
+
+### Features
+
+* **api:** a board ready to draw, and OVHcloud named and filed the way people know it ([#29](https://github.com/developer-friendly/serversnag/issues/29)) ([0939049](https://github.com/developer-friendly/serversnag/commit/09390497a9c68ab3bb62666a6dff20f40007a392))
+* navbar and MCP docs page ([#28](https://github.com/developer-friendly/serversnag/issues/28)) ([ec8a57a](https://github.com/developer-friendly/serversnag/commit/ec8a57add207bd0460b270b35f6c7d48ab77c861))
+* set-up messages name the providers an alert watches ([#31](https://github.com/developer-friendly/serversnag/issues/31)) ([cea3aee](https://github.com/developer-friendly/serversnag/commit/cea3aee016e344e8bfc731bb40b1cbf33bff14f3))
+
+
+### Build & Dependencies
+
+* **release:** every platform the SQLite driver supports, a source SBOM and a brew cask ([#27](https://github.com/developer-friendly/serversnag/issues/27)) ([ddfbe32](https://github.com/developer-friendly/serversnag/commit/ddfbe325ce7956f160152fdf7ed533842263538c))
+
+
+### Documentation
+
+* centred README header and badges, move local setup and OVHcloud out ([#25](https://github.com/developer-friendly/serversnag/issues/25)) ([5117db3](https://github.com/developer-friendly/serversnag/commit/5117db3762313f48875e1bd4de4296f7903ed0eb))
+
 ## [1.4.0](https://github.com/developer-friendly/serversnag/compare/v1.3.0...v1.4.0) (2026-12-07)
 
 
