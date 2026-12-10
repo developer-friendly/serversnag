@@ -99,6 +99,7 @@ export interface OrderFacts {
   provider: string;
   name: string;
   city: string;
+  /** The cell's price as the API labelled it ("€4.49/mo"), empty when it has none. */
   price: string;
   state: CellState;
   lead: string;
@@ -112,7 +113,7 @@ export interface OrderFacts {
 // opens the alert form instead, so it has no sentence. stale only chooses
 // between the two unconfirmed sentences; lead is used as the cell shows it.
 export function orderSentence(f: OrderFacts): string {
-  const p = priceLabel(f.price);
+  const p = f.price;
   const at = p ? ` at ${p}` : "";
   const where = `${f.phrases.where} shows whether it still is.`;
   switch (f.state) {
@@ -152,11 +153,6 @@ export function legendEntries(cells: CellBody[], providerName: string, stale = f
   ];
 }
 
-// priceLabel and specsLine mirror the alert text (internal/notify/format.go).
-export function priceLabel(gross: string): string {
-  const f = Number.parseFloat(gross);
-  return Number.isFinite(f) && f > 0 ? `€${f.toFixed(2)}/mo` : "";
-}
-
+// specsLine mirrors the alert text (Hetzner's Specs in internal/provider/hetzner).
 export const specsLine = (t: ServerTypeBody) =>
   `${t.cores} vCPU ${t.architecture === "arm" ? "Arm64" : "x86"} · ${t.memory_gb} GB RAM · ${t.disk_gb} GB disk`;

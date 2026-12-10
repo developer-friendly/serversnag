@@ -1,5 +1,5 @@
 // The board and its order panel, rendered to HTML as the pre-render does:
-// Hetzner's must read as before, OVHcloud's shows what Hetzner's lacks.
+// both providers price their rows alike; OVHcloud's also has ranges to pick.
 import { describe, expect, it } from "vitest";
 import { createSSRApp, defineComponent, h, type Component } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -39,15 +39,30 @@ const ariaLabels = (html: string) => [...html.matchAll(/aria-label="([^"]*)"/g)]
 const rowNames = (html: string) => [...html.matchAll(/class="type"[^>]*>([^<]*)</g)].map((m) => m[1]);
 
 describe("AvailabilityBoard on Hetzner's board", () => {
-  it("has no controls, group heading, price column or small print", async () => {
+  it("has no controls, group heading or small print", async () => {
     const html = await board(hetznerBoard(), "hetzner");
     expect(html).not.toContain("aria-pressed");
     expect(html).not.toContain('role="group"');
     expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain("Orderable only");
     expect(html).not.toContain("<h3");
-    expect(html).not.toContain("Per month");
     expect(html).not.toContain("Plan ");
+  });
+
+  it("prices each row like OVHcloud's board, \"from\" where locations differ", async () => {
+    const html = await board(hetznerBoard(), "hetzner");
+    expect(html).toContain('<th scope="col" class="price"');
+    expect(text(html)).toContain("Server type Per month Falkenstein fsn1 Nuremberg nbg1");
+    expect(text(html)).toContain("CAX11 2 vCPU Arm64 · 4 GB RAM · 40 GB disk €3.79 now –");
+    expect(text(html)).toContain("CAX21 4 vCPU Arm64 · 8 GB RAM · 80 GB disk from €6.49 out 2h ago");
+  });
+
+  it("has no price column while the API sends no row price", async () => {
+    const data = hetznerBoard();
+    const unpriced = { ...data, groups: data.groups?.map((g) => ({ ...g, priced: false, rows: g.rows.map((r) => ({ ...r, price: "" })) })) };
+    const html = await board(unpriced, "hetzner");
+    expect(html).not.toContain("Per month");
+    expect(text(html)).toContain("CAX11 2 vCPU Arm64 · 4 GB RAM · 40 GB disk now –");
   });
 
   it("reads today's legend, word for word", async () => {
@@ -71,12 +86,12 @@ describe("AvailabilityBoard on Hetzner's board", () => {
     const html = await board(hetznerBoard(), "hetzner");
     expect(html).toMatch(/role="region" aria-label="Availability by server type and location" tabindex="0"/);
     expect(html).toContain('<th scope="col" class="corner"');
-    expect(text(html)).toContain("Server type Falkenstein fsn1 Nuremberg nbg1");
+    expect(text(html)).toContain("Server type Per month Falkenstein fsn1 Nuremberg nbg1");
     expect(rowNames(html)).toEqual(["CAX11", "CAX21"]);
     expect(html).toContain('href="/types/cax11/"');
     expect(html).toContain('href="/types/cax21/"');
-    expect(text(html)).toContain("CAX11 2 vCPU Arm64 · 4 GB RAM · 40 GB disk now –");
-    expect(text(html)).toContain("CAX21 4 vCPU Arm64 · 8 GB RAM · 80 GB disk out 2h ago");
+    expect(text(html)).toContain("CAX11 2 vCPU Arm64 · 4 GB RAM · 40 GB disk €3.79 now –");
+    expect(text(html)).toContain("CAX21 4 vCPU Arm64 · 8 GB RAM · 80 GB disk from €6.49 out 2h ago");
     expect(ariaLabels(html)).toEqual([
       "Availability by server type and location",
       "CAX11 orderable in Falkenstein: create it",
@@ -156,7 +171,6 @@ describe("CellActions", () => {
     expect(html).toMatch(/<a class="btn btn--primary" href="https:\/\/console\.hetzner\.com\/create\/server\?type=cax11&amp;location=fsn1"[^>]*>Create in Hetzner Console<\/a>/);
     expect(html).toContain(">hcloud server create --type cax11 --location fsn1 --image debian-13 --name snagged</code>");
     expect(text(html)).toContain("Copy hcloud command");
-    expect(html).not.toContain("Plan ");
     expect(html).not.toContain("in stock");
   });
 
@@ -166,6 +180,21 @@ describe("CellActions", () => {
     expect(text(html)).toContain(
       "Hetzner last reported CAX11 orderable in Falkenstein at €3.79/mo <1m ago, and has not answered since. The console shows whether it still is.",
     );
+  });
+
+  it("on Hetzner, prices the cell itself and says what the price includes", async () => {
+    const data = hetznerBoard();
+    const html = await panel(data, "hetzner", cellOf(data, "cax11", "fsn1"));
+    expect(text(html)).toContain("Hetzner reports CAX11 orderable in Falkenstein at €3.79/mo. Create it soon");
+    expect(text(html)).toContain("Plan cax11. The price excludes VAT.");
+  });
+
+  it("leaves the price out of the sentence when the API sends no label", async () => {
+    const data = hetznerBoard();
+    const { price_label: _, ...bare } = cellOf(data, "cax11", "fsn1");
+    const html = await panel(data, "hetzner", bare);
+    expect(text(html)).toContain("Hetzner reports CAX11 orderable in Falkenstein. Create it soon");
+    expect(text(html)).not.toContain("/mo");
   });
 
   it("keeps the sentence it opened with when the board stops being stale", async () => {

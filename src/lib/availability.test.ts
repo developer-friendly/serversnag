@@ -5,7 +5,6 @@ import {
   cellLook,
   legendEntries,
   orderSentence,
-  priceLabel,
   relativeTime,
   specsLine,
   type CellLook,
@@ -73,11 +72,6 @@ describe("relativeTime", () => {
 });
 
 describe("labels", () => {
-  it("formats Hetzner's gross price like the alerts", () => {
-    expect(priceLabel("17.4900000000000000")).toBe("€17.49/mo");
-    expect(priceLabel("")).toBe("");
-    expect(priceLabel("0")).toBe("");
-  });
   it("summarizes a server type's specs", () => {
     const t = { name: "cax21", description: "CAX21", cores: 4, memory_gb: 8, disk_gb: 80, architecture: "arm", cpu_type: "shared", category: "cost_optimized" };
     expect(specsLine(t)).toBe("4 vCPU Arm64 · 8 GB RAM · 80 GB disk");
@@ -169,7 +163,7 @@ describe("orderSentence", () => {
     provider: "Hetzner",
     name: "CAX21",
     city: "Falkenstein",
-    price: "4.49",
+    price: "€4.49/mo",
     state: "in_stock",
     lead: "",
     since: "",
@@ -178,7 +172,7 @@ describe("orderSentence", () => {
     ...over,
   });
   const ovh = (over: Partial<OrderFacts> = {}): OrderFacts =>
-    hetzner({ provider: "OVHcloud", name: "KS-A", city: "Singapore", price: "67.64", phrases: { soon: "Order it soon", where: "OVHcloud's site" }, ...over });
+    hetzner({ provider: "OVHcloud", name: "KS-A", city: "Singapore", price: "€67.64/mo", phrases: { soon: "Order it soon", where: "OVHcloud's site" }, ...over });
 
   it("says Hetzner's two sentences as today, character for character", () => {
     expect(orderSentence(hetzner())).toBe(
@@ -208,11 +202,16 @@ describe("orderSentence", () => {
       "OVHcloud last reported KS-A orderable in Singapore at €67.64/mo 5m ago, and has not answered since. OVHcloud's site shows whether it still is.",
     );
   });
+  it("writes the price as the API labelled it, whatever the currency", () => {
+    expect(orderSentence(hetzner({ price: "$4.49/mo" }))).toBe(
+      "Hetzner reports CAX21 orderable in Falkenstein at $4.49/mo. Create it soon: it can sell out again before your order goes through.",
+    );
+  });
   it("uses stale only to choose between the unconfirmed sentences", () => {
     expect(orderSentence(ovh({ stale: true }))).toBe(orderSentence(ovh()));
   });
   it("words later with the lead time as given", () => {
-    expect(orderSentence(ovh({ state: "later", city: "Warsaw", lead: "72h", price: "258.29" }))).toBe(
+    expect(orderSentence(ovh({ state: "later", city: "Warsaw", lead: "72h", price: "€258.29/mo" }))).toBe(
       "OVHcloud reports KS-A not in stock in Warsaw. An order placed now is delivered in about 72h, at €258.29/mo.",
     );
   });

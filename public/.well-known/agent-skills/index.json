@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Answer whether a Hetzner Cloud server type is orderable in a location right now, and how often it comes back, from ServerSnag's public read API.",
       "url": "https://serversnag.com/.well-known/agent-skills/hetzner-availability/SKILL.md",
-      "digest": "sha256:2c04e4a3552e07e48036848d62f08c0f3d0132be8f2f4e47097cb5675dbf4bdd"
+      "digest": "sha256:aa75a102e0ad5bd36838579ee8ec80ef59a297b8e4c20e732c710c9eac1cc001"
     }
   ]
 }

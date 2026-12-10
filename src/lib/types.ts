@@ -39,6 +39,8 @@ export interface CellBody {
   changed_at: string;
   last_available_at: string | null;
   price_monthly: string;
+  /** The price as a person reads it, "€5.99/mo"; empty when there is none. Absent from an API older than the field. */
+  price_label?: string;
   provider?: string;
   /** available, low, unavailable or unknown; absent when the provider states none. */
   stock?: string;
@@ -56,7 +58,7 @@ export interface CellBody {
 export interface RowBody {
   name: string;
   specs: string;
-  /** "€20.90", "from €67.64", or empty when the provider shows no row price. */
+  /** "€20.90", "from €67.64", or empty when the row has no price to show. */
   price: string;
   orderable: boolean;
   /** The row's plan codes, ascending. */

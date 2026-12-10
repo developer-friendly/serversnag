@@ -27,7 +27,7 @@ const sentence = computed(() =>
         provider: props.providerName,
         name: props.row.name,
         city: props.location.city,
-        price: props.cell.price_monthly,
+        price: props.cell.price_label ?? "",
         state: props.cell.state,
         lead: props.label,
         since: props.label,
