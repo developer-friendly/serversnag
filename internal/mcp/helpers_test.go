@@ -27,12 +27,13 @@ type cellSpec struct {
 }
 
 func cell(p provider.ID, typ, loc string, ok bool) availability.Cell {
-	return availability.Cell{Pair: availability.Pair{Provider: p, ServerType: typ, Location: loc}, Available: ok, ChangedAt: now.Add(-time.Hour)}
+	return availability.Cell{Pair: availability.Pair{Provider: p, ServerType: typ, Location: loc}, Available: ok, ChangedAt: now.Add(-time.Hour), PriceMonthly: "4.4900000000000000"}
 }
 
 // snapOf builds a Hetzner snapshot whose types and locations are those of its cells.
 func snapOf(id provider.ID, specs ...cellSpec) availability.Snapshot {
-	s := availability.Snapshot{Provider: id, CheckedAt: now.Add(-3 * time.Second), Cells: []availability.Cell{}}
+	s := availability.Snapshot{Provider: id, CheckedAt: now.Add(-3 * time.Second), Cells: []availability.Cell{},
+		Prices: provider.Prices{Currency: "EUR", Note: "The price excludes VAT."}}
 	types, locs := map[string]bool{}, map[string]bool{}
 	for _, c := range specs {
 		s.Cells = append(s.Cells, cell(id, c.typ, c.loc, c.available))

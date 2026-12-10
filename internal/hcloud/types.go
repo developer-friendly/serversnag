@@ -90,3 +90,14 @@ type pagination struct {
 type locationsPage struct {
 	Locations []Location `json:"locations"`
 }
+
+// Pricing is what the token's account is charged in: Hetzner prices every
+// answer in the currency and at the VAT rate of the project's owner.
+type Pricing struct {
+	Currency string `json:"currency"` // ISO 4217: "EUR"
+	VATRate  string `json:"vat_rate"` // percent, a decimal string: "19.00"
+}
+
+type pricingPage struct {
+	Pricing Pricing `json:"pricing"`
+}

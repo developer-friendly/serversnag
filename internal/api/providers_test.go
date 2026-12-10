@@ -56,6 +56,7 @@ func elsewherePair(t, l string) availability.Pair {
 func elsewhereSnapshot() availability.Snapshot {
 	return availability.Snapshot{
 		Provider:  elsewhere,
+		Prices:    provider.Prices{Currency: "USD"},
 		CheckedAt: now.Add(-40 * time.Second),
 		Types:     []provider.Product{{Name: "plan1", Description: "Plan One", Cores: 8, MemoryGB: 32, DiskGB: 960, Architecture: "x86", Category: "budget"}},
 		Locations: []provider.Location{{Name: "gra", City: "Gravelines", Country: "FR"}},
@@ -170,6 +171,10 @@ func TestNewFieldsPresent(t *testing.T) {
 	if got.ServerTypes[0].Provider != "hetzner" {
 		t.Fatalf("type %+v", got.ServerTypes[0])
 	}
+	// Every board says what it charges in, and every cell reads its price.
+	if got.Currency != "EUR" || cell.PriceLabel == "" || strings.Count(raw, `"price_label"`) != len(got.Cells) || !strings.Contains(raw, `"currency":"EUR"`) {
+		t.Errorf("hetzner: currency %q, label %q, %d labels for %d cells", got.Currency, cell.PriceLabel, strings.Count(raw, `"price_label"`), len(got.Cells))
+	}
 	// Nothing to say is said by leaving the key out.
 	for _, key := range []string{`"lead_time"`, `"stock"`} {
 		if strings.Contains(raw, key) {
@@ -178,7 +183,11 @@ func TestNewFieldsPresent(t *testing.T) {
 	}
 
 	raw = get(t, h, "/api/v1/availability?provider=elsewhere").Body.String()
-	cell = decode[AvailabilityResponse](t, []byte(raw)).Cells[0]
+	got = decode[AvailabilityResponse](t, []byte(raw))
+	cell = got.Cells[0]
+	if got.Currency != "USD" || got.PriceNote != "" || cell.PriceLabel != "$12.29/mo" || got.Groups[0].Rows[0].Price != "$12.29" || !got.Groups[0].Priced {
+		t.Errorf("elsewhere: currency %q, note %q, label %q, group %+v", got.Currency, got.PriceNote, cell.PriceLabel, got.Groups[0])
+	}
 	if cell.Provider != "elsewhere" || cell.Stock != "low" || cell.LeadTime != "24H" || cell.PriceMonthly != "12.29" ||
 		cell.OrderURL != "https://elsewhere.example/order/plan1?in=gra" || cell.Command != "" {
 		t.Fatalf("elsewhere cell %+v", cell)
@@ -347,7 +356,7 @@ func TestSamplePairFromWatchProvider(t *testing.T) {
 	}
 	a := snd.sent[0]
 	if a.Provider != "elsewhere" || a.ServerType != "plan1" || a.Location != "gra" || a.City != "Gravelines" || !a.Test ||
-		a.OrderLabel != "Order at Elsewhere" || a.OrderURL != "https://elsewhere.example/order/plan1?in=gra" || a.Command != "" || a.PriceMonthly != "12.29" {
+		a.OrderLabel != "Order at Elsewhere" || a.OrderURL != "https://elsewhere.example/order/plan1?in=gra" || a.Command != "" || a.Price != "$12.29/mo" {
 		t.Fatalf("test alert %+v", a)
 	}
 

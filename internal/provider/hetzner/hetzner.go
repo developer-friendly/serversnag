@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -26,6 +27,7 @@ const (
 type Client interface {
 	ServerTypes(ctx context.Context) ([]hcloud.ServerType, hcloud.RateLimit, error)
 	Locations(ctx context.Context) ([]hcloud.Location, error)
+	Pricing(ctx context.Context) (hcloud.Pricing, error)
 }
 
 // Adapter is Hetzner Cloud as a provider.
@@ -37,6 +39,8 @@ type Adapter struct {
 	mu            sync.Mutex
 	locations     []hcloud.Location
 	nextLocations time.Time
+	prices        provider.Prices
+	nextPrices    time.Time
 }
 
 // New builds the adapter.
@@ -81,11 +85,12 @@ func (a *Adapter) Command(product, location string) string {
 	return "hcloud server create --type " + product + " --location " + location + " --image debian-13 --name snagged"
 }
 
-// Observe fetches the server types and folds in the location names, which
-// are refreshed every six hours. A failed location refresh never fails the
-// poll: the last list is used, or none.
+// Observe fetches the server types and folds in the location names and what
+// the prices include, both refreshed every six hours. A failed refresh never
+// fails the poll: the last answer is used, or none.
 func (a *Adapter) Observe(ctx context.Context) (provider.Observation, error) {
 	locations := a.refreshLocations(ctx)
+	prices := a.refreshPrices(ctx)
 	types, rl, err := a.client.ServerTypes(ctx)
 	budget := provider.Budget{Limit: rl.Limit, Remaining: rl.Remaining}
 	var rle *hcloud.RateLimitedError
@@ -100,7 +105,45 @@ func (a *Adapter) Observe(ctx context.Context) (provider.Observation, error) {
 	}
 	obs := FromWire(types, locations)
 	obs.Budget = budget
+	obs.Prices = prices
 	return obs, nil
+}
+
+// refreshPrices asks what the prices include, as often as the locations. A
+// failure never fails the poll: the last answer is used, or none, and then no
+// price is written out until Hetzner says.
+func (a *Adapter) refreshPrices(ctx context.Context) provider.Prices {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := a.now()
+	if now.Before(a.nextPrices) {
+		return a.prices
+	}
+	p, err := a.client.Pricing(ctx)
+	if err != nil {
+		a.log.Warn().Err(err).Msg("refresh hetzner pricing")
+		a.nextPrices = now.Add(locationsRetry)
+		return a.prices
+	}
+	a.prices, a.nextPrices = provider.Prices{}, now.Add(locationsEvery)
+	if c := strings.ToUpper(strings.TrimSpace(p.Currency)); c != "" {
+		a.prices = provider.Prices{Currency: c, Note: priceNote(p.VATRate)}
+	}
+	return a.prices
+}
+
+// priceNote says whether the gross prices Hetzner gives the account hold VAT.
+// A rate that cannot be read says nothing.
+func priceNote(vatRate string) string {
+	r, err := strconv.ParseFloat(vatRate, 64)
+	switch {
+	case err != nil || math.IsNaN(r) || math.IsInf(r, 0) || r < 0:
+		return ""
+	case r == 0:
+		return "The price excludes VAT."
+	default:
+		return "The price includes " + strconv.FormatFloat(r, 'f', -1, 64) + "% VAT."
+	}
 }
 
 func (a *Adapter) refreshLocations(ctx context.Context) []hcloud.Location {

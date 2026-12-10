@@ -9,7 +9,7 @@ import (
 
 var sample = Alert{
 	EventID: 1, ServerType: "cax21", Location: "fsn1", City: "Falkenstein", Name: "CAX21",
-	Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", PriceMonthly: "4.4900000000",
+	Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", Price: "€4.49/mo",
 	DetectedAt: time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC),
 }
 
@@ -27,9 +27,15 @@ func TestFormat(t *testing.T) {
 		t.Errorf("SpecsLine with a lead time = %q", got)
 	}
 	x86 := sample
-	x86.Specs, x86.PriceMonthly = "4 vCPU x86 · 8 GB RAM · 80 GB disk", ""
+	x86.Specs, x86.Price = "4 vCPU x86 · 8 GB RAM · 80 GB disk", ""
 	if got := SpecsLine(x86); got != "4 vCPU x86 · 8 GB RAM · 80 GB disk · seen 14:02:07 UTC" {
 		t.Errorf("SpecsLine without price = %q", got)
+	}
+	// The price is written as its provider's board writes it, whatever the currency.
+	usd := sample
+	usd.Price = "$4.49/mo"
+	if got := SpecsLine(usd); got != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · $4.49/mo · seen 14:02:07 UTC" {
+		t.Errorf("SpecsLine in dollars = %q", got)
 	}
 }
 

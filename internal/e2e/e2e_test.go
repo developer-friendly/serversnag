@@ -302,3 +302,55 @@ func TestReplayAfterRestartCarriesSpecs(t *testing.T) {
 		t.Fatalf("replayed alert %s", body)
 	}
 }
+
+// Hetzner's board is priced like any other: a price per row, a label per
+// cell, and what the price includes, as the account's pricing says.
+func TestHetznerBoardIsPriced(t *testing.T) {
+	h := start(t, nil)
+	ready(t, h)
+	var board struct {
+		Body struct {
+			PriceNote string `json:"price_note"`
+			Currency  string `json:"currency"`
+			Cells     []struct {
+				ServerType   string `json:"server_type"`
+				Location     string `json:"location"`
+				PriceMonthly string `json:"price_monthly"`
+				PriceLabel   string `json:"price_label"`
+			} `json:"cells"`
+			Groups []struct {
+				Priced bool `json:"priced"`
+				Rows   []struct {
+					Name  string `json:"name"`
+					Price string `json:"price"`
+				} `json:"rows"`
+			} `json:"groups"`
+		} `json:"body"`
+	}
+	if !waitFor(t, 5*time.Second, func() bool {
+		raw := call(t, h.app.Handler(), http.MethodGet, "/api/v1/availability", h.cfg.SiteURL)
+		return json.Unmarshal(raw, &board) == nil && board.Body.Currency != ""
+	}) {
+		t.Fatal("Hetzner's board never said what it charges in")
+	}
+	b := board.Body
+	if b.Currency != "EUR" || b.PriceNote != "The price excludes VAT." || len(b.Groups) != 1 || !b.Groups[0].Priced {
+		t.Fatalf("currency %q, note %q, groups %+v", b.Currency, b.PriceNote, b.Groups)
+	}
+	prices := map[string]string{}
+	for _, r := range b.Groups[0].Rows {
+		prices[r.Name] = r.Price
+	}
+	// CAX21 costs the same everywhere; CPX22 costs more outside Europe.
+	if prices["CAX21"] != "€10.49" || prices["CPX22"] != "from €16.49" {
+		t.Fatalf("row prices %v", prices)
+	}
+	for _, c := range b.Cells {
+		if c.PriceLabel == "" || strings.Contains(c.PriceMonthly, "€") {
+			t.Fatalf("cell %+v", c)
+		}
+		if c.ServerType == "cax21" && c.Location == "fsn1" && (c.PriceLabel != "€10.49/mo" || c.PriceMonthly != "10.4900000000000000") {
+			t.Fatalf("cax21@fsn1 %+v", c)
+		}
+	}
+}

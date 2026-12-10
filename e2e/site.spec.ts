@@ -74,6 +74,11 @@ test("the board renders live with a sold-out cell", async ({ page }) => {
   await live(page);
   // Arm64 leads the board.
   await expect(page.locator("tbody th[scope=row] .type").first()).toHaveText("CAX11");
+  // Priced like every provider's board: one price per row, "from" where locations differ.
+  const table = page.getByRole("region", { name: "Availability by server type and location" });
+  await expect(table.getByRole("columnheader", { name: "Per month" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /CAX21/ })).toContainText("€10.49");
+  await expect(table.getByRole("row", { name: /CPX22/ })).toContainText("from €16.49");
 });
 
 const setupLink = (d: unknown) => "/#setup=" + Buffer.from(JSON.stringify(d)).toString("base64url");
@@ -239,6 +244,9 @@ test("a comeback turns the cell live and reaches the webhook, signed", async ({ 
   }).toPass({ timeout: 10_000 });
 
   await cell.click();
+  const panel = page.getByRole("dialog", { name: "CAX21 in Falkenstein" });
+  await expect(panel).toContainText("Hetzner reports CAX21 orderable in Falkenstein at €10.49/mo. Create it soon");
+  await expect(panel).toContainText("Plan cax21. The price excludes VAT.");
   await expect(page.getByRole("link", { name: "Create in Hetzner Console" })).toHaveAttribute(
     "href",
     "https://console.hetzner.com/create/server?type=cax21&location=fsn1",

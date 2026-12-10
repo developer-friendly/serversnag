@@ -194,3 +194,21 @@ func TestLocations(t *testing.T) {
 		t.Fatalf("fsn1 %+v", fsn1)
 	}
 }
+
+func TestPricingParsesFixture(t *testing.T) {
+	body := fixture(t, "pricing.json")
+	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/pricing" {
+			t.Errorf("path %q", r.URL.Path)
+		}
+		w.Write(body)
+	})
+	p, err := c.Pricing(context.Background())
+	if err != nil || p != (Pricing{Currency: "EUR", VATRate: "19.00"}) {
+		t.Fatalf("pricing %+v, %v", p, err)
+	}
+	down := serve(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) })
+	if _, err := down.Pricing(context.Background()); err == nil {
+		t.Fatal("a failed answer must be an error")
+	}
+}

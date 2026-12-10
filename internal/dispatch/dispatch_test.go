@@ -133,6 +133,7 @@ var adapters = map[provider.ID]provider.Adapter{provider.Hetzner: hetzner.New(ni
 
 func snap(provider.ID) availability.Snapshot {
 	return availability.Snapshot{
+		Prices:    provider.Prices{Currency: "EUR"},
 		Types:     []provider.Product{{Name: "cax21", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "arm"}},
 		Locations: []provider.Location{{Name: "fsn1", City: "Falkenstein"}, {Name: "nbg1", City: "Nuremberg"}, {Name: "hel1", City: "Helsinki"}},
 		Cells:     []availability.Cell{{Pair: availability.Pair{Provider: provider.Hetzner, ServerType: "cax21", Location: "fsn1"}, PriceMonthly: "4.49"}},
@@ -553,7 +554,7 @@ func TestLinksFilled(t *testing.T) {
 			a.UnsubscribeURL != "https://api.serversnag.com/api/v1/unsubscribe?t="+tok.Token(token.PurposeUnsubscribe, 812345678901234567) {
 			t.Fatalf("links %q %q", a.ManageURL, a.UnsubscribeURL)
 		}
-		if a.City != "Falkenstein" || a.Specs != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk" || a.PriceMonthly != "4.49" || a.Name != "CAX21" {
+		if a.City != "Falkenstein" || a.Specs != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk" || a.Price != "€4.49/mo" || a.Name != "CAX21" {
 			t.Fatalf("alert facts %+v", a)
 		}
 	})
@@ -597,7 +598,7 @@ func TestAlertForFillsProviderFields(t *testing.T) {
 	a := AlertFor(snap(provider.Hetzner), adapters[provider.Hetzner], c)
 	want := notify.Alert{
 		EventID: 1, ServerType: "cax21", Location: "fsn1", City: "Falkenstein", Name: "CAX21", Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk",
-		PriceMonthly: "4.49", DetectedAt: c.At,
+		Price: "€4.49/mo", DetectedAt: c.At,
 		Provider: "hetzner", ProviderName: "Hetzner",
 		OrderURL:   "https://console.hetzner.com/create/server?type=cax21&location=fsn1",
 		OrderLabel: "Create in Hetzner Console",
@@ -646,6 +647,7 @@ func TestAlertForCarriesLeadTime(t *testing.T) {
 // ovhSnap is an OVHcloud board with KS-1 in stock in fra.
 func ovhSnap() availability.Snapshot {
 	return availability.Snapshot{
+		Prices:    provider.Prices{Currency: "EUR"},
 		Types:     []provider.Product{{Name: "24sk102", Description: "KS-1", CPUType: "Intel Xeon-D 1520", Cores: 4, MemoryGB: 32, DiskGB: 4000, Architecture: "x86"}},
 		Locations: []provider.Location{{Name: "fra", City: "Frankfurt"}},
 		Cells:     []availability.Cell{{Pair: availability.Pair{Provider: provider.OVH, ServerType: "24sk102", Location: "fra"}, PriceMonthly: "20.90"}},
@@ -678,6 +680,23 @@ func TestAlertForHetznerUnchanged(t *testing.T) {
 	}
 	if got := notify.SpecsLine(a); got != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €4.49/mo · seen 14:02:07 UTC" {
 		t.Errorf("SpecsLine = %q", got)
+	}
+}
+
+// Until its provider has said what it charges in, an alert names no price:
+// a symbol is never guessed. In dollars, it reads in dollars.
+func TestAlertForUnknownCurrency(t *testing.T) {
+	c := change(1, "fsn1")
+	c.At = time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC)
+	s := snap(provider.Hetzner)
+	s.Prices = provider.Prices{}
+	a := AlertFor(s, adapters[provider.Hetzner], c)
+	if got := notify.SpecsLine(a); a.Price != "" || got != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · seen 14:02:07 UTC" {
+		t.Errorf("Price = %q, SpecsLine = %q", a.Price, got)
+	}
+	s.Prices = provider.Prices{Currency: "USD"}
+	if a := AlertFor(s, adapters[provider.Hetzner], c); a.Price != "$4.49/mo" {
+		t.Errorf("Price in dollars = %q", a.Price)
 	}
 }
 

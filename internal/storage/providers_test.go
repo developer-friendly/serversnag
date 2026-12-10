@@ -372,3 +372,29 @@ func TestWatchProviderRoundTrips(t *testing.T) {
 		t.Fatalf("after replace: %+v, %v", sub.Watches, err)
 	}
 }
+
+// A catalogue keeps what its prices mean; one saved before that had a place
+// loads with none.
+func TestCatalogKeepsPrices(t *testing.T) {
+	sqlDB := openTest(t)
+	ctx := context.Background()
+	st := NewAvailabilityStore(sqlDB)
+	want := availability.Catalog{
+		Products: []provider.Product{{Name: "24sk10"}},
+		Prices:   provider.Prices{Currency: "EUR", Note: "The price includes Irish VAT."},
+	}
+	if err := st.SaveCatalog(ctx, provider.OVH, want); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.LoadCatalog(ctx, provider.OVH)
+	if err != nil || got.Prices != want.Prices {
+		t.Fatalf("read %+v, %v", got.Prices, err)
+	}
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO provider_catalog (provider, body, updated_at) VALUES ('hetzner', '{"products":[],"locations":[]}', '2026-12-01T00:00:00.000Z')`); err != nil {
+		t.Fatal(err)
+	}
+	old, err := st.LoadCatalog(ctx, provider.Hetzner)
+	if err != nil || old.Prices != (provider.Prices{}) {
+		t.Fatalf("a catalogue without prices read %+v, %v", old.Prices, err)
+	}
+}

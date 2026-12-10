@@ -79,6 +79,9 @@ type Observation struct {
 	// Locations may be empty, meaning "unchanged since the last observation".
 	Locations []Location
 	Offers    []Offer
+	// Prices says what the offers' prices mean. Zero means "unchanged since
+	// the last observation".
+	Prices Prices
 	// Retired pairs are being withdrawn by the provider: they leave the board
 	// at once and never alert.
 	Retired []Ref
@@ -107,10 +110,6 @@ type Wording struct {
 	One string
 	// Ranges are the groups of the board, in order; none means one list.
 	Ranges []Range
-	// RowPrices says a board row shows a price.
-	RowPrices bool
-	// PriceNote qualifies the prices shown, empty when there is nothing to say.
-	PriceNote string
 	// AlertNote says what an alert means for this provider, empty when it is
 	// not worth saying.
 	AlertNote string

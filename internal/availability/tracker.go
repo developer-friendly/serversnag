@@ -108,6 +108,8 @@ const StockWithdrawn provider.Stock = "withdrawn"
 type Catalog struct {
 	Products  []provider.Product  `json:"products"`
 	Locations []provider.Location `json:"locations"`
+	// Prices is zero in a catalogue saved before prices had a basis.
+	Prices provider.Prices `json:"prices"`
 }
 
 // name is a pair without its provider: what the store keys a pair by.
@@ -117,6 +119,7 @@ type name struct{ serverType, location string }
 type board struct {
 	products  []provider.Product
 	locations []provider.Location
+	prices    provider.Prices
 	checkedAt time.Time
 	pending   map[Pair]bool // a held mass flip: pair -> state awaiting confirmation
 	saved     []byte        // the catalogue as last saved, to write only on change
@@ -168,7 +171,7 @@ func (t *Tracker) Load(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		b.products, b.locations = cat.Products, cat.Locations
+		b.products, b.locations, b.prices = cat.Products, cat.Locations, cat.Prices
 		if len(cat.Products) > 0 {
 			if b.saved, err = json.Marshal(cat); err != nil {
 				return fmt.Errorf("encode catalog: %w", err)
@@ -202,6 +205,9 @@ func (t *Tracker) Apply(ctx context.Context, id provider.ID, obs provider.Observ
 	b.products = obs.Products
 	if len(obs.Locations) > 0 {
 		b.locations = obs.Locations
+	}
+	if obs.Prices != (provider.Prices{}) {
+		b.prices = obs.Prices
 	}
 	b.checkedAt = now
 	t.saveCatalog(ctx, id, b)
@@ -343,10 +349,10 @@ func describe(c *Cell, o provider.Offer) bool {
 	return true
 }
 
-// saveCatalog persists a provider's products and locations when they changed
+// saveCatalog persists a provider's products, locations and prices when they changed
 // since the last save. Called with t.mu held.
 func (t *Tracker) saveCatalog(ctx context.Context, id provider.ID, b *board) {
-	cat := Catalog{Products: b.products, Locations: b.locations}
+	cat := Catalog{Products: b.products, Locations: b.locations, Prices: b.prices}
 	body, err := json.Marshal(cat)
 	if err != nil {
 		t.log.Error().Err(err).Msg("encode catalog")
