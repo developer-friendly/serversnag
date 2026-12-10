@@ -80,6 +80,15 @@ func (c *Client) Locations(ctx context.Context) ([]Location, error) {
 	return p.Locations, nil
 }
 
+// Pricing returns the currency and VAT rate the prices are given in.
+func (c *Client) Pricing(ctx context.Context) (Pricing, error) {
+	var p pricingPage
+	if _, err := c.get(ctx, "/pricing", &p); err != nil {
+		return Pricing{}, err
+	}
+	return p.Pricing, nil
+}
+
 func (c *Client) get(ctx context.Context, path string, out any) (hdr http.Header, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
 	if err != nil {

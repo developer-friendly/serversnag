@@ -115,12 +115,20 @@ func TestFromWireDeprecatedType(t *testing.T) {
 
 // fakeClient answers like the Hetzner client, as scripted.
 type fakeClient struct {
-	types     []hcloud.ServerType
-	rl        hcloud.RateLimit
-	typesErr  error
-	locs      []hcloud.Location
-	locsErr   error
-	locsCalls int
+	types      []hcloud.ServerType
+	rl         hcloud.RateLimit
+	typesErr   error
+	locs       []hcloud.Location
+	locsErr    error
+	locsCalls  int
+	pricing    hcloud.Pricing
+	priceErr   error
+	priceCalls int
+}
+
+func (f *fakeClient) Pricing(context.Context) (hcloud.Pricing, error) {
+	f.priceCalls++
+	return f.pricing, f.priceErr
 }
 
 func (f *fakeClient) ServerTypes(context.Context) ([]hcloud.ServerType, hcloud.RateLimit, error) {
@@ -248,5 +256,75 @@ func TestHetznerProductNameAndSpecs(t *testing.T) {
 	x86 := provider.Product{Name: "cx22", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "x86"}
 	if got := a.Specs(x86, false); got != "4 vCPU x86 · 8 GB RAM · 80 GB disk" {
 		t.Errorf("Specs(x86) = %q", got)
+	}
+}
+
+// What Hetzner's prices include follows the account the token belongs to.
+func TestObservePrices(t *testing.T) {
+	types, locs := fixture(t)
+	down := errors.New("pricing down")
+	for _, tc := range []struct {
+		name    string
+		pricing hcloud.Pricing
+		err     error
+		want    provider.Prices
+	}{
+		{"no vat", hcloud.Pricing{Currency: "EUR", VATRate: "0.000000"}, nil, provider.Prices{Currency: "EUR", Note: "The price excludes VAT."}},
+		{"german vat", hcloud.Pricing{Currency: "EUR", VATRate: "19.00"}, nil, provider.Prices{Currency: "EUR", Note: "The price includes 19% VAT."}},
+		{"dollars", hcloud.Pricing{Currency: "USD", VATRate: "8.10"}, nil, provider.Prices{Currency: "USD", Note: "The price includes 8.1% VAT."}},
+		{"no rate", hcloud.Pricing{Currency: "EUR"}, nil, provider.Prices{Currency: "EUR"}},
+		{"odd rate", hcloud.Pricing{Currency: "EUR", VATRate: "abc"}, nil, provider.Prices{Currency: "EUR"}},
+		{"negative rate", hcloud.Pricing{Currency: "EUR", VATRate: "-1"}, nil, provider.Prices{Currency: "EUR"}},
+		{"no currency", hcloud.Pricing{VATRate: "19.00"}, nil, provider.Prices{}},
+		{"down", hcloud.Pricing{}, down, provider.Prices{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := New(&fakeClient{types: types, locs: locs, pricing: tc.pricing, priceErr: tc.err}, logger.NopPtr())
+			obs, err := a.Observe(context.Background())
+			if err != nil || len(obs.Offers) == 0 {
+				t.Fatalf("the poll must not fail: err %v, %d offers", err, len(obs.Offers))
+			}
+			if obs.Prices != tc.want {
+				t.Fatalf("prices %+v, want %+v", obs.Prices, tc.want)
+			}
+		})
+	}
+}
+
+func TestPricingRefresh(t *testing.T) {
+	types, locs := fixture(t)
+	now := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	c := &fakeClient{types: types, locs: locs, priceErr: errors.New("pricing down")}
+	a := New(c, logger.NopPtr())
+	a.now = func() time.Time { return now }
+	observe := func() provider.Prices {
+		t.Helper()
+		obs, err := a.Observe(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return obs.Prices
+	}
+	// A failure is retried a minute later, not on every poll.
+	observe()
+	if got := observe(); got != (provider.Prices{}) || c.priceCalls != 1 {
+		t.Fatalf("%+v after %d calls before the retry is due", got, c.priceCalls)
+	}
+	now = now.Add(61 * time.Second)
+	c.pricing, c.priceErr = hcloud.Pricing{Currency: "EUR", VATRate: "0"}, nil
+	want := provider.Prices{Currency: "EUR", Note: "The price excludes VAT."}
+	if got := observe(); got != want || c.priceCalls != 2 {
+		t.Fatalf("after the retry: %+v, %d calls", got, c.priceCalls)
+	}
+	// Good for six hours.
+	now = now.Add(5 * time.Hour)
+	if got := observe(); got != want || c.priceCalls != 2 {
+		t.Fatalf("within six hours: %+v, %d calls", got, c.priceCalls)
+	}
+	// A later failure keeps the last good answer.
+	now = now.Add(2 * time.Hour)
+	c.priceErr = errors.New("pricing down again")
+	if got := observe(); got != want || c.priceCalls != 3 {
+		t.Fatalf("after a failed refresh: %+v, %d calls", got, c.priceCalls)
 	}
 }

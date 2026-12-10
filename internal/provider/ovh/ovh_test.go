@@ -258,6 +258,10 @@ func TestObserve(t *testing.T) {
 		t.Fatalf("%d products, %d locations, budget %+v, %d retired", len(obs.Products), len(obs.Locations), obs.Budget, len(obs.Retired))
 	}
 
+	if want := (provider.Prices{Currency: "EUR", Note: "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown."}); obs.Prices != want {
+		t.Errorf("prices %+v", obs.Prices)
+	}
+
 	// KS-1: one datacenter per status, on its default configuration.
 	ks := offers(obs, "24sk102")
 	want := map[string]provider.Offer{

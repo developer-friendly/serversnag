@@ -68,6 +68,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if _, err := w.Write(s.locations); err != nil {
 			return
 		}
+	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/pricing"):
+		// The account the fixture was recorded with: euros, no VAT (gross == net).
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(`{"pricing":{"currency":"EUR","vat_rate":"0.000000"}}`)); err != nil {
+			return
+		}
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/flip"):
 		// POST /flip?pair=cax21@fsn1 toggles one pair (browser end-to-end runs).
 		typ, loc, ok := strings.Cut(r.URL.Query().Get("pair"), "@")

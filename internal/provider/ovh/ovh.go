@@ -34,6 +34,9 @@ const (
 	// priced in euros.
 	subsidiary = "IE"
 
+	// priceNote is what the catalogue's price for subsidiary holds.
+	priceNote = "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown."
+
 	catalogEvery   = 12 * time.Hour
 	catalogRetry   = 10 * time.Minute
 	requestTimeout = 30 * time.Second
@@ -84,7 +87,7 @@ func (a *Adapter) Wording() provider.Wording {
 			{ID: "rise", Name: "Rise"},
 		},
 		RowPrices: true,
-		PriceNote: "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown.",
+		PriceNote: priceNote,
 		AlertNote: "An alert means OVHcloud reports the advertised configuration deliverable within 24 hours.",
 	}
 }
@@ -180,7 +183,8 @@ func (a *Adapter) Observe(ctx context.Context) (provider.Observation, error) {
 		}
 	}
 
-	obs := provider.Observation{Products: cat.products, Locations: slices.Clone(cat.locations)}
+	// The catalogue is refused unless it is priced in euros.
+	obs := provider.Observation{Products: cat.products, Locations: slices.Clone(cat.locations), Prices: provider.Prices{Currency: "EUR", Note: priceNote}}
 	for _, p := range cat.products {
 		pl := cat.plans[p.Name]
 		e, ok := defaultEntry(pl, byPlan[p.Name])
