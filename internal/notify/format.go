@@ -1,10 +1,6 @@
 package notify
 
-import (
-	"fmt"
-	"strconv"
-	"strings"
-)
+import "strings"
 
 // Title reads "CAX21 available in fsn1".
 func Title(a Alert) string {
@@ -19,20 +15,12 @@ func Title(a Alert) string {
 // the provider's own specs, then price, lead time and when it was seen.
 func SpecsLine(a Alert) string {
 	parts := []string{a.Specs}
-	if p := price(a.PriceMonthly); p != "" {
-		parts = append(parts, p)
+	if a.Price != "" {
+		parts = append(parts, a.Price)
 	}
 	if a.LeadTime != "" {
 		parts = append(parts, "delivery in "+a.LeadTime)
 	}
 	parts = append(parts, "seen "+a.DetectedAt.UTC().Format("15:04:05")+" UTC")
 	return strings.Join(parts, " · ")
-}
-
-func price(gross string) string {
-	f, err := strconv.ParseFloat(gross, 64)
-	if err != nil || f <= 0 {
-		return ""
-	}
-	return fmt.Sprintf("€%.2f/mo", f)
 }

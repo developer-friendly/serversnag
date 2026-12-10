@@ -395,7 +395,7 @@ func AlertFor(s availability.Snapshot, ad provider.Adapter, c availability.Chang
 	a.Name, a.Specs = ad.ProductName(p), ad.Specs(p, false)
 	for _, cell := range s.Cells {
 		if cell.Pair == c.Pair {
-			a.PriceMonthly, a.LeadTime = cell.PriceMonthly, cell.LeadTime
+			a.Price, a.LeadTime = s.Prices.Monthly(cell.PriceMonthly), cell.LeadTime
 		}
 	}
 	for _, l := range s.Locations {

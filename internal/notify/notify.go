@@ -52,7 +52,7 @@ type Alert struct {
 	City           string
 	Name           string // the product as written in a sentence: "CAX21", "KS-1"
 	Specs          string // what the product is, as its provider describes it
-	PriceMonthly   string
+	Price          string // per month, as its provider's board writes it: "€4.49/mo"; empty when unknown
 	DetectedAt     time.Time
 	ManageURL      string
 	UnsubscribeURL string

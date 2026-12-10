@@ -356,7 +356,7 @@ func TestSamplePairFromWatchProvider(t *testing.T) {
 	}
 	a := snd.sent[0]
 	if a.Provider != "elsewhere" || a.ServerType != "plan1" || a.Location != "gra" || a.City != "Gravelines" || !a.Test ||
-		a.OrderLabel != "Order at Elsewhere" || a.OrderURL != "https://elsewhere.example/order/plan1?in=gra" || a.Command != "" || a.PriceMonthly != "12.29" {
+		a.OrderLabel != "Order at Elsewhere" || a.OrderURL != "https://elsewhere.example/order/plan1?in=gra" || a.Command != "" || a.Price != "$12.29/mo" {
 		t.Fatalf("test alert %+v", a)
 	}
 
