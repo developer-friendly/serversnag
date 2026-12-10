@@ -2,7 +2,6 @@
 import type { AltchaWidgetElement } from "altcha";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { site } from "~/shared/site";
 import { useAlertSetup } from "../composables/useAlertSetup";
 import { apiPrefix } from "../lib/api";
 import { trackAltcha } from "../lib/altcha";
@@ -10,6 +9,7 @@ import { channelLabels, addWatches } from "../lib/alertSetup";
 import { track } from "../lib/analytics";
 import { applyDraft, type SetupDraft } from "../lib/draft";
 import { takeSetupDraft } from "../lib/fragment";
+import { providerOf } from "../lib/providers";
 import type { AvailabilityResponse, Watch } from "../lib/types";
 import ChannelPicker from "./ChannelPicker.vue";
 import LinkBox from "./LinkBox.vue";
@@ -38,11 +38,10 @@ const pickerKey = ref(0);
 onMounted(() => {
   void import("altcha");
   const r = takeSetupDraft(router);
-  // Assistants' setup links point at the default provider's page; elsewhere the fragment
-  // is removed and the draft dropped without a word.
-  if (props.provider !== site.defaultProvider) return;
-  if (r.kind === "ignored") notice.value = "That setup link couldn't be used, so the form is empty. Pick what to watch below.";
-  else if (r.kind === "ok") pending.value = r.draft;
+  // A setup link opens the page of the provider it was prepared for: this form
+  // holds that provider's server types only, so any other draft is refused aloud.
+  if (r.kind === "ok" && r.draft.watches.every((w) => providerOf(w) === props.provider)) pending.value = r.draft;
+  else if (r.kind !== "none") notice.value = "That setup link couldn't be used, so the form is empty. Pick what to watch below.";
 });
 
 watch(

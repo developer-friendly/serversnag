@@ -43,8 +43,6 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 function parseWatch(v: unknown): Watch | null {
   if (!isObject(v)) return null;
   const { server_type, location, provider = "hetzner" } = v;
-  // prepare_alert only emits Hetzner drafts: a link for anything else is not ours.
-  if (provider !== "hetzner") return null;
   if (typeof server_type !== "string" || !nameRe.test(server_type)) return null;
   if (typeof location !== "string" || !nameRe.test(location)) return null;
   if (typeof provider !== "string" || !providerRe.test(provider)) return null;

@@ -10,6 +10,11 @@ describe("providers", () => {
     expect(providerById("nope")).toBeUndefined();
   });
 
+  // The MCP server builds setup links from this rule alone (SetupURL in internal/mcp/draft.go).
+  it("serves the default provider at the root and every other one at /<id>/", () => {
+    for (const p of site.providers) expect(p.path).toBe(p.id === site.defaultProvider ? "/" : `/${p.id}/`);
+  });
+
   it("reads a watch without a provider as the default provider's", () => {
     expect(providerOf({ server_type: "a", location: "b" })).toBe("hetzner");
     expect(providerOf({ server_type: "a", location: "b", provider: "ovh" })).toBe("ovh");

@@ -10,6 +10,7 @@ import (
 	"github.com/goccy/go-json"
 
 	"github.com/developer-friendly/serversnag/internal/models"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 const (
@@ -69,12 +70,17 @@ func DecodeDraft(fragment string) (Draft, error) {
 	return d, nil
 }
 
-// SetupURL returns siteURL + "/#setup=" + the encoded draft; siteURL has no
-// trailing slash, like the manage URL.
-func SetupURL(siteURL string, d Draft) (string, error) {
+// SetupURL returns the provider's page on the site with the encoded draft in
+// its fragment: the home page for Hetzner, /<id>/ for any other provider.
+// siteURL has no trailing slash, like the manage URL.
+func SetupURL(siteURL string, id provider.ID, d Draft) (string, error) {
 	f, err := EncodeDraft(d)
 	if err != nil {
 		return "", err
 	}
-	return siteURL + "/#setup=" + f, nil
+	page := "/"
+	if id != provider.Hetzner {
+		page = "/" + string(id) + "/"
+	}
+	return siteURL + page + "#setup=" + f, nil
 }

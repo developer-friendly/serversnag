@@ -37,9 +37,13 @@ const (
 	descServerType   = "One server type: its specs, its cell in every location and its 30-day history of how often and how long it was orderable. " + staleNote
 	descProviders    = "The providers tracked here and how many server types each board holds."
 	descPrepareAlert = "Prepare an alert and get a link: nothing is created, the person opens the link, reviews it and presses \"Turn on alerts\". " +
-		"Alerts exist for Hetzner only. Prefer ntfy, email or Telegram; webhook, Discord and Slack targets are secret URLs that pass through chat history. " +
+		"One link holds one provider's alert: call it once for each provider. Prefer ntfy, email or Telegram; webhook, Discord and Slack targets are secret URLs that pass through chat history. " +
 		"Telegram and web push ignore a target (the person links them on the site)."
 )
+
+// msgOneProvider refuses a draft that mixes providers: a link opens one
+// provider's page, and that page's form holds that provider's server types.
+const msgOneProvider = "One link holds one provider's alert. Call prepare_alert once for each provider."
 
 // tools holds the handlers; each reads the in-memory board only.
 type tools struct{ Deps }
@@ -75,7 +79,7 @@ type ProvidersIn struct{}
 
 // WatchIn is one server type and location to watch.
 type WatchIn struct {
-	Provider   string `json:"provider,omitempty" jsonschema:"hetzner (the default); alerts exist for Hetzner only"`
+	Provider   string `json:"provider,omitempty" jsonschema:"provider id, default hetzner (see list_providers); the same for every watch in one call"`
 	ServerType string `json:"server_type" jsonschema:"server type name from get_availability"`
 	Location   string `json:"location" jsonschema:"location code from get_availability, or * for any location"`
 }
@@ -219,10 +223,16 @@ func (t *tools) prepareAlert(_ context.Context, _ *sdk.CallToolRequest, in Prepa
 		return bad(httperr.MsgChannelDisabled)
 	}
 	raw := make([]models.Watch, len(in.Watches))
+	id := provider.Hetzner
 	for i, w := range in.Watches {
-		if p := norm(w.Provider); p != "" && p != string(provider.Hetzner) {
+		p := provider.ID(cmp.Or(norm(w.Provider), string(provider.Hetzner)))
+		if _, tracked := t.Adapters[p]; !tracked {
 			return bad(httperr.MsgUnknownProvider)
 		}
+		if i > 0 && p != id {
+			return bad(msgOneProvider)
+		}
+		id = p
 		raw[i] = models.Watch{Provider: w.Provider, ServerType: w.ServerType, Location: w.Location}
 	}
 	watches, msg, _ := api.ValidateWatches(t.Snapshot, t.Adapters, raw, nil)
@@ -255,7 +265,7 @@ func (t *tools) prepareAlert(_ context.Context, _ *sdk.CallToolRequest, in Prepa
 	if len(target) > notify.MaxTargetLen {
 		return bad(httperr.MsgInvalidTarget)
 	}
-	link, err := SetupURL(t.Cfg.SiteURL, Draft{V: DraftVersion, Channel: string(ch), Target: target, Watches: watches})
+	link, err := SetupURL(t.Cfg.SiteURL, id, Draft{V: DraftVersion, Channel: string(ch), Target: target, Watches: watches})
 	if errors.Is(err, ErrDraftTooLarge) {
 		// A target full of JSON-escaped characters can still overflow the link.
 		return bad(httperr.MsgInvalidTarget)
