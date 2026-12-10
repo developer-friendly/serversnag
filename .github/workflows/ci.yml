@@ -12,7 +12,7 @@ permissions: {}
 
 # Only pull requests share a group (a new push cancels the old run). Every
 # push to main gets its own run: a pending run that GitHub replaced would take
-# its changes' site deploy with it.
+# a release, and the site deploy that goes with it, down with it.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -113,7 +113,8 @@ jobs:
 
   # The job that installs and runs the dependency tree holds a read-only token
   # and no secret. It hands the built site over as a Pages artifact; the
-  # deploy job below runs no package code at all.
+  # deploy job below runs no package code at all. Every push to main uploads
+  # the artifact; only a release deploys it.
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -141,11 +142,14 @@ jobs:
           include-hidden-files: true
 
   # Publishes the site with GitHub Pages: no secret, no checkout, no install.
-  # Only a push to main reaches it, and only where the repository variable
-  # PAGES_DEPLOY is "true", so a fork's run stays green without Pages.
+  # Production changes only with a release: the site goes out in the run that
+  # cut one (the merge of release-please's pull request), from that commit,
+  # alongside the binaries. Any other push to main builds the site and stops.
+  # The repository variable PAGES_DEPLOY must also be "true". A fork cuts no
+  # release, so its runs stay green without Pages.
   deploy-web:
-    needs: [ci-gate, web]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PAGES_DEPLOY == 'true'
+    needs: [ci-gate, web, release-please]
+    if: needs.release-please.outputs.release_created == 'true' && vars.PAGES_DEPLOY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

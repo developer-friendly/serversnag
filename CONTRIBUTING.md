@@ -38,6 +38,8 @@ bun start
 - Run `just check` and `bun run typecheck && bun run lint && bun run test` before you push.
 - Write commit messages as [Conventional Commits](https://www.conventionalcommits.org)
   (`fix: ...`, `feat: ...`): releases and the changelog are generated from them.
+- A merge to `main` ships nothing by itself. serversnag.com and the release binaries change
+  together when a release is cut, so only a `fix:` or `feat:` commit reaches production.
 - Workflows on pull requests from forks wait for a maintainer's approval before they run.
 
 ## License
