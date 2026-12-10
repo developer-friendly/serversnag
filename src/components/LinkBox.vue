@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { copyText } from "../lib/copy";
 
-defineProps<{ url: string }>();
+const props = withDefaults(defineProps<{ url: string; label?: string; open?: boolean }>(), {
+  label: "Copy link",
+  open: true,
+});
 const copied = ref(false);
 
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    copied.value = true;
-  } catch {
-    copied.value = false;
-  }
+async function copy() {
+  copied.value = await copyText(props.url);
 }
 </script>
 
@@ -18,8 +17,9 @@ async function copy(text: string) {
   <div class="linkbox">
     <code>{{ url }}</code>
     <div class="actions">
-      <button type="button" class="btn" @click="copy(url)">{{ copied ? "Copied" : "Copy link" }}</button>
-      <a class="btn" :href="url">Open it</a>
+      <button type="button" class="btn" @click="copy">{{ copied ? "Copied" : label }}</button>
+      <span class="visually-hidden" role="status">{{ copied ? "Copied" : "" }}</span>
+      <a v-if="open" class="btn" :href="url">Open it</a>
     </div>
   </div>
 </template>

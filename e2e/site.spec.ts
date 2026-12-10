@@ -305,6 +305,35 @@ test("the footer and the alert form link the terms", async ({ page }) => {
   await expect(page.getByText("not affiliated with, endorsed by or sponsored by")).toBeVisible();
 });
 
+test("the navbar links the docs and marks no page it does not list", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Site" });
+  await expect(nav.getByRole("link")).toHaveText(["Docs", "Source"]);
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Source" })).toHaveAttribute("href", "https://github.com/developer-friendly/serversnag");
+  await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["Docs", "Privacy", "Terms", "Source"]);
+});
+
+test("the navbar fits a 320px screen on one row", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const logo = await page.getByRole("link", { name: "ServerSnag" }).first().boundingBox();
+  const docs = await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Docs" }).boundingBox();
+  expect(Math.abs((logo!.y + logo!.height / 2) - (docs!.y + docs!.height / 2))).toBeLessThan(8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("the docs page explains the MCP server and is the current nav item", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Docs" }).click();
+  await expect(page).toHaveURL(/\/docs\/mcp\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Connect an AI assistant" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Docs" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("https://mcp.serversnag.com/mcp").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy address" })).toBeVisible();
+  await expect(page.getByRole("rowheader")).toHaveText(["get_availability", "get_server_type", "list_providers", "prepare_alert"]);
+});
+
 test("unknown pages say so", async ({ page }) => {
   await page.goto("/nope/");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

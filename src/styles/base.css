@@ -43,6 +43,13 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; mar
 .prose { padding-block: var(--space-8); }
 .prose h1 { margin-bottom: var(--space-4); }
 .prose h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
+.prose h3 { font-size: var(--text-base); margin: var(--space-4) 0 var(--space-2); }
 .prose ul { padding-left: 1.2em; display: grid; gap: var(--space-2); }
 .prose p, .prose li { max-width: 68ch; }
 .prose p + p { margin-top: var(--space-2); }
+.prose .table-scroll { overflow-x: auto; }
+.prose table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
+.prose th, .prose td { border: 1px solid var(--color-border); padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; }
+.prose thead th { color: var(--color-muted); font-weight: 500; }
+.prose tbody th { font-family: var(--font-mono); font-weight: 400; white-space: nowrap; }
+.prose pre { background: var(--color-surface-2); border-radius: var(--radius); padding: var(--space-3); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }

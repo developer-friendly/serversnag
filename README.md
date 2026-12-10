@@ -54,12 +54,13 @@ sets up alerts.
 ## Agents
 
 An anonymous MCP server runs at `https://mcp.serversnag.com/mcp` (Streamable HTTP, no key, no
-account). Tools: `get_availability`, `get_server_type`, `list_providers` and `prepare_alert`.
+account). Its four tools are `get_availability`, `get_server_type`, `list_providers` and
+`prepare_alert`.
 
-Agents prepare, you confirm. `prepare_alert` creates nothing: it returns a link that opens
-serversnag.com with the alert form filled in. You review where alerts go and press "Turn on
-alerts". The manage link goes to you, never to the agent. Alerts through `prepare_alert` are
-Hetzner-only for now; the read tools list the whole board.
+Agents prepare, you confirm: `prepare_alert` creates nothing and returns a link you open to review
+and turn the alert on.
+
+Setup steps for each assistant are at [serversnag.com/docs/mcp/](https://serversnag.com/docs/mcp/).
 
 It is off unless `MCP_BASE_URL` is set (the MCP host, such as `https://mcp.example.com`).
 `MCP_RATE_PER_MINUTE` (default 600) limits requests per client address. Self-hosters: leave
