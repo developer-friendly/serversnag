@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/developer-friendly/serversnag/compare/v1.5.0...v1.6.0) (2026-12-10)
+
+
+### Features
+
+* **mcp:** prepare_alert sets up alerts for any tracked provider ([#33](https://github.com/developer-friendly/serversnag/issues/33)) ([5993e84](https://github.com/developer-friendly/serversnag/commit/5993e843b095a21c2659373f730e97ef9b6b5fc7))
+* OVHcloud on the site: live board, order panel and alerts at /ovh/ ([#30](https://github.com/developer-friendly/serversnag/issues/30)) ([2a11ab3](https://github.com/developer-friendly/serversnag/commit/2a11ab37f813b2cf27d5d9bf7301ae8eb0551c07))
+
 ## [1.5.0](https://github.com/developer-friendly/serversnag/compare/v1.4.0...v1.5.0) (2026-12-10)
 
 
