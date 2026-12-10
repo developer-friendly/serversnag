@@ -3,6 +3,7 @@ package availability
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -39,6 +40,11 @@ func (f *fakeSource) Name() string                { return "Fake" }
 func (f *fakeSource) OrderURL(_, _ string) string { return "" }
 func (f *fakeSource) OrderLabel() string          { return "" }
 func (f *fakeSource) Command(_, _ string) string  { return "" }
+func (f *fakeSource) Wording() provider.Wording {
+	return provider.Wording{Noun: "server types", One: "server type"}
+}
+func (f *fakeSource) ProductName(p provider.Product) string   { return strings.ToUpper(p.Name) }
+func (f *fakeSource) Specs(p provider.Product, _ bool) string { return p.Name }
 
 func (f *fakeSource) Observe(context.Context) (provider.Observation, error) {
 	f.mu.Lock()

@@ -17,7 +17,7 @@ import (
 var update = flag.Bool("update", false, "rewrite golden files")
 
 var sampleAlert = notify.Alert{
-	EventID: 1, ServerType: "cax21", Location: "fsn1", Architecture: "arm", Cores: 4, MemoryGB: 8, DiskGB: 80,
+	EventID: 1, ServerType: "cax21", Location: "fsn1", Name: "CAX21", Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk",
 	PriceMonthly: "4.49", DetectedAt: time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC),
 	ManageURL:      "https://serversnag.com/manage/#t=MANAGE",
 	UnsubscribeURL: "https://api.serversnag.com/api/v1/unsubscribe?t=UNSUB",

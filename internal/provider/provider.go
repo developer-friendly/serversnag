@@ -96,6 +96,26 @@ type RateLimitedError struct{ Reset time.Time }
 
 func (e *RateLimitedError) Error() string { return "provider rate limit reached" }
 
+// Range is a family of products a provider groups its board by.
+type Range struct{ ID, Name string }
+
+// Wording is how a provider speaks about what it sells.
+type Wording struct {
+	// Noun is what the products are called in a count: "server types".
+	Noun string
+	// One is what one of them is called: "server", "server type".
+	One string
+	// Ranges are the groups of the board, in order; none means one list.
+	Ranges []Range
+	// RowPrices says a board row shows a price.
+	RowPrices bool
+	// PriceNote qualifies the prices shown, empty when there is nothing to say.
+	PriceNote string
+	// AlertNote says what an alert means for this provider, empty when it is
+	// not worth saying.
+	AlertNote string
+}
+
 // Adapter reads one provider.
 type Adapter interface {
 	ID() ID
@@ -109,4 +129,10 @@ type Adapter interface {
 	// Command is a one-line way to order from a terminal, empty when the
 	// provider has none.
 	Command(product, location string) string
+	// Wording is how the provider names and groups its products.
+	Wording() Wording
+	// ProductName is the product's name in a sentence.
+	ProductName(p Product) string
+	// Specs is the product's specs line; board adds what the board shows.
+	Specs(p Product, board bool) string
 }

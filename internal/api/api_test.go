@@ -76,34 +76,75 @@ func get(t *testing.T, h http.Handler, path string, hdr ...string) *httptest.Res
 
 func TestVerdict(t *testing.T) {
 	s := testSnapshot()
-	v := Verdict(s, "Hetzner", now)
+	v := Verdict(s, hetznerAdapter, now)
 	if v.Headline != "CAX21 is back in Falkenstein." {
 		t.Fatalf("recent comeback headline %q", v.Headline)
 	}
 	if v.Detail != "Hetzner reports 1 of 2 server types orderable somewhere. Checked 3s ago." {
 		t.Fatalf("detail %q", v.Detail)
 	}
-	if v := Verdict(s, "Hetzner", now.Add(11*time.Minute)); v.Headline != "1 of 2 server types are orderable right now." {
+	if v := Verdict(s, hetznerAdapter, now.Add(11*time.Minute)); v.Headline != "1 of 2 server types are orderable right now." {
 		t.Fatalf("no recent comeback: %q", v.Headline)
 	}
 	s.Cells[0].Available = false
-	if v := Verdict(s, "Hetzner", now); v.Headline != "Nothing is orderable right now." {
+	if v := Verdict(s, hetznerAdapter, now); v.Headline != "Nothing is orderable right now." {
 		t.Fatalf("none orderable: %q", v.Headline)
 	}
 	fresh := testSnapshot()
 	fresh.Cells[0].LastFellAt = time.Time{} // first seen, never fell: not a comeback
-	if v := Verdict(fresh, "Hetzner", now); v.Headline != "1 of 2 server types are orderable right now." {
+	if v := Verdict(fresh, hetznerAdapter, now); v.Headline != "1 of 2 server types are orderable right now." {
 		t.Fatalf("baseline is not a comeback: %q", v.Headline)
 	}
-	if v := Verdict(availability.Snapshot{}, "Hetzner", now); v.Headline != "Checking Hetzner now." {
+	if v := Verdict(availability.Snapshot{}, hetznerAdapter, now); v.Headline != "Checking Hetzner now." {
 		t.Fatalf("before first poll: %q", v.Headline)
+	}
+}
+
+// OVHcloud counts the rows a person sees: two plan codes of one name are one.
+func TestVerdictCountsRows(t *testing.T) {
+	product := func(code, name, category string) provider.Product {
+		return provider.Product{Name: code, Description: name, Category: category, Architecture: "x86", Cores: 4, MemoryGB: 32, DiskGB: 4000}
+	}
+	s := availability.Snapshot{
+		CheckedAt: now.Add(-26 * time.Second),
+		Provider:  provider.OVH,
+		Types: []provider.Product{
+			product("24sk102", "KS-1", "kimsufi"),
+			product("24sk202", "KS-2", "kimsufi"), product("24sk202-sgp", "KS-2", "kimsufi"),
+			product("24sys5", "SYS-5", "soyoustart"), product("24sys5-syd", "SYS-5", "soyoustart"),
+		},
+		Locations: ovhLocations("fra", "gra", "sgp"),
+		Cells: []availability.Cell{
+			ovhCell("24sk102", "fra", false, "20.90"),
+			ovhCell("24sk202", "gra", false, "30"),
+			ovhCell("24sk202-sgp", "sgp", true, "30"),
+			ovhCell("24sys5", "gra", true, "40"),
+			ovhCell("24sys5-syd", "sgp", true, "40"),
+		},
+	}
+	v := Verdict(s, ovhAdapter, now)
+	if v.Headline != "2 of 3 servers are orderable right now." {
+		t.Fatalf("headline %q", v.Headline)
+	}
+	if v.Detail != "OVHcloud reports 2 of 3 servers orderable somewhere. Checked 26s ago." {
+		t.Fatalf("detail %q", v.Detail)
+	}
+	s.Cells[0].Available, s.Cells[0].LastFellAt, s.Cells[0].ChangedAt = true, now.Add(-2*time.Minute), now.Add(-time.Minute)
+	s.Locations[0].City = "Frankfurt"
+	if v := Verdict(s, ovhAdapter, now); v.Headline != "KS-1 is back in Frankfurt." {
+		t.Fatalf("comeback headline %q", v.Headline)
+	}
+	s.Cells[0].ServerType = "24sk202-sgp"
+	s.Cells[0].Location = "fra"
+	if v := Verdict(s, ovhAdapter, now); v.Headline != "KS-2 is back in Frankfurt." {
+		t.Fatalf("a comeback names the row of the plan code: %q", v.Headline)
 	}
 }
 
 func TestVerdictUnknown(t *testing.T) {
 	stale := testSnapshot()
 	stale.CheckedAt, stale.FreshUntil = now.Add(-2*time.Minute), now.Add(-time.Second)
-	v := Verdict(stale, "Hetzner", now)
+	v := Verdict(stale, hetznerAdapter, now)
 	if v.Headline != "Hetzner availability unknown, last checked 13:58 UTC." {
 		t.Fatalf("stale headline %q", v.Headline)
 	}
@@ -111,22 +152,83 @@ func TestVerdictUnknown(t *testing.T) {
 		t.Fatalf("stale detail %q", v.Detail)
 	}
 	stale.CheckedAt = now.Add(-26 * time.Hour)
-	if v := Verdict(stale, "Hetzner", now); v.Headline != "Hetzner availability unknown, last checked 10 Nov 12:00 UTC." {
+	if v := Verdict(stale, hetznerAdapter, now); v.Headline != "Hetzner availability unknown, last checked 10 Nov 12:00 UTC." {
 		t.Fatalf("a check over a day old needs its date: %q", v.Headline)
 	}
 	afterMidnight := time.Date(2026, 11, 11, 0, 45, 0, 0, time.UTC)
 	stale.CheckedAt, stale.FreshUntil = time.Date(2026, 11, 10, 23, 50, 0, 0, time.UTC), afterMidnight.Add(-time.Minute)
-	if v := Verdict(stale, "Hetzner", afterMidnight); v.Headline != "Hetzner availability unknown, last checked 10 Nov 23:50 UTC." {
+	if v := Verdict(stale, hetznerAdapter, afterMidnight); v.Headline != "Hetzner availability unknown, last checked 10 Nov 23:50 UTC." {
 		t.Fatalf("a check on another UTC day needs its date: %q", v.Headline)
 	}
 	never := availability.Snapshot{FreshUntil: now.Add(-time.Second)}
-	if v := Verdict(never, "Hetzner", now); v.Headline != "Hetzner availability unknown." ||
+	if v := Verdict(never, hetznerAdapter, now); v.Headline != "Hetzner availability unknown." ||
 		v.Detail != "No check of Hetzner has succeeded since ServerSnag started." {
 		t.Fatalf("never checked since start: %+v", v)
 	}
 	starting := availability.Snapshot{FreshUntil: now.Add(time.Minute)}
-	if v := Verdict(starting, "Hetzner", now); v.Headline != "Checking Hetzner now." {
+	if v := Verdict(starting, hetznerAdapter, now); v.Headline != "Checking Hetzner now." {
 		t.Fatalf("first poll still within its window: %q", v.Headline)
+	}
+}
+
+func TestAvailabilityNewKeys(t *testing.T) {
+	rec := get(t, testServer(t, nil), "/api/v1/availability")
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, nested := raw["BoardBody"]; nested {
+		t.Fatalf("the embedded board must flatten: %s", rec.Body.String())
+	}
+	for _, k := range []string{"checked_at", "groups", "provider_name", "order_label", "price_note", "alert_note"} {
+		if _, ok := raw[k]; !ok {
+			t.Errorf("key %q missing at the top level", k)
+		}
+	}
+	var a AvailabilityResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &a); err != nil {
+		t.Fatal(err)
+	}
+	if a.ProviderName != "Hetzner" || a.OrderLabel != "Create in Hetzner Console" || a.PriceNote != "" || a.AlertNote != "" {
+		t.Fatalf("keys %q %q %q %q", a.ProviderName, a.OrderLabel, a.PriceNote, a.AlertNote)
+	}
+	want := []GroupBody{{
+		Locations: []string{"fsn1", "nbg1"},
+		Rows: []RowBody{
+			{Name: "CAX21", Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", Orderable: true, ServerTypes: []string{"cax21"}},
+			{Name: "CX23", Specs: "2 vCPU x86 · 4 GB RAM · 40 GB disk", ServerTypes: []string{"cx23"}},
+		},
+	}}
+	if got, exp := marshal(t, a.Groups), marshal(t, want); got != exp {
+		t.Fatalf("groups\n got %s\nwant %s", got, exp)
+	}
+	if len(a.Cells) != 3 {
+		t.Fatalf("cells %d", len(a.Cells))
+	}
+	for _, c := range a.Cells {
+		if c.State == "" {
+			t.Errorf("cell %+v has no state", c)
+		}
+	}
+}
+
+// A stale board vouches for nothing: available cells are unconfirmed and no
+// row is orderable, though each cell keeps its last known "available".
+func TestStaleBoardStates(t *testing.T) {
+	h := testServer(t, func(d *Deps) {
+		d.Snapshot = func(provider.ID) availability.Snapshot {
+			s := testSnapshot()
+			s.FreshUntil = now.Add(-time.Second)
+			s.Cells = s.Cells[:1]
+			return s
+		}
+	})
+	body := get(t, h, "/api/v1/availability").Body.String()
+	if !strings.Contains(body, `"available":true`) || !strings.Contains(body, `"state":"unconfirmed"`) {
+		t.Fatalf("cell %s", body)
+	}
+	if !strings.Contains(body, `"orderable":false`) || strings.Contains(body, `"orderable":true`) {
+		t.Fatalf("row %s", body)
 	}
 }
 

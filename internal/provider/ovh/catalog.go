@@ -113,7 +113,7 @@ func parseCatalog(body []byte, ranges []string) (*catalog, error) {
 			}
 		}
 		memory, okMemory := memoryGB(pl.memory)
-		disk, okDisk := diskGB(pl.storage)
+		disk, okDisk := planDiskGB(pl.storage, pl.system)
 		if !okMemory || !okDisk {
 			cat.skipped = append(cat.skipped, wp.PlanCode)
 			continue
@@ -129,7 +129,7 @@ func parseCatalog(body []byte, ranges []string) (*catalog, error) {
 		cat.plans[wp.PlanCode] = pl
 		cat.products = append(cat.products, provider.Product{
 			Name: wp.PlanCode, Description: name, Architecture: "x86",
-			CPUType: strings.TrimSpace(server.CPU.Brand + " " + server.CPU.Model), Category: server.Range,
+			CPUType: strings.TrimSpace(server.CPU.Brand + " " + server.CPU.Model), Category: sectionOf(name, server.Range),
 			Cores: server.CPU.Cores * max(server.CPU.Number, 1), MemoryGB: memory, DiskGB: disk,
 		})
 		for _, c := range wp.Configurations {
@@ -161,6 +161,10 @@ var places = map[string]provider.Location{
 	"sgp": {Name: "sgp", City: "Singapore", Country: "SG"},
 	"syd": {Name: "syd", City: "Sydney", Country: "AU"},
 	"ynm": {Name: "ynm", City: "Mumbai", Country: "IN"},
+
+	"eu-west-par-a": {Name: "eu-west-par-a", City: "Paris", Country: "FR"},
+	"eu-west-par-b": {Name: "eu-west-par-b", City: "Paris", Country: "FR"},
+	"eu-west-par-c": {Name: "eu-west-par-c", City: "Paris", Country: "FR"},
 }
 
 func place(dc string) provider.Location {
@@ -173,17 +177,26 @@ func place(dc string) provider.Location {
 // sections are where OVH's site files a plan, by the first word of its name.
 var sections = map[string]string{"ks": "kimsufi", "sys": "soyoustart", "rise": "rise"}
 
-// page is a plan's own page on OVH's site, where it is configured and
-// ordered: /<section>/<name>/. The section follows the plan's name, which is
-// how the site files it, and falls back to the catalogue's range.
-func page(name, serverRange string) string {
-	slug := strings.ReplaceAll(strings.ToLower(name), " ", "-")
-	first, _, _ := strings.Cut(slug, "-")
-	section, ok := sections[first]
-	if !ok {
-		section = serverRange
+// sectionOf is the range a plan belongs to. It follows the plan's name, which
+// is how OVH's site files it (SYS-6 is listed in the kimsufi range but sold
+// as So you Start), and falls back to the catalogue's range.
+func sectionOf(name, serverRange string) string {
+	first, _, _ := strings.Cut(slugOf(name), "-")
+	if section, ok := sections[first]; ok {
+		return section
 	}
-	return site + section + "/" + slug + "/"
+	return serverRange
+}
+
+// page is a plan's own page on OVH's site, where it is configured and
+// ordered: /<section>/<name>/.
+func page(name, serverRange string) string {
+	return site + sectionOf(name, serverRange) + "/" + slugOf(name) + "/"
+}
+
+// slugOf is a plan's name as it appears in OVH's URLs.
+func slugOf(name string) string {
+	return strings.ReplaceAll(strings.ToLower(name), " ", "-")
 }
 
 var (
@@ -221,6 +234,21 @@ func diskGB(addon string) (int, bool) {
 		total += n * size
 	}
 	return total, true
+}
+
+// planDiskGB is the disk a plan's default configuration comes with. A plan
+// sold without data disks boots from its system disks, which then stand in
+// for them: 0 only when there are none either.
+func planDiskGB(storage, system string) (int, bool) {
+	if !noDisks(storage) {
+		return diskGB(storage)
+	}
+	if gb, ok := diskGB(system); ok {
+		return gb, true
+	}
+	// A plan with no data disks and unreadable system storage is still a
+	// plan: its specs omit a zero disk.
+	return 0, true
 }
 
 // noDisks reports a storage add-on that has no data disks. The catalogue and

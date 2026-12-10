@@ -8,12 +8,14 @@
 package ovh
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -70,6 +72,60 @@ func (a *Adapter) ID() provider.ID { return provider.OVH }
 
 // Name is how OVHcloud is called in a sentence.
 func (a *Adapter) Name() string { return "OVHcloud" }
+
+// Wording speaks of servers, grouped by OVHcloud's ranges.
+func (a *Adapter) Wording() provider.Wording {
+	return provider.Wording{
+		Noun: "servers",
+		One:  "server",
+		Ranges: []provider.Range{
+			{ID: "kimsufi", Name: "Kimsufi"},
+			{ID: "soyoustart", Name: "So you Start"},
+			{ID: "rise", Name: "Rise"},
+		},
+		RowPrices: true,
+		PriceNote: "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown.",
+		AlertNote: "An alert means OVHcloud reports the advertised configuration deliverable within 24 hours.",
+	}
+}
+
+// ProductName is the plan's own name ("KS-1"), or its code in capitals.
+func (a *Adapter) ProductName(p provider.Product) string {
+	return cmp.Or(p.Description, strings.ToUpper(p.Name))
+}
+
+// Specs reads "4 cores x86 · 32 GB RAM · 4 TB disk"; the board swaps the
+// architecture for the processor: "Intel Xeon-D 1520 · 4 cores · ...". The
+// processor and the disk are left out when unknown.
+func (a *Adapter) Specs(p provider.Product, board bool) string {
+	var parts []string
+	cores := strconv.Itoa(p.Cores) + " cores"
+	switch {
+	case !board:
+		arch := "x86"
+		if p.Architecture == "arm" {
+			arch = "Arm64"
+		}
+		parts = append(parts, cores+" "+arch)
+	case p.CPUType != "":
+		parts = append(parts, p.CPUType, cores)
+	default:
+		parts = append(parts, cores)
+	}
+	parts = append(parts, strconv.FormatFloat(p.MemoryGB, 'f', -1, 64)+" GB RAM")
+	if p.DiskGB > 0 {
+		parts = append(parts, diskText(p.DiskGB)+" disk")
+	}
+	return strings.Join(parts, " · ")
+}
+
+// diskText writes a size in gigabytes as "960 GB", "1.9 TB" or "4 TB".
+func diskText(gb int) string {
+	if gb < 1000 {
+		return strconv.Itoa(gb) + " GB"
+	}
+	return strings.TrimSuffix(strconv.FormatFloat(float64(gb)/1000, 'f', 1, 64), ".0") + " TB"
+}
 
 // OrderLabel is the text of the button that opens a plan's page.
 func (a *Adapter) OrderLabel() string { return "Order at OVHcloud" }

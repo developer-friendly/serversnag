@@ -98,7 +98,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := chi.URLParam(r, "name")
-	body := AvailabilityBody(s.Snapshot(a.ID()), a, s.Now())
+	body := AvailabilityBody(s.Snapshot(a.ID()), a, s.Now()).BoardBody
 	resp, found := ServerTypeCells(body, name)
 	if !found {
 		httperr.NotFound(w)
@@ -117,7 +117,7 @@ func (s *server) serverType(w http.ResponseWriter, r *http.Request) {
 
 // ServerTypeCells finds name on the board and collects its cells; Stats is
 // left for the caller.
-func ServerTypeCells(body AvailabilityResponse, name string) (ServerTypeResponse, bool) {
+func ServerTypeCells(body BoardBody, name string) (ServerTypeResponse, bool) {
 	resp := ServerTypeResponse{Cells: []CellBody{}, CheckedAt: body.CheckedAt, Stale: body.Stale}
 	found := false
 	for _, t := range body.ServerTypes {
@@ -144,14 +144,20 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 	for _, c := range s.Cells {
 		hasType[c.ServerType], hasLoc[c.Location] = true, true
 	}
-	out := AvailabilityResponse{
-		Stale:       s.Stale(now),
-		Verdict:     Verdict(s, a.Name(), now),
-		Locations:   []LocationBody{},
-		ServerTypes: []ServerTypeBody{},
-		Cells:       make([]CellBody, 0, len(s.Cells)),
-		Provider:    string(a.ID()),
-	}
+	w := a.Wording()
+	stale := s.Stale(now)
+	out := AvailabilityResponse{BoardBody: BoardBody{
+		Stale:        stale,
+		Verdict:      Verdict(s, a, now),
+		Locations:    []LocationBody{},
+		ServerTypes:  []ServerTypeBody{},
+		Cells:        make([]CellBody, 0, len(s.Cells)),
+		Provider:     string(a.ID()),
+		ProviderName: a.Name(),
+		OrderLabel:   a.OrderLabel(),
+		PriceNote:    w.PriceNote,
+		AlertNote:    w.AlertNote,
+	}}
 	if !s.CheckedAt.IsZero() {
 		out.CheckedAt = s.CheckedAt.UTC().Format(time.RFC3339)
 	}
@@ -170,26 +176,31 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 		return cmp.Or(cmp.Compare(archRank(a.Architecture), archRank(b.Architecture)), cmp.Compare(a.Name, b.Name))
 	})
 	for _, c := range s.Cells {
-		out.Cells = append(out.Cells, cellBody(a, c))
+		out.Cells = append(out.Cells, cellBody(a, c, stale))
 	}
+	out.Groups = buildGroups(s, a, stale)
 	return out
 }
 
-// CellBodyFor shapes one pair's current cell (a bare one when it has none).
-func CellBodyFor(s availability.Snapshot, a provider.Adapter, p availability.Pair) CellBody {
+// CellBodyFor shapes one pair's current cell (a bare one when it has none);
+// its state follows the snapshot's staleness at now.
+func CellBodyFor(s availability.Snapshot, a provider.Adapter, p availability.Pair, now time.Time) CellBody {
+	stale := s.Stale(now)
 	for _, c := range s.Cells {
 		if c.Pair == p {
-			return cellBody(a, c)
+			return cellBody(a, c, stale)
 		}
 	}
-	return cellBody(a, availability.Cell{Pair: p})
+	return cellBody(a, availability.Cell{Pair: p}, stale)
 }
 
-func cellBody(a provider.Adapter, c availability.Cell) CellBody {
+// cellBody shapes one cell; stale is its snapshot's staleness.
+func cellBody(a provider.Adapter, c availability.Cell, stale bool) CellBody {
 	b := CellBody{
 		ServerType: c.ServerType, Location: c.Location, Available: c.Available, ChangedAt: rfc(c.ChangedAt), PriceMonthly: c.PriceMonthly,
 		Provider: string(c.Provider), Stock: string(c.Stock), LeadTime: c.LeadTime,
 		OrderURL: a.OrderURL(c.ServerType, c.Location), Command: a.Command(c.ServerType, c.Location),
+		State: stateFor(c.Available, c.Stock, c.LeadTime, stale),
 	}
 	if !c.LastAvailableAt.IsZero() {
 		v := rfc(c.LastAvailableAt)

@@ -8,24 +8,17 @@ import (
 
 // Title reads "CAX21 available in fsn1".
 func Title(a Alert) string {
-	t := strings.ToUpper(a.ServerType) + " available in " + a.Location
+	t := a.Name + " available in " + a.Location
 	if a.Test {
 		return "[Test] " + t
 	}
 	return t
 }
 
-// SpecsLine reads "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €4.49/mo · seen 14:02:07 UTC".
+// SpecsLine reads "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €4.49/mo · seen 14:02:07 UTC":
+// the provider's own specs, then price, lead time and when it was seen.
 func SpecsLine(a Alert) string {
-	arch := "x86"
-	if a.Architecture == "arm" {
-		arch = "Arm64"
-	}
-	parts := []string{
-		fmt.Sprintf("%d vCPU %s", a.Cores, arch),
-		strconv.FormatFloat(a.MemoryGB, 'f', -1, 64) + " GB RAM",
-		strconv.Itoa(a.DiskGB) + " GB disk",
-	}
+	parts := []string{a.Specs}
 	if p := price(a.PriceMonthly); p != "" {
 		parts = append(parts, p)
 	}

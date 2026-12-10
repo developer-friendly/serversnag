@@ -18,6 +18,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/notify"
 	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
+	"github.com/developer-friendly/serversnag/internal/provider/ovh"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
@@ -552,7 +553,7 @@ func TestLinksFilled(t *testing.T) {
 			a.UnsubscribeURL != "https://api.serversnag.com/api/v1/unsubscribe?t="+tok.Token(token.PurposeUnsubscribe, 812345678901234567) {
 			t.Fatalf("links %q %q", a.ManageURL, a.UnsubscribeURL)
 		}
-		if a.City != "Falkenstein" || a.Cores != 4 || a.PriceMonthly != "4.49" || a.Architecture != "arm" {
+		if a.City != "Falkenstein" || a.Specs != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk" || a.PriceMonthly != "4.49" || a.Name != "CAX21" {
 			t.Fatalf("alert facts %+v", a)
 		}
 	})
@@ -595,7 +596,7 @@ func TestAlertForFillsProviderFields(t *testing.T) {
 	c := change(1, "fsn1")
 	a := AlertFor(snap(provider.Hetzner), adapters[provider.Hetzner], c)
 	want := notify.Alert{
-		EventID: 1, ServerType: "cax21", Location: "fsn1", City: "Falkenstein", Architecture: "arm", Cores: 4, MemoryGB: 8, DiskGB: 80,
+		EventID: 1, ServerType: "cax21", Location: "fsn1", City: "Falkenstein", Name: "CAX21", Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk",
 		PriceMonthly: "4.49", DetectedAt: c.At,
 		Provider: "hetzner", ProviderName: "Hetzner",
 		OrderURL:   "https://console.hetzner.com/create/server?type=cax21&location=fsn1",
@@ -639,5 +640,55 @@ func TestAlertForCarriesLeadTime(t *testing.T) {
 	}
 	if a := AlertFor(snap(provider.Hetzner), adapters[provider.Hetzner], change(1, "fsn1")); a.LeadTime != "" {
 		t.Fatalf("lead time %q for a pair that states none", a.LeadTime)
+	}
+}
+
+// ovhSnap is an OVHcloud board with KS-1 in stock in fra.
+func ovhSnap() availability.Snapshot {
+	return availability.Snapshot{
+		Types:     []provider.Product{{Name: "24sk102", Description: "KS-1", CPUType: "Intel Xeon-D 1520", Cores: 4, MemoryGB: 32, DiskGB: 4000, Architecture: "x86"}},
+		Locations: []provider.Location{{Name: "fra", City: "Frankfurt"}},
+		Cells:     []availability.Cell{{Pair: availability.Pair{Provider: provider.OVH, ServerType: "24sk102", Location: "fra"}, PriceMonthly: "20.90"}},
+	}
+}
+
+func ovhChange() availability.Change {
+	at := time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC)
+	return availability.Change{EventID: 1, Pair: availability.Pair{Provider: provider.OVH, ServerType: "24sk102", Location: "fra"}, Available: true, At: at, Alert: true}
+}
+
+// An OVHcloud alert is named and described the way OVHcloud does.
+func TestAlertForOVH(t *testing.T) {
+	a := AlertFor(ovhSnap(), ovh.New("", nil, logger.NopPtr()), ovhChange())
+	if got := notify.Title(a); got != "KS-1 available in fra" {
+		t.Errorf("Title = %q", got)
+	}
+	if got := notify.SpecsLine(a); got != "4 cores x86 · 32 GB RAM · 4 TB disk · €20.90/mo · seen 14:02:07 UTC" {
+		t.Errorf("SpecsLine = %q", got)
+	}
+}
+
+// A Hetzner alert reads exactly as it did before the text moved to the adapter.
+func TestAlertForHetznerUnchanged(t *testing.T) {
+	c := change(1, "fsn1")
+	c.At = time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC)
+	a := AlertFor(snap(provider.Hetzner), adapters[provider.Hetzner], c)
+	if got := notify.Title(a); got != "CAX21 available in fsn1" {
+		t.Errorf("Title = %q", got)
+	}
+	if got := notify.SpecsLine(a); got != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk · €4.49/mo · seen 14:02:07 UTC" {
+		t.Errorf("SpecsLine = %q", got)
+	}
+}
+
+// A plan with no product in the snapshot is still named, from its code.
+func TestAlertForTypeWithoutProduct(t *testing.T) {
+	hz := AlertFor(availability.Snapshot{}, adapters[provider.Hetzner], change(1, "fsn1"))
+	if hz.Name != "CAX21" {
+		t.Errorf("Hetzner Name = %q, want CAX21", hz.Name)
+	}
+	ov := AlertFor(availability.Snapshot{}, ovh.New("", nil, logger.NopPtr()), ovhChange())
+	if ov.Name != "24SK102" {
+		t.Errorf("OVH Name = %q, want 24SK102", ov.Name)
 	}
 }

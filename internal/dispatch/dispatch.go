@@ -385,11 +385,14 @@ func AlertFor(s availability.Snapshot, ad provider.Adapter, c availability.Chang
 		Provider: string(ad.ID()), ProviderName: ad.Name(),
 		OrderURL: ad.OrderURL(c.ServerType, c.Location), OrderLabel: ad.OrderLabel(), Command: ad.Command(c.ServerType, c.Location),
 	}
+	// A plan the snapshot has no product for still gets a name from its code.
+	p := provider.Product{Name: c.ServerType}
 	for _, t := range s.Types {
 		if t.Name == c.ServerType {
-			a.Cores, a.MemoryGB, a.DiskGB, a.Architecture = t.Cores, t.MemoryGB, t.DiskGB, t.Architecture
+			p = t
 		}
 	}
+	a.Name, a.Specs = ad.ProductName(p), ad.Specs(p, false)
 	for _, cell := range s.Cells {
 		if cell.Pair == c.Pair {
 			a.PriceMonthly, a.LeadTime = cell.PriceMonthly, cell.LeadTime

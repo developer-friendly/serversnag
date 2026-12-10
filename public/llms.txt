@@ -14,7 +14,7 @@ ServerSnag polls the Hetzner Cloud API every few seconds, compares each server t
 
 No key needed. Base URL: https://api.serversnag.com/api/v1
 
-- `GET /availability`: the live board. Every server type and location with `available`, `changed_at`, `last_available_at`, `stock`, `price_monthly`, `order_url` and an `hcloud` command to order it, the time of the last successful check (`checked_at`) and `stale`, true when the provider has not answered for a while.
+- `GET /availability`: the live board. Every server type and location with `available`, `changed_at`, `last_available_at`, `stock`, `price_monthly`, `order_url` and an `hcloud` command to order it, the time of the last successful check (`checked_at`) and `stale`, true when the provider has not answered for a while. Also `groups` (the rows and ranges ready to draw, each row with its `server_types`), `state` on every cell (`in_stock`, `low`, `unconfirmed`, `later`, `unknown` or `sold_out`), and `provider_name`, `order_label`, `price_note` and `alert_note`, the provider's own wording. For OVHcloud the verdict counts servers while `server_types` and `/providers` count plan codes, which are more.
 - `GET /server-types/{name}`: one server type (for example `cax21`), its cells, and per location how often it became orderable in the last 30 days and the median minutes it stayed orderable.
 - `GET /providers`: the providers this instance tracks. Add `?provider=ovh` to the calls above for OVHcloud's Eco dedicated servers (Kimsufi, So you Start, Rise), which the site does not show yet.
 

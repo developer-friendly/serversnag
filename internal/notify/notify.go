@@ -50,10 +50,8 @@ type Alert struct {
 	ServerType     string
 	Location       string
 	City           string
-	Architecture   string
-	Cores          int
-	MemoryGB       float64
-	DiskGB         int
+	Name           string // the product as written in a sentence: "CAX21", "KS-1"
+	Specs          string // what the product is, as its provider describes it
 	PriceMonthly   string
 	DetectedAt     time.Time
 	ManageURL      string

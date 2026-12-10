@@ -2,17 +2,19 @@ package api
 
 import (
 	"fmt"
-	"strings"
+	"slices"
 	"time"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 const comebackWindow = 10 * time.Minute
 
-// Verdict writes the headline and detail for a snapshot of the provider
-// called name.
-func Verdict(s availability.Snapshot, name string, now time.Time) VerdictBody {
+// Verdict writes the headline and detail for a snapshot of the provider a,
+// counting rows in the provider's own words.
+func Verdict(s availability.Snapshot, a provider.Adapter, now time.Time) VerdictBody {
+	name := a.Name()
 	switch {
 	case s.Stale(now) && s.CheckedAt.IsZero():
 		return VerdictBody{Headline: name + " availability unknown.", Detail: "No check of " + name + " has succeeded since ServerSnag started."}
@@ -22,32 +24,44 @@ func Verdict(s availability.Snapshot, name string, now time.Time) VerdictBody {
 	case s.CheckedAt.IsZero():
 		return VerdictBody{Headline: "Checking " + name + " now.", Detail: "The first check is under way."}
 	}
-	total, orderable := map[string]bool{}, map[string]bool{}
+	noun := a.Wording().Noun
+	rows := buildRows(s, a, false)
+	m, n := len(rows), 0
+	for _, r := range rows {
+		if r.Orderable {
+			n++
+		}
+	}
+	// A comeback needs a real fall first; a first-seen pair is a baseline.
 	var latest *availability.Cell
 	for i := range s.Cells {
 		c := &s.Cells[i]
-		total[c.ServerType] = true
-		if !c.Available {
-			continue
-		}
-		orderable[c.ServerType] = true
-		// A comeback needs a real fall first; a first-seen pair is a baseline.
-		if !c.LastFellAt.IsZero() && now.Sub(c.ChangedAt) <= comebackWindow && (latest == nil || c.ChangedAt.After(latest.ChangedAt)) {
+		if c.Available && !c.LastFellAt.IsZero() && now.Sub(c.ChangedAt) <= comebackWindow && (latest == nil || c.ChangedAt.After(latest.ChangedAt)) {
 			latest = c
 		}
 	}
-	n, m := len(orderable), len(total)
 	ago := max(int(now.Sub(s.CheckedAt).Seconds()), 0)
-	v := VerdictBody{Detail: fmt.Sprintf("%s reports %d of %d server types orderable somewhere. Checked %ds ago.", name, n, m, ago)}
+	v := VerdictBody{Detail: fmt.Sprintf("%s reports %d of %d %s orderable somewhere. Checked %ds ago.", name, n, m, noun, ago)}
 	switch {
 	case latest != nil:
-		v.Headline = fmt.Sprintf("%s is back in %s.", strings.ToUpper(latest.ServerType), cityOf(s, latest.Location))
+		v.Headline = fmt.Sprintf("%s is back in %s.", rowNameOf(rows, latest.ServerType), cityOf(s, latest.Location))
 	case n > 0:
-		v.Headline = fmt.Sprintf("%d of %d server types are orderable right now.", n, m)
+		v.Headline = fmt.Sprintf("%d of %d %s are orderable right now.", n, m, noun)
 	default:
 		v.Headline = "Nothing is orderable right now."
 	}
 	return v
+}
+
+// rowNameOf is the name of the row that holds plan code; every cell's code is
+// in a row, the code itself only a fallback.
+func rowNameOf(rows []RowBody, code string) string {
+	for _, r := range rows {
+		if slices.Contains(r.ServerTypes, code) {
+			return r.Name
+		}
+	}
+	return code
 }
 
 // clock writes t as "15:04 UTC", with the date when t falls on another UTC

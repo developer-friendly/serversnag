@@ -23,6 +23,15 @@ export interface ServerTypeBody {
   provider?: string;
 }
 
+/** What a cell is, decided by the API: the site draws it as is. */
+export type CellState =
+  | "in_stock"
+  | "low"
+  | "unconfirmed"
+  | "later"
+  | "unknown"
+  | "sold_out";
+
 export interface CellBody {
   server_type: string;
   location: string;
@@ -39,6 +48,30 @@ export interface CellBody {
   order_url?: string;
   /** A one-line way to order from a terminal; absent when the provider has none. */
   command?: string;
+  /** Absent from an API older than the field. */
+  state?: CellState;
+}
+
+/** One server as a person reads the board: the plan codes sold under one name. */
+export interface RowBody {
+  name: string;
+  specs: string;
+  /** "€20.90", "from €67.64", or empty when the provider shows no row price. */
+  price: string;
+  orderable: boolean;
+  /** The row's plan codes, ascending. */
+  server_types: string[];
+}
+
+/** One range of the board; a provider without ranges has one group, unnamed. */
+export interface GroupBody {
+  id: string;
+  name: string;
+  summary: string;
+  priced: boolean;
+  /** Codes of the locations where any row of the group has a cell, in board order. */
+  locations: string[];
+  rows: RowBody[];
 }
 
 export interface AvailabilityResponse {
@@ -51,6 +84,16 @@ export interface AvailabilityResponse {
   server_types: ServerTypeBody[];
   cells: CellBody[];
   provider?: string;
+  // The keys below are absent from an API older than they are.
+  /** The provider as a sentence names it ("OVHcloud"). */
+  provider_name?: string;
+  /** The text of the button that opens a cell's order URL. */
+  order_label?: string;
+  /** Qualifies the prices; empty when there is nothing to add. */
+  price_note?: string;
+  /** Says what an alert means for the provider; empty when there is nothing to add. */
+  alert_note?: string;
+  groups?: GroupBody[];
 }
 
 export interface ProviderBody {

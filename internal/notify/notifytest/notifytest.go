@@ -15,7 +15,7 @@ import (
 // Alert is a fully populated sample alert.
 var Alert = notify.Alert{
 	EventID: 510992288148759866, ServerType: "cax21", Location: "fsn1", City: "Falkenstein",
-	Architecture: "arm", Cores: 4, MemoryGB: 8, DiskGB: 80, PriceMonthly: "4.49",
+	Name: "CAX21", Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", PriceMonthly: "4.49",
 	DetectedAt: time.Date(2026, 11, 11, 14, 2, 7, 0, time.UTC),
 	ManageURL:  "https://serversnag.com/manage/#t=abc",
 	Provider:   "hetzner", ProviderName: "Hetzner",

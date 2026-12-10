@@ -12,7 +12,7 @@ import (
 )
 
 func TestServerTypeCells(t *testing.T) {
-	body := AvailabilityBody(testSnapshot(), hetznerAdapter, now)
+	body := AvailabilityBody(testSnapshot(), hetznerAdapter, now).BoardBody
 	resp, ok := ServerTypeCells(body, "cax21")
 	if !ok || resp.ServerType.Name != "cax21" || resp.Cells == nil || len(resp.Cells) != 2 {
 		t.Fatalf("cax21: ok=%v %+v", ok, resp)

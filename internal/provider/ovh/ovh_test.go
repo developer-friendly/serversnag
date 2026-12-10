@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -119,13 +120,17 @@ func TestCatalog(t *testing.T) {
 		"24sk102": {Name: "24sk102", Description: "KS-1", Architecture: "x86", CPUType: "Intel Xeon-D 1520", Category: "kimsufi", Cores: 4, MemoryGB: 32, DiskGB: 4000},
 		// two sockets of 12 cores
 		"24sys05-v3": {Name: "24sys05-v3", Description: "SYS-5", Architecture: "x86", CPUType: "Intel Xeon Silver 4214R", Category: "soyoustart", Cores: 24, MemoryGB: 96, DiskGB: 1920},
-		// sold without data disks by default
-		"24rise082": {Name: "24rise082", Description: "RISE-8", Architecture: "x86", CPUType: "AMD Epyc 7532", Category: "rise", Cores: 32, MemoryGB: 256, DiskGB: 0},
+		// sold without data disks by default: the system disks stand in for them
+		"24rise082": {Name: "24rise082", Description: "RISE-8", Architecture: "x86", CPUType: "AMD Epyc 7532", Category: "rise", Cores: 32, MemoryGB: 256, DiskGB: 960},
 	}
 	for name, w := range want {
 		if got := byName[name]; got != w {
 			t.Errorf("%s:\n got %+v\nwant %+v", name, got, w)
 		}
+	}
+	// RISE-STOR has data disks: its system disks are not added to them.
+	if got := byName["24risestor01-v1"].DiskGB; got != 56000 {
+		t.Errorf("RISE-STOR disk %d, want 56000", got)
 	}
 	// €16.99 a month plus 23% Irish VAT (€3.9077), as the catalogue states both.
 	if got := cat.plans["24sk102"].price; got != "20.90" {
@@ -485,5 +490,162 @@ func TestLive(t *testing.T) {
 	t.Logf("first poll (catalogue and availability) took %v, the next (availability alone) %v", took.Round(10*time.Millisecond), time.Since(began).Round(10*time.Millisecond))
 	if len(obs.Products) == 0 || len(obs.Offers) == 0 {
 		t.Fatal("nothing observed")
+	}
+}
+
+func TestOVHWording(t *testing.T) {
+	w := New(DefaultBaseURL, allRanges, logger.NopPtr()).Wording()
+	want := []provider.Range{{ID: "kimsufi", Name: "Kimsufi"}, {ID: "soyoustart", Name: "So you Start"}, {ID: "rise", Name: "Rise"}}
+	if len(w.Ranges) != len(want) {
+		t.Fatalf("Ranges = %+v", w.Ranges)
+	}
+	for i, r := range want {
+		if w.Ranges[i] != r {
+			t.Errorf("Ranges[%d] = %+v, want %+v", i, w.Ranges[i], r)
+		}
+	}
+	if w.Noun != "servers" || w.One != "server" || !w.RowPrices {
+		t.Errorf("Wording = %+v", w)
+	}
+	if w.PriceNote != "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown." {
+		t.Errorf("PriceNote = %q", w.PriceNote)
+	}
+	if w.AlertNote != "An alert means OVHcloud reports the advertised configuration deliverable within 24 hours." {
+		t.Errorf("AlertNote = %q", w.AlertNote)
+	}
+}
+
+func TestOVHProductNameAndSpecs(t *testing.T) {
+	a := New(DefaultBaseURL, allRanges, logger.NopPtr())
+	ks1 := provider.Product{Name: "24sk102", Description: "KS-1", CPUType: "Intel Xeon-D 1520", Cores: 4, MemoryGB: 32, DiskGB: 4000, Architecture: "x86"}
+	if got := a.ProductName(ks1); got != "KS-1" {
+		t.Errorf("ProductName = %q", got)
+	}
+	if got := a.ProductName(provider.Product{Name: "24sk102"}); got != "24SK102" {
+		t.Errorf("ProductName without description = %q", got)
+	}
+	if got := a.Specs(ks1, false); got != "4 cores x86 · 32 GB RAM · 4 TB disk" {
+		t.Errorf("Specs = %q", got)
+	}
+	if got := a.Specs(ks1, true); got != "Intel Xeon-D 1520 · 4 cores · 32 GB RAM · 4 TB disk" {
+		t.Errorf("Specs(board) = %q", got)
+	}
+	noDisk := ks1
+	noDisk.DiskGB = 0
+	if got := a.Specs(noDisk, true); !strings.HasSuffix(got, "32 GB RAM") {
+		t.Errorf("Specs without disk = %q", got)
+	}
+	noCPU := ks1
+	noCPU.CPUType = ""
+	if got := a.Specs(noCPU, true); !strings.HasPrefix(got, "4 cores") {
+		t.Errorf("Specs without CPU = %q", got)
+	}
+}
+
+func TestDiskText(t *testing.T) {
+	for gb, want := range map[int]string{120: "120 GB", 960: "960 GB", 1000: "1 TB", 1920: "1.9 TB", 4000: "4 TB", 4900: "4.9 TB", 56000: "56 TB"} {
+		if got := diskText(gb); got != want {
+			t.Errorf("diskText(%d) = %q, want %q", gb, got, want)
+		}
+	}
+}
+
+func TestParisZones(t *testing.T) {
+	for _, code := range []string{"eu-west-par-a", "eu-west-par-b", "eu-west-par-c"} {
+		if got, want := place(code), (provider.Location{Name: code, City: "Paris", Country: "FR"}); got != want {
+			t.Errorf("%s: %+v, want %+v", code, got, want)
+		}
+	}
+	if got := place("zzz"); got != (provider.Location{Name: "zzz", City: "zzz"}) {
+		t.Errorf("an unknown code: %+v", got)
+	}
+	body := strings.ReplaceAll(string(read(t, "catalog.json")), `"bhs"`, `"eu-west-par-a"`)
+	cat, err := parseCatalog([]byte(body), allRanges)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := provider.Location{Name: "eu-west-par-a", City: "Paris", Country: "FR"}
+	if !slices.Contains(cat.locations, want) {
+		t.Errorf("no Paris location in %+v", cat.locations)
+	}
+}
+
+func TestSectionOf(t *testing.T) {
+	for _, c := range []struct{ name, serverRange, want string }{
+		{"SYS-6", "kimsufi", "soyoustart"},
+		{"KS-1", "kimsufi", "kimsufi"},
+		{"RISE-GAME-1", "rise", "rise"},
+		{"Odd-1", "kimsufi", "kimsufi"},
+		{"RISE GAME-1", "kimsufi", "rise"},
+		{"Sys-Game-1", "kimsufi", "soyoustart"},
+		{"NOHYPHEN", "kimsufi", "kimsufi"},
+		{"ks", "rise", "kimsufi"},
+	} {
+		if got := sectionOf(c.name, c.serverRange); got != c.want {
+			t.Errorf("sectionOf(%q, %q) = %q, want %q", c.name, c.serverRange, got, c.want)
+		}
+	}
+}
+
+// page gives the URLs main gave for the same names.
+func TestPageMatchesMain(t *testing.T) {
+	for _, c := range []struct{ name, serverRange, want string }{
+		{"KS-1", "kimsufi", "https://eco.ovhcloud.com/en-ie/kimsufi/ks-1/"},
+		{"SYS-GAME-1", "kimsufi", "https://eco.ovhcloud.com/en-ie/soyoustart/sys-game-1/"},
+		{"RISE GAME 1", "kimsufi", "https://eco.ovhcloud.com/en-ie/rise/rise-game-1/"},
+		{"Odd-1", "rise", "https://eco.ovhcloud.com/en-ie/rise/odd-1/"},
+	} {
+		if got := page(c.name, c.serverRange); got != c.want {
+			t.Errorf("page(%q, %q) = %q, want %q", c.name, c.serverRange, got, c.want)
+		}
+	}
+}
+
+// A plan is filed by its name; the range filter reads the catalogue's range.
+func TestCategoryFollowsTheName(t *testing.T) {
+	body := []byte(strings.Replace(string(read(t, "catalog.json")), `"range": "soyoustart"`, `"range": "kimsufi"`, 1))
+	all, err := parseCatalog(body, allRanges)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	for _, p := range all.products {
+		if p.Name == "24sys05-v3" {
+			got = p.Category
+		}
+	}
+	if got != "soyoustart" {
+		t.Errorf("SYS-5 category %q, want soyoustart", got)
+	}
+	// The catalogue now lists no plan in soyoustart at all: nothing to track.
+	if _, err := parseCatalog(body, []string{"soyoustart"}); err == nil {
+		t.Error("SYS-5 is tracked with the soyoustart range, though the catalogue files it under kimsufi")
+	}
+	cat, err := parseCatalog(body, []string{"kimsufi"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, present := cat.plans["24sys05-v3"]; !present {
+		t.Error("SYS-5 is not tracked with the kimsufi range")
+	}
+}
+
+func TestPlanDiskGB(t *testing.T) {
+	for _, c := range []struct {
+		storage, system string
+		want            int
+		ok              bool
+	}{
+		{"noraid-0-24rise07-v1", "softraid-2x480ssd-sata-system-24rise07-v1", 960, true},
+		{"softraid-0disk-24rise", "softraid-2x480ssd-sata-system-24rise", 960, true},
+		{"softraid-4x14000sas-24risestor01-v1", "softraid-2x480ssd-system-24risestor01-v1", 56000, true},
+		{"noraid-0", "", 0, true},
+		{"raid-of-some-kind", "", 0, false},
+		{"noraid-0-24rise07-v1", "something-unreadable", 0, true},
+	} {
+		got, ok := planDiskGB(c.storage, c.system)
+		if got != c.want || ok != c.ok {
+			t.Errorf("planDiskGB(%q, %q) = %d, %v; want %d, %v", c.storage, c.system, got, ok, c.want, c.ok)
+		}
 	}
 }

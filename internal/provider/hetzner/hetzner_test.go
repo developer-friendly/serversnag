@@ -226,3 +226,27 @@ func TestLinks(t *testing.T) {
 		t.Errorf("label %q", got)
 	}
 }
+
+func TestHetznerWording(t *testing.T) {
+	w := New(nil, logger.NopPtr()).Wording()
+	if w.Noun != "server types" || w.One != "server type" || len(w.Ranges) != 0 || w.RowPrices || w.PriceNote != "" || w.AlertNote != "" {
+		t.Errorf("Wording = %+v", w)
+	}
+}
+
+func TestHetznerProductNameAndSpecs(t *testing.T) {
+	a := New(nil, logger.NopPtr())
+	arm := provider.Product{Name: "cax21", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "arm"}
+	if got := a.ProductName(arm); got != "CAX21" {
+		t.Errorf("ProductName = %q", got)
+	}
+	for _, board := range []bool{false, true} {
+		if got := a.Specs(arm, board); got != "4 vCPU Arm64 · 8 GB RAM · 80 GB disk" {
+			t.Errorf("Specs(arm, %v) = %q", board, got)
+		}
+	}
+	x86 := provider.Product{Name: "cx22", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "x86"}
+	if got := a.Specs(x86, false); got != "4 vCPU x86 · 8 GB RAM · 80 GB disk" {
+		t.Errorf("Specs(x86) = %q", got)
+	}
+}

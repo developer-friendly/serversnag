@@ -29,6 +29,11 @@ func (elsewhereAdapter) ID() provider.ID            { return elsewhere }
 func (elsewhereAdapter) Name() string               { return "Elsewhere" }
 func (elsewhereAdapter) OrderLabel() string         { return "Order at Elsewhere" }
 func (elsewhereAdapter) Command(_, _ string) string { return "" }
+func (elsewhereAdapter) Wording() provider.Wording {
+	return provider.Wording{Noun: "server types", One: "server type"}
+}
+func (elsewhereAdapter) ProductName(p provider.Product) string   { return strings.ToUpper(p.Name) }
+func (elsewhereAdapter) Specs(p provider.Product, _ bool) string { return p.Name }
 func (elsewhereAdapter) OrderURL(product, location string) string {
 	return "https://elsewhere.example/order/" + product + "?in=" + location
 }
