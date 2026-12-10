@@ -276,6 +276,8 @@ func TestObservePrices(t *testing.T) {
 		{"odd rate", hcloud.Pricing{Currency: "EUR", VATRate: "abc"}, nil, provider.Prices{Currency: "EUR"}},
 		{"negative rate", hcloud.Pricing{Currency: "EUR", VATRate: "-1"}, nil, provider.Prices{Currency: "EUR"}},
 		{"no currency", hcloud.Pricing{VATRate: "19.00"}, nil, provider.Prices{}},
+		{"blank currency", hcloud.Pricing{Currency: " ", VATRate: "19.00"}, nil, provider.Prices{}},
+		{"lowercase currency", hcloud.Pricing{Currency: " eur ", VATRate: "0"}, nil, provider.Prices{Currency: "EUR", Note: "The price excludes VAT."}},
 		{"down", hcloud.Pricing{}, down, provider.Prices{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

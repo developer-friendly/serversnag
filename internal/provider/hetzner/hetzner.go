@@ -126,8 +126,8 @@ func (a *Adapter) refreshPrices(ctx context.Context) provider.Prices {
 		return a.prices
 	}
 	a.prices, a.nextPrices = provider.Prices{}, now.Add(locationsEvery)
-	if p.Currency != "" {
-		a.prices = provider.Prices{Currency: p.Currency, Note: priceNote(p.VATRate)}
+	if c := strings.ToUpper(strings.TrimSpace(p.Currency)); c != "" {
+		a.prices = provider.Prices{Currency: c, Note: priceNote(p.VATRate)}
 	}
 	return a.prices
 }
