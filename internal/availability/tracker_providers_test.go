@@ -292,3 +292,50 @@ func TestCatalogPerProvider(t *testing.T) {
 		t.Fatalf("after a restart: hetzner %+v, other %+v", a, b)
 	}
 }
+
+// What a provider's prices mean follows its observations and no one else's.
+func TestPricesFollowObservation(t *testing.T) {
+	ctx := context.Background()
+	tr, _ := newLoadedFor(t, both)
+	o := offer("plan1", "gra", provider.StockAvailable)
+	o.Prices = provider.Prices{Currency: "EUR", Note: "n"}
+	tr.Apply(ctx, other, o, t0)
+	if got := tr.Snapshot(other).Prices; got != o.Prices {
+		t.Fatalf("after the first observation: %+v", got)
+	}
+	tr.Apply(ctx, other, offer("plan1", "gra", provider.StockAvailable), t0.Add(time.Second))
+	if got := tr.Snapshot(other).Prices; got != o.Prices {
+		t.Fatalf("an observation that says nothing changed them: %+v", got)
+	}
+	o.Prices = provider.Prices{Currency: "USD"}
+	tr.Apply(ctx, other, o, t0.Add(2*time.Second))
+	if got := tr.Snapshot(other).Prices; got != o.Prices {
+		t.Fatalf("a new basis replaces the old one whole: %+v", got)
+	}
+	if got := tr.Snapshot(provider.Hetzner).Prices; got != (provider.Prices{}) {
+		t.Fatalf("another provider's prices leaked: %+v", got)
+	}
+}
+
+// The board has its price basis before the first poll after a restart.
+func TestPricesSurviveRestart(t *testing.T) {
+	ctx := context.Background()
+	tr, fs := newLoadedFor(t, both)
+	o := offer("plan1", "gra", provider.StockAvailable)
+	o.Prices = provider.Prices{Currency: "EUR", Note: "n"}
+	tr.Apply(ctx, other, o, t0)
+
+	again := NewTracker(fs, logger.NopPtr(), both...)
+	if err := again.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := again.Snapshot(other).Prices; got != o.Prices {
+		t.Fatalf("after a restart: %+v", got)
+	}
+	// Nothing changed, so the next poll saves nothing.
+	saves := fs.catalogs
+	again.Apply(ctx, other, offer("plan1", "gra", provider.StockAvailable), t0.Add(time.Second))
+	if fs.catalogs != saves {
+		t.Fatalf("an unchanged catalogue was saved again (%d → %d)", saves, fs.catalogs)
+	}
+}

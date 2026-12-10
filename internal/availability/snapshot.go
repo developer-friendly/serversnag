@@ -18,7 +18,9 @@ type Snapshot struct {
 	FreshUntil time.Time
 	Types      []provider.Product
 	Locations  []provider.Location
-	Cells      []Cell
+	// Prices says what the cells' prices mean; zero until the provider said.
+	Prices provider.Prices
+	Cells  []Cell
 }
 
 // Snapshot copies the current state of one provider, cells sorted by type
@@ -34,6 +36,7 @@ func (t *Tracker) Snapshot(id provider.ID) Snapshot {
 		}
 		s.Types = append([]provider.Product(nil), b.products...)
 		s.Locations = append([]provider.Location(nil), b.locations...)
+		s.Prices = b.prices
 	}
 	for p, c := range t.cells {
 		if p.Provider == id {
