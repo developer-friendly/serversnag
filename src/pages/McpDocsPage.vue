@@ -96,6 +96,7 @@ url = "${site.mcpUrl}"`;
       <li>"How often did CAX21 come back in the last 30 days?"</li>
       <li>"Is a Kimsufi KS-1 in stock anywhere?"</li>
       <li>"Alert me on ntfy when CCX33 is back in Nuremberg."</li>
+      <li>"Email me when a Kimsufi KS-1 is back in stock anywhere."</li>
     </ul>
 
     <h2>Limits</h2>

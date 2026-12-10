@@ -56,7 +56,7 @@ Add `?provider=ovh` to either call for OVHcloud's Eco dedicated servers (Kimsufi
 
 ## Alerts
 
-If you have the ServerSnag MCP server (`https://mcp.serversnag.com/mcp`, no key), call `prepare_alert`. It creates nothing: it returns a link that opens https://serversnag.com/ with the form filled in. Give the link to the person; they review where alerts go and press "Turn on alerts". The manage link goes to them, never to you. Alerts through `prepare_alert` are Hetzner-only for now.
+If you have the ServerSnag MCP server (`https://mcp.serversnag.com/mcp`, no key), call `prepare_alert`. It creates nothing: it returns a link that opens https://serversnag.com/ with the form filled in. Give the link to the person; they review where alerts go and press "Turn on alerts". The manage link goes to them, never to you.
 
 Prefer ntfy, email or Telegram as the destination. Webhook, Discord and Slack targets are secret URLs that pass through chat history.
 

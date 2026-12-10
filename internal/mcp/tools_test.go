@@ -65,7 +65,7 @@ func TestToolList(t *testing.T) {
 	if !strings.Contains(byName["get_availability"].Description, "truncated") {
 		t.Fatalf("description does not mention truncated: %q", byName["get_availability"].Description)
 	}
-	// alerts are Hetzner-only: the watch's provider is optional
+	// the watch's provider is optional: Hetzner when left out
 	watch := pa.Properties["watches"]["items"].(map[string]any)
 	eq(t, []string{"location", "server_type"}, sortedCopy(anyStrings(watch["required"])))
 }
@@ -99,7 +99,7 @@ func TestServerTypeDescriptionNamesTheStatsWindow(t *testing.T) {
 func TestInstructions(t *testing.T) {
 	f := newFixture(t, fixtureSpecs())
 	in := f.cs.InitializeResult().Instructions
-	for _, want := range []string{"ntfy", "email", "Telegram", "Hetzner only", "truncated", "never ask for or relay a manage link", "creates nothing", "stale"} {
+	for _, want := range []string{"ntfy", "email", "Telegram", "one call per provider", "truncated", "never ask for or relay a manage link", "creates nothing", "stale"} {
 		if !strings.Contains(in, want) {
 			t.Errorf("Instructions lack %q", want)
 		}
@@ -261,7 +261,11 @@ func alert(ch, target string, watches ...map[string]any) map[string]any {
 
 func fragment(t *testing.T, url string) Draft {
 	t.Helper()
-	const prefix = "https://serversnag.com/#setup="
+	return fragmentAt(t, "https://serversnag.com/#setup=", url)
+}
+
+func fragmentAt(t *testing.T, prefix, url string) Draft {
+	t.Helper()
 	if !strings.HasPrefix(url, prefix) {
 		t.Fatalf("url %q lacks prefix", url)
 	}
@@ -298,6 +302,42 @@ func TestPrepareAlertOK(t *testing.T) {
 	}
 }
 
+// An OVHcloud alert opens OVHcloud's page, whose form holds its server types.
+func TestPrepareAlertForAnotherProvider(t *testing.T) {
+	f := newFixture(t, fixtureSpecs(), withOVH)
+	var out PrepareAlertOut
+	f.ok(t, "prepare_alert", alert("ntfy", "",
+		map[string]any{"provider": " OVH ", "server_type": "24sk102", "location": "gra"},
+		map[string]any{"provider": "ovh", "server_type": "24sk102", "location": "*"}), &out)
+	eq(t, Draft{V: 1, Channel: "ntfy", Watches: []models.Watch{
+		{Provider: "ovh", ServerType: "24sk102", Location: "gra"},
+		{Provider: "ovh", ServerType: "24sk102", Location: "*"},
+	}}, fragmentAt(t, "https://serversnag.com/ovh/#setup=", out.URL))
+}
+
+// One server sold under two plan codes: watching it anywhere watches both,
+// and a watch on one place stays that plan code's.
+func TestPrepareAlertEverywhereCoversEveryPlanCode(t *testing.T) {
+	f := newFixture(t, fixtureSpecs(), func(d *Deps) {
+		d.Adapters[ovh] = oneNameAdapter{}
+		snap := snapOf(ovh, cellSpec{"24sk102", "gra", true}, cellSpec{"24sk102-sgp", "sgp", false}, cellSpec{"24sk202", "gra", true})
+		d.Snapshot = func(provider.ID) availability.Snapshot { return snap }
+	})
+	ks := func(code, loc string) map[string]any {
+		return map[string]any{"provider": "ovh", "server_type": code, "location": loc}
+	}
+	var out PrepareAlertOut
+	f.ok(t, "prepare_alert", alert("ntfy", "", ks("24sk102-sgp", "*"), ks("24sk102", "gra"), ks("24sk102", "*")), &out)
+	eq(t, []models.Watch{
+		{Provider: "ovh", ServerType: "24sk102", Location: "*"},
+		{Provider: "ovh", ServerType: "24sk102-sgp", Location: "*"},
+		{Provider: "ovh", ServerType: "24sk102", Location: "gra"},
+	}, fragmentAt(t, "https://serversnag.com/ovh/#setup=", out.URL).Watches)
+	if !strings.Contains(out.Summary, "3 pairs") {
+		t.Fatalf("summary %q", out.Summary)
+	}
+}
+
 var htmlTarget = "https://e.example/?" + strings.Repeat("<", 2000)
 
 func TestPrepareAlertRejects(t *testing.T) {
@@ -306,6 +346,7 @@ func TestPrepareAlertRejects(t *testing.T) {
 	f := newFixture(t, fixtureSpecs(), withOVH, toLogs)
 	noSMTP := newFixture(t, fixtureSpecs(), func(d *Deps) { d.Cfg.SMTPHost = "" })
 	good := w("cax21", "fsn1")
+	ovhWatch := map[string]any{"provider": "ovh", "server_type": "24sk102", "location": "gra"}
 	many := make([]map[string]any, 0, 51)
 	for i := range 51 {
 		many = append(many, w("cax21", strings.Repeat("a", i+1)))
@@ -332,7 +373,11 @@ func TestPrepareAlertRejects(t *testing.T) {
 		{"unknown pair", f, alert("ntfy", "", w("nope", "fsn1")), httperr.MsgUnknownPair + " Call get_availability to see valid pairs."},
 		{"no watches", f, alert("ntfy", ""), httperr.MsgNoWatches},
 		{"too many", f, alert("ntfy", "", many...), httperr.MsgTooManyWatches},
-		{"ovh refused even when enabled", f, alert("ntfy", "", map[string]any{"provider": "ovh", "server_type": "24sk102", "location": "gra"}), httperr.MsgUnknownProvider},
+		{"provider not tracked", newFixture(t, fixtureSpecs()), alert("ntfy", "", ovhWatch), httperr.MsgUnknownProvider},
+		{"unknown provider", f, alert("ntfy", "", map[string]any{"provider": "nope", "server_type": "cax21", "location": "fsn1"}), httperr.MsgUnknownProvider},
+		{"two providers in one link", f, alert("ntfy", "", good, ovhWatch), msgOneProvider},
+		{"two providers, the other first", f, alert("ntfy", "", ovhWatch, map[string]any{"provider": "hetzner", "server_type": "cax21", "location": "fsn1"}), msgOneProvider},
+		{"another provider's pair", f, alert("ntfy", "", map[string]any{"provider": "ovh", "server_type": "cax21", "location": "fsn1"}), httperr.MsgUnknownPair + " Call get_availability to see valid pairs."},
 		// 2018 bytes in, 6018 once each "é" is percent-encoded: the site would refuse it.
 		{"normalised target too long", f, alert("webhook", "https://e.example/"+strings.Repeat("é", 1000), good), httperr.MsgInvalidTarget},
 		{"draft too large for the link", board, alert("webhook", quotes, fifty...), httperr.MsgInvalidTarget},

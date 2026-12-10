@@ -16,6 +16,6 @@ export const mcpTools: readonly { name: string; answers: string }[] = [
   { name: "list_providers", answers: "The providers ServerSnag tracks." },
   {
     name: "prepare_alert",
-    answers: "Prepares an alert and gives you a link to turn it on. Hetzner only for now.",
+    answers: "Prepares an alert and gives you a link to turn it on.",
   },
 ];

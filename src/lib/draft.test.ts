@@ -122,8 +122,13 @@ describe("seedFields", () => {
 });
 
 describe("provider", () => {
-  it("ignores a draft for a provider prepare_alert never emits", () => {
-    expect(reason(hashOf({ ...good, watches: [{ ...w, provider: "ovh" }] }))).toBe("malformed");
+  it("keeps the provider a draft names: the form decides whether it is its own", () => {
+    const ovh = { server_type: "24sk102", location: "gra", provider: "ovh" };
+    const r = parseSetupFragment(hashOf({ ...good, watches: [ovh] }));
+    expect(r.kind === "ok" && r.draft.watches).toEqual([ovh]);
+  });
+  it("ignores a provider that is not an id", () => {
+    expect(reason(hashOf({ ...good, watches: [{ ...w, provider: "OVH/../" }] }))).toBe("malformed");
   });
 });
 

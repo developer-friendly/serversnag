@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { site } from "~/shared/site";
+import providerGo from "../../internal/provider/provider.go?raw";
 import { pollInterval, providersOf, providerById, providerOf, providerQuery, providerTabs } from "./providers";
 
 describe("providers", () => {
@@ -8,6 +9,16 @@ describe("providers", () => {
     expect(site.providers.map((p) => p.id)).toEqual(["hetzner", "ovh"]);
     expect(providerById("ovh")?.label).toBe("OVHcloud");
     expect(providerById("nope")).toBeUndefined();
+  });
+
+  // The MCP server builds setup links from this rule alone (SetupURL in internal/mcp/draft.go),
+  // so every provider the backend knows needs its page here: only a page's form takes the link's
+  // draft out of the address bar.
+  it("serves the default provider at the root and every other one at /<id>/", () => {
+    for (const p of site.providers) expect(p.path).toBe(p.id === site.defaultProvider ? "/" : `/${p.id}/`);
+    const backend = [...providerGo.matchAll(/^\t\w+\s+ID = "([a-z]+)"$/gm)].map((m) => m[1]);
+    expect(backend.length).toBeGreaterThan(1);
+    expect(site.providers.map((p) => p.id).sort()).toEqual(backend.sort());
   });
 
   it("reads a watch without a provider as the default provider's", () => {

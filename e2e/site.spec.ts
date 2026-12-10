@@ -561,17 +561,38 @@ test("a later OVHcloud cell offers an alert first", async ({ page }) => {
   await expect(page.getByRole("list", { name: "Watching" })).toContainText("KS-1 · Beauharnois");
 });
 
-test("a setup link is ignored on the OVHcloud page", async ({ page }) => {
-  await page.goto(setupLink(draftOf("https://hooks.example.com/h")).replace(/^\//, "/ovh/"));
+test("an OVHcloud setup link pre-fills the form on the OVHcloud page", async ({ page }) => {
+  const target = "https://hooks.example.com/h";
+  const draft = { v: 1, channel: "webhook", target, watches: [{ server_type: "24sk102", location: "bhs", provider: "ovh" }] };
+  await page.goto(setupLink(draft).replace(/^\//, "/ovh/"));
+
+  await expect(page.locator(".draft-card code")).toHaveText(`Webhook: ${target}`);
+  await expect(page.getByRole("list", { name: "Watching" })).toContainText("KS-1 · Beauharnois");
+  await expect(page.getByRole("radio", { name: "Webhook" })).toBeChecked();
+  await expect(page.getByLabel("Your HTTPS endpoint")).toHaveValue(target);
   await expect(page).not.toHaveURL(/#setup/);
-  // The channels are in, so a draft would have applied by now.
-  await expect(page.getByRole("radio", { name: "Webhook" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Kimsufi", exact: true })).toBeVisible();
-  await expect(page.locator(".draft-card")).toHaveCount(0);
-  await expect(page.getByText("That setup link couldn't be used")).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Watching" })).toHaveCount(0);
-  await expect(page.getByRole("radio", { name: "Webhook" })).not.toBeChecked();
 });
+
+const otherProviders = (() => {
+  const hetzner = draftOf("https://hooks.example.com/h");
+  const ovh = { ...hetzner, watches: [{ server_type: "24sk102", location: "bhs", provider: "ovh" }] };
+  const mixed = { ...hetzner, watches: [...hetzner.watches, ...ovh.watches] };
+  return [
+    ["a Hetzner setup link on the OVHcloud page", setupLink(hetzner).replace(/^\//, "/ovh/")],
+    ["an OVHcloud setup link on the Hetzner page", setupLink(ovh)],
+    ["a setup link that mixes providers", setupLink(mixed)],
+  ] as const;
+})();
+for (const [name, link] of otherProviders) {
+  test(`${name} is refused aloud`, async ({ page }) => {
+    await page.goto(link);
+    await expect(page.getByText("That setup link couldn't be used, so the form is empty. Pick what to watch below.")).toBeVisible();
+    await expect(page).not.toHaveURL(/#setup/);
+    await expect(page.locator(".draft-card")).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Watching" })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: "Webhook" })).not.toBeChecked();
+  });
+}
 
 test("a provider the API does not track says so", async ({ page }) => {
   // The API's own answer (internal/httperr): a 404 alone does not say it.

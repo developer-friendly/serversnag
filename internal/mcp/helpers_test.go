@@ -115,6 +115,15 @@ func newFixture(t *testing.T, specs []cellSpec, mutate ...func(*Deps)) *fixture 
 	return &fixture{deps: d, cs: cs}
 }
 
+// oneNameAdapter sells one server under every plan code that shares a prefix:
+// 24sk102 and 24sk102-sgp are both "24SK102".
+type oneNameAdapter struct{ ovhAdapter }
+
+func (oneNameAdapter) ProductName(p provider.Product) string {
+	name, _, _ := strings.Cut(p.Name, "-")
+	return strings.ToUpper(name)
+}
+
 func withOVH(d *Deps) { d.Adapters[ovh] = ovhAdapter{} }
 
 // call runs a tool and returns the raw result.

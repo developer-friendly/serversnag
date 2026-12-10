@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/developer-friendly/serversnag/internal/models"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 func noErr(t *testing.T, err error) {
@@ -167,9 +168,14 @@ func TestDecodeDraftRejects(t *testing.T) {
 }
 
 func TestSetupURL(t *testing.T) {
-	u, err := SetupURL("https://serversnag.com", Draft{V: 1, Channel: "telegram", Watches: []models.Watch{}})
-	noErr(t, err)
-	if !strings.HasPrefix(u, "https://serversnag.com/#setup=") {
-		t.Fatal(u)
+	for id, prefix := range map[provider.ID]string{
+		provider.Hetzner: "https://serversnag.com/#setup=",
+		"ovh":            "https://serversnag.com/ovh/#setup=",
+	} {
+		u, err := SetupURL("https://serversnag.com", id, Draft{V: 1, Channel: "telegram", Watches: []models.Watch{}})
+		noErr(t, err)
+		if !strings.HasPrefix(u, prefix) {
+			t.Fatalf("%s: %s", id, u)
+		}
 	}
 }
