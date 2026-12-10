@@ -36,7 +36,10 @@ type CellBody struct {
 	ChangedAt       string  `json:"changed_at"`
 	LastAvailableAt *string `json:"last_available_at"`
 	PriceMonthly    string  `json:"price_monthly"`
-	Provider        string  `json:"provider"`
+	// PriceLabel is PriceMonthly as a person reads it, "€5.99/mo". Empty
+	// when the cell has no price or the provider's currency is not known.
+	PriceLabel string `json:"price_label"`
+	Provider   string `json:"provider"`
 	// Stock is available, low, unavailable or unknown; left out when the
 	// provider states none.
 	Stock string `json:"stock,omitempty"`
@@ -62,7 +65,7 @@ type GroupBody struct {
 	// Summary counts the rows and the orderable ones: "16 servers · 3
 	// orderable". Empty for a provider without ranges.
 	Summary string `json:"summary"`
-	// Priced says the rows show a price.
+	// Priced says a row of the group shows a price.
 	Priced bool `json:"priced"`
 	// Locations are the codes of the board's locations where any row of the
 	// group has a cell, in board order.
@@ -80,8 +83,8 @@ type RowBody struct {
 	// Specs is the board's specs line of the row's first plan code.
 	Specs string `json:"specs"`
 	// Price is the lowest price among the row's cells, "€20.90", or "from
-	// €67.64" when they differ. Empty when the provider shows no row price or
-	// no cell has one.
+	// €67.64" when they differ. Empty when no cell has one or the provider's
+	// currency is not known.
 	Price string `json:"price"`
 	// Orderable: a cell of the row is available and the board is not stale.
 	Orderable bool `json:"orderable"`
@@ -108,6 +111,9 @@ type BoardBody struct {
 	// PriceNote qualifies the prices ("includes Irish VAT"); empty when
 	// there is nothing to add.
 	PriceNote string `json:"price_note"`
+	// Currency is the ISO 4217 code of every price on the board ("EUR");
+	// empty while the provider has not said.
+	Currency string `json:"currency"`
 	// AlertNote says what an alert means for this provider; empty when the
 	// provider has nothing to add.
 	AlertNote string `json:"alert_note"`

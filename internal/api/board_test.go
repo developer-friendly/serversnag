@@ -1,7 +1,9 @@
 package api
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/goccy/go-json"
@@ -71,6 +73,7 @@ func TestRowsFoldRegionalPlanCodes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := availability.Snapshot{
 				Provider:  provider.OVH,
+				Prices:    eur,
 				Types:     []provider.Product{ks2("24sk202-syd"), ks2("24sk202-sgp")},
 				Locations: ovhLocations("sgp", "syd"),
 				Cells: []availability.Cell{
@@ -105,6 +108,7 @@ func TestRowsDoNotFoldWhenAPlaceIsShared(t *testing.T) {
 	ks1 := provider.Product{Name: "24sk102", Description: "KS-1", Architecture: "x86", CPUType: "Intel Xeon-D 1520", Category: "kimsufi", Cores: 4, MemoryGB: 32, DiskGB: 4000}
 	s := availability.Snapshot{
 		Provider:  provider.OVH,
+		Prices:    eur,
 		Types:     []provider.Product{ks2("24sk202-sgp"), ks2("24sk202-syd"), ks1},
 		Locations: ovhLocations("gra", "sgp", "syd"),
 		Cells: []availability.Cell{
@@ -134,6 +138,7 @@ func TestRowsDoNotFoldWhenAPlaceIsShared(t *testing.T) {
 func rangedSnapshot() availability.Snapshot {
 	return availability.Snapshot{
 		Provider: provider.OVH,
+		Prices:   eur,
 		Types: []provider.Product{
 			{Name: "24sk102", Description: "KS-1", Category: "kimsufi", CPUType: "Intel Xeon-D 1520", Cores: 4, MemoryGB: 32, DiskGB: 4000},
 			{Name: "24sk202", Description: "KS-2", Category: "kimsufi", CPUType: "Intel Core i7", Cores: 4, MemoryGB: 32, DiskGB: 4000},
@@ -201,6 +206,7 @@ func TestGroupsByRange(t *testing.T) {
 	t.Run("equal prices order by name as strings", func(t *testing.T) {
 		s := availability.Snapshot{
 			Provider: provider.OVH,
+			Prices:   eur,
 			Types: []provider.Product{
 				{Name: "24sk20", Description: "KS-2", Category: "kimsufi"},
 				{Name: "24sk100", Description: "KS-10", Category: "kimsufi"},
@@ -218,6 +224,7 @@ func TestGroupsByRange(t *testing.T) {
 func TestRowOfUnknownRangeIsKept(t *testing.T) {
 	s := availability.Snapshot{
 		Provider: provider.OVH,
+		Prices:   eur,
 		Types: []provider.Product{
 			{Name: "25new01", Description: "NEW-1", Category: ""},
 			{Name: "24adv01", Description: "ADV-1", Category: "advance"},
@@ -262,19 +269,25 @@ func TestRowOfUnknownRangeIsKept(t *testing.T) {
 	}
 }
 
+// eur is the basis of a board priced in euros.
+var eur = provider.Prices{Currency: "EUR"}
+
 func TestHetznerGroup(t *testing.T) {
 	s := availability.Snapshot{
 		Provider: provider.Hetzner,
+		Prices:   eur,
 		Types: []provider.Product{
 			{Name: "cx23", Architecture: "x86", Cores: 2, MemoryGB: 4, DiskGB: 40},
 			{Name: "cax21", Architecture: "arm", Cores: 4, MemoryGB: 8, DiskGB: 80},
 			{Name: "cax11", Architecture: "arm", Cores: 2, MemoryGB: 4, DiskGB: 40},
 		},
-		Locations: []provider.Location{{Name: "fsn1"}, {Name: "nbg1"}},
+		Locations: []provider.Location{{Name: "fsn1"}, {Name: "nbg1"}, {Name: "ash"}},
 		Cells: []availability.Cell{
 			hetznerCell("cax11", "fsn1", true, "3.79"),
 			hetznerCell("cax21", "nbg1", false, "6.49"),
-			hetznerCell("cx23", "fsn1", false, "3.49"),
+			hetznerCell("cx23", "fsn1", false, "3.4900000000000000"),
+			hetznerCell("cx23", "nbg1", false, "3.4900000000000000"),
+			hetznerCell("cx23", "ash", false, "17.4900000000000000"),
 		},
 	}
 	groups := buildGroups(s, hetznerAdapter, false)
@@ -282,9 +295,10 @@ func TestHetznerGroup(t *testing.T) {
 		t.Fatalf("groups = %+v", groups)
 	}
 	g := groups[0]
-	if g.ID != "" || g.Name != "" || g.Summary != "" || g.Priced {
+	if g.ID != "" || g.Name != "" || g.Summary != "" || !g.Priced {
 		t.Errorf("group = %q %q %q priced %v", g.ID, g.Name, g.Summary, g.Priced)
 	}
+	// Arm64 first, then by name: the cheapest row (CX23) does not lead.
 	if got := rowNames(g.Rows); !slices.Equal(got, []string{"CAX11", "CAX21", "CX23"}) {
 		t.Errorf("rows %v", got)
 	}
@@ -300,16 +314,93 @@ func TestHetznerGroup(t *testing.T) {
 	if !slices.Equal(first, types) {
 		t.Errorf("rows %v, server_types %v", first, types)
 	}
-	for _, r := range g.Rows {
-		if r.Price != "" {
-			t.Errorf("%s price = %q, want none", r.Name, r.Price)
-		}
+	// A type that costs more in some locations reads "from" its lowest price.
+	if got := []string{g.Rows[0].Price, g.Rows[1].Price, g.Rows[2].Price}; !slices.Equal(got, []string{"€3.79", "€6.49", "from €3.49"}) {
+		t.Errorf("prices %q", got)
 	}
-	if got := marshal(t, g.Rows[0]); got != `{"name":"CAX11","specs":"2 vCPU Arm64 · 4 GB RAM · 40 GB disk","price":"","orderable":true,"server_types":["cax11"]}` {
+	if got := marshal(t, g.Rows[0]); got != `{"name":"CAX11","specs":"2 vCPU Arm64 · 4 GB RAM · 40 GB disk","price":"€3.79","orderable":true,"server_types":["cax11"]}` {
 		t.Errorf("row JSON %s", got)
 	}
-	if !slices.Equal(g.Locations, []string{"fsn1", "nbg1"}) {
+	if !slices.Equal(g.Locations, []string{"fsn1", "nbg1", "ash"}) {
 		t.Errorf("locations %v", g.Locations)
+	}
+}
+
+// pricedBoard is one Hetzner type sold at two prices.
+func pricedBoard(prices provider.Prices) availability.Snapshot {
+	return availability.Snapshot{
+		Provider:  provider.Hetzner,
+		Prices:    prices,
+		Types:     []provider.Product{{Name: "cx23", Architecture: "x86", Cores: 2, MemoryGB: 4, DiskGB: 40}},
+		Locations: []provider.Location{{Name: "fsn1"}, {Name: "ash"}},
+		Cells: []availability.Cell{
+			hetznerCell("cx23", "fsn1", true, "5.4900000000000000"),
+			hetznerCell("cx23", "ash", true, "17.4900000000000000"),
+		},
+	}
+}
+
+// While the provider has not said what it charges in, no price is written
+// out anywhere: a symbol is never guessed. The stored price is still served.
+func TestUnknownCurrencyShowsNoPrice(t *testing.T) {
+	body := AvailabilityBody(pricedBoard(provider.Prices{}), hetznerAdapter, now)
+	if body.Currency != "" || body.PriceNote != "" {
+		t.Errorf("currency %q note %q", body.Currency, body.PriceNote)
+	}
+	for _, g := range body.Groups {
+		if g.Priced || g.Rows[0].Price != "" {
+			t.Errorf("group priced %v, row price %q", g.Priced, g.Rows[0].Price)
+		}
+	}
+	for _, c := range body.Cells {
+		if c.PriceLabel != "" || c.PriceMonthly == "" {
+			t.Errorf("%s@%s label %q, price_monthly %q", c.ServerType, c.Location, c.PriceLabel, c.PriceMonthly)
+		}
+	}
+}
+
+// An account billed in dollars reads in dollars, everywhere.
+func TestUSDBoard(t *testing.T) {
+	body := AvailabilityBody(pricedBoard(provider.Prices{Currency: "USD", Note: "The price includes 8.1% VAT."}), hetznerAdapter, now)
+	if body.Currency != "USD" || body.PriceNote != "The price includes 8.1% VAT." {
+		t.Errorf("currency %q note %q", body.Currency, body.PriceNote)
+	}
+	if r := body.Groups[0].Rows[0]; r.Price != "from $5.49" || !body.Groups[0].Priced {
+		t.Errorf("row price %q, priced %v", r.Price, body.Groups[0].Priced)
+	}
+	labels := map[string]string{}
+	for _, c := range body.Cells {
+		labels[c.Location] = c.PriceLabel
+		if c.PriceMonthly == "" || strings.Contains(c.PriceMonthly, "$") {
+			t.Errorf("price_monthly %q must stay as stored", c.PriceMonthly)
+		}
+	}
+	if labels["fsn1"] != "$5.49/mo" || labels["ash"] != "$17.49/mo" {
+		t.Errorf("labels %v", labels)
+	}
+}
+
+// A cell without a price is not a different price.
+func TestMixedPricesInARow(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		prices []string
+		want   string
+	}{
+		{"two tiers among gaps", []string{"", "0", "7.00", "9.00"}, "from €7.00"},
+		{"one price and a gap", []string{"", "7.00"}, "€7.00"},
+		{"none", []string{"", "0", "abc"}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := availability.Snapshot{Provider: provider.Hetzner, Prices: eur, Types: []provider.Product{{Name: "cx23"}}}
+			for i, p := range tc.prices {
+				s.Cells = append(s.Cells, hetznerCell("cx23", fmt.Sprintf("loc%d", i), false, p))
+			}
+			g := buildGroups(s, hetznerAdapter, false)[0]
+			if g.Rows[0].Price != tc.want || g.Priced != (tc.want != "") {
+				t.Errorf("price %q priced %v, want %q", g.Rows[0].Price, g.Priced, tc.want)
+			}
+		})
 	}
 }
 
@@ -317,6 +408,7 @@ func TestHetznerGroup(t *testing.T) {
 func TestGroupJSON(t *testing.T) {
 	s := availability.Snapshot{
 		Provider: provider.OVH,
+		Prices:   eur,
 		Types:    []provider.Product{ks2("24sk202-sgp")},
 		// The cell's location is not on the board: the group lists none.
 		Cells: []availability.Cell{ovhCell("24sk202-sgp", "sgp", true, "67.64")},
@@ -336,6 +428,7 @@ func TestEmptyBoardHasNoGroups(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := availability.Snapshot{
 				Provider:  tc.a.ID(),
+				Prices:    eur,
 				Types:     []provider.Product{{Name: "cax11"}, ks2("24sk202-sgp")},
 				Locations: ovhLocations("fsn1", "sgp"),
 				Cells:     []availability.Cell{},
@@ -431,6 +524,7 @@ func TestStubRowHasNoSpecs(t *testing.T) {
 			real := provider.Product{Name: "known01", Cores: 4, MemoryGB: 32, DiskGB: 480}
 			s := availability.Snapshot{
 				Provider: tc.a.ID(),
+				Prices:   eur,
 				Types:    []provider.Product{real},
 				Cells: []availability.Cell{
 					{Pair: availability.Pair{Provider: tc.a.ID(), ServerType: "known01", Location: "x"}, Available: true},
@@ -464,6 +558,7 @@ func TestStubRowHasNoSpecs(t *testing.T) {
 func TestZeroPriceIsNoPrice(t *testing.T) {
 	s := availability.Snapshot{
 		Provider: provider.OVH,
+		Prices:   eur,
 		Types: []provider.Product{
 			{Name: "24zero01", Description: "ZERO-1", Category: "rise"},
 			{Name: "24paid01", Description: "PAID-1", Category: "rise"},
@@ -491,6 +586,7 @@ func TestZeroPriceIsNoPrice(t *testing.T) {
 func TestGroupSummaryNumber(t *testing.T) {
 	one := availability.Snapshot{
 		Provider: provider.OVH,
+		Prices:   eur,
 		Types:    []provider.Product{ks2("24sk202-sgp")},
 		Cells:    []availability.Cell{ovhCell("24sk202-sgp", "sgp", true, "67.64")},
 	}

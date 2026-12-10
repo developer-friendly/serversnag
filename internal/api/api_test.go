@@ -27,6 +27,7 @@ func testSnapshot() availability.Snapshot {
 	return availability.Snapshot{
 		CheckedAt: now.Add(-3 * time.Second),
 		Provider:  provider.Hetzner,
+		Prices:    provider.Prices{Currency: "EUR", Note: "The price excludes VAT."},
 		Types: []provider.Product{
 			{Name: "cax21", Cores: 4, MemoryGB: 8, DiskGB: 80, Architecture: "arm", CPUType: "shared", Category: "cost_optimized"},
 			{Name: "cx23", Cores: 2, MemoryGB: 4, DiskGB: 40, Architecture: "x86"},
@@ -189,13 +190,14 @@ func TestAvailabilityNewKeys(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &a); err != nil {
 		t.Fatal(err)
 	}
-	if a.ProviderName != "Hetzner" || a.OrderLabel != "Create in Hetzner Console" || a.PriceNote != "" || a.AlertNote != "" {
+	if a.ProviderName != "Hetzner" || a.OrderLabel != "Create in Hetzner Console" || a.PriceNote != "The price excludes VAT." || a.Currency != "EUR" || a.AlertNote != "" {
 		t.Fatalf("keys %q %q %q %q", a.ProviderName, a.OrderLabel, a.PriceNote, a.AlertNote)
 	}
 	want := []GroupBody{{
+		Priced:    true,
 		Locations: []string{"fsn1", "nbg1"},
 		Rows: []RowBody{
-			{Name: "CAX21", Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", Orderable: true, ServerTypes: []string{"cax21"}},
+			{Name: "CAX21", Specs: "4 vCPU Arm64 · 8 GB RAM · 80 GB disk", Price: "€4.49", Orderable: true, ServerTypes: []string{"cax21"}},
 			{Name: "CX23", Specs: "2 vCPU x86 · 4 GB RAM · 40 GB disk", ServerTypes: []string{"cx23"}},
 		},
 	}}

@@ -110,10 +110,6 @@ type Wording struct {
 	One string
 	// Ranges are the groups of the board, in order; none means one list.
 	Ranges []Range
-	// RowPrices says a board row shows a price.
-	RowPrices bool
-	// PriceNote qualifies the prices shown, empty when there is nothing to say.
-	PriceNote string
 	// AlertNote says what an alert means for this provider, empty when it is
 	// not worth saying.
 	AlertNote string

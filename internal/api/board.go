@@ -4,9 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"maps"
-	"math"
 	"slices"
-	"strconv"
 
 	"github.com/developer-friendly/serversnag/internal/availability"
 	"github.com/developer-friendly/serversnag/internal/provider"
@@ -41,7 +39,7 @@ func buildRows(s availability.Snapshot, a provider.Adapter, stale bool) []RowBod
 // without cells has no group.
 func buildGroups(s availability.Snapshot, a provider.Adapter, stale bool) []GroupBody {
 	w := a.Wording()
-	rows := foldRows(s, a, w.RowPrices, stale)
+	rows := foldRows(s, a, stale)
 	groups := []GroupBody{}
 	if len(rows) == 0 {
 		return groups
@@ -75,7 +73,7 @@ func buildGroups(s availability.Snapshot, a provider.Adapter, stale bool) []Grou
 // types is known by its plan code alone. Where two products of one name have
 // a cell in one location, each of them is a row of its own, named with its
 // plan code.
-func foldRows(s availability.Snapshot, a provider.Adapter, prices, stale bool) []*boardRow {
+func foldRows(s availability.Snapshot, a provider.Adapter, stale bool) []*boardRow {
 	known := make(map[string]provider.Product, len(s.Types))
 	for _, p := range s.Types {
 		known[p.Name] = p
@@ -97,11 +95,11 @@ func foldRows(s availability.Snapshot, a provider.Adapter, prices, stale bool) [
 	for _, name := range slices.Sorted(maps.Keys(byName)) {
 		products := byName[name]
 		if !shareAPlace(products, cellsOf) {
-			rows = append(rows, newRow(a, name, products, cellsOf, known, prices, stale))
+			rows = append(rows, newRow(a, name, products, cellsOf, known, s.Prices, stale))
 			continue
 		}
 		for _, p := range products {
-			rows = append(rows, newRow(a, name+" ("+p.Name+")", []provider.Product{p}, cellsOf, known, prices, stale))
+			rows = append(rows, newRow(a, name+" ("+p.Name+")", []provider.Product{p}, cellsOf, known, s.Prices, stale))
 		}
 	}
 	return rows
@@ -122,9 +120,9 @@ func shareAPlace(products []provider.Product, cellsOf map[string][]availability.
 }
 
 // newRow is the row of products. Its specs are the first product's, none if
-// that is a stub; its
-// price, shown when prices is set, the lowest of its cells.
-func newRow(a provider.Adapter, name string, products []provider.Product, cellsOf map[string][]availability.Cell, known map[string]provider.Product, prices, stale bool) *boardRow {
+// that is a stub; its price the lowest of its cells, written out as prices
+// says: not at all while the currency is unknown.
+func newRow(a provider.Adapter, name string, products []provider.Product, cellsOf map[string][]availability.Cell, known map[string]provider.Product, prices provider.Prices, stale bool) *boardRow {
 	first := products[0]
 	specs := ""
 	if _, ok := known[first.Name]; ok {
@@ -140,7 +138,7 @@ func newRow(a provider.Adapter, name string, products []provider.Product, cellsO
 		for _, c := range cellsOf[p.Name] {
 			r.places[c.Location] = true
 			r.Orderable = r.Orderable || (c.Available && !stale)
-			v, ok := priceOf(c.PriceMonthly)
+			v, ok := provider.ParsePrice(c.PriceMonthly)
 			if !ok {
 				continue
 			}
@@ -150,22 +148,13 @@ func newRow(a provider.Adapter, name string, products []provider.Product, cellsO
 			}
 		}
 	}
-	if prices && r.priced {
-		r.Price = fmt.Sprintf("€%.2f", r.price)
-		if differ {
+	if r.priced {
+		r.Price = prices.Format(r.price)
+		if differ && r.Price != "" {
 			r.Price = "from " + r.Price
 		}
 	}
 	return r
-}
-
-// priceOf reads a cell's monthly price. An empty, unparsable or zero one is none.
-func priceOf(s string) (float64, bool) {
-	v, err := strconv.ParseFloat(s, 64)
-	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 {
-		return 0, false
-	}
-	return v, true
 }
 
 // newGroup orders rows and sums them up under rg. Rows of a range go
@@ -178,10 +167,11 @@ func newGroup(s availability.Snapshot, w provider.Wording, rg provider.Range, ro
 		order = byPriceThenName
 	}
 	slices.SortFunc(rows, order)
-	g := GroupBody{ID: rg.ID, Name: rg.Name, Priced: w.RowPrices, Locations: []string{}, Rows: make([]RowBody, 0, len(rows))}
+	g := GroupBody{ID: rg.ID, Name: rg.Name, Locations: []string{}, Rows: make([]RowBody, 0, len(rows))}
 	orderable := 0
 	for _, r := range rows {
 		g.Rows = append(g.Rows, r.RowBody)
+		g.Priced = g.Priced || r.Price != ""
 		if r.Orderable {
 			orderable++
 		}

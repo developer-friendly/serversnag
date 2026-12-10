@@ -86,8 +86,6 @@ func (a *Adapter) Wording() provider.Wording {
 			{ID: "soyoustart", Name: "So you Start"},
 			{ID: "rise", Name: "Rise"},
 		},
-		RowPrices: true,
-		PriceNote: priceNote,
 		AlertNote: "An alert means OVHcloud reports the advertised configuration deliverable within 24 hours.",
 	}
 }

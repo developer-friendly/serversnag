@@ -155,7 +155,8 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 		Provider:     string(a.ID()),
 		ProviderName: a.Name(),
 		OrderLabel:   a.OrderLabel(),
-		PriceNote:    w.PriceNote,
+		PriceNote:    s.Prices.Note,
+		Currency:     s.Prices.Currency,
 		AlertNote:    w.AlertNote,
 	}}
 	if !s.CheckedAt.IsZero() {
@@ -176,7 +177,7 @@ func AvailabilityBody(s availability.Snapshot, a provider.Adapter, now time.Time
 		return cmp.Or(cmp.Compare(archRank(a.Architecture), archRank(b.Architecture)), cmp.Compare(a.Name, b.Name))
 	})
 	for _, c := range s.Cells {
-		out.Cells = append(out.Cells, cellBody(a, c, stale))
+		out.Cells = append(out.Cells, cellBody(a, c, s.Prices, stale))
 	}
 	out.Groups = buildGroups(s, a, stale)
 	return out
@@ -188,16 +189,17 @@ func CellBodyFor(s availability.Snapshot, a provider.Adapter, p availability.Pai
 	stale := s.Stale(now)
 	for _, c := range s.Cells {
 		if c.Pair == p {
-			return cellBody(a, c, stale)
+			return cellBody(a, c, s.Prices, stale)
 		}
 	}
-	return cellBody(a, availability.Cell{Pair: p}, stale)
+	return cellBody(a, availability.Cell{Pair: p}, s.Prices, stale)
 }
 
-// cellBody shapes one cell; stale is its snapshot's staleness.
-func cellBody(a provider.Adapter, c availability.Cell, stale bool) CellBody {
+// cellBody shapes one cell; prices and stale are its snapshot's.
+func cellBody(a provider.Adapter, c availability.Cell, prices provider.Prices, stale bool) CellBody {
 	b := CellBody{
-		ServerType: c.ServerType, Location: c.Location, Available: c.Available, ChangedAt: rfc(c.ChangedAt), PriceMonthly: c.PriceMonthly,
+		ServerType: c.ServerType, Location: c.Location, Available: c.Available, ChangedAt: rfc(c.ChangedAt),
+		PriceMonthly: c.PriceMonthly, PriceLabel: prices.Monthly(c.PriceMonthly),
 		Provider: string(c.Provider), Stock: string(c.Stock), LeadTime: c.LeadTime,
 		OrderURL: a.OrderURL(c.ServerType, c.Location), Command: a.Command(c.ServerType, c.Location),
 		State: stateFor(c.Available, c.Stock, c.LeadTime, stale),

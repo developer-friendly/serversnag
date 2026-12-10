@@ -202,8 +202,13 @@ func TestOVHBoardGroups(t *testing.T) {
 			ProviderName string `json:"provider_name"`
 			OrderLabel   string `json:"order_label"`
 			PriceNote    string `json:"price_note"`
+			Currency     string `json:"currency"`
 			AlertNote    string `json:"alert_note"`
-			Groups       []struct {
+			Cells        []struct {
+				ServerType string `json:"server_type"`
+				PriceLabel string `json:"price_label"`
+			} `json:"cells"`
+			Groups []struct {
 				ID      string `json:"id"`
 				Name    string `json:"name"`
 				Summary string `json:"summary"`
@@ -230,6 +235,14 @@ func TestOVHBoardGroups(t *testing.T) {
 		b.PriceNote != "The price includes Irish VAT. OVHcloud's one-off setup fee is not shown." ||
 		b.AlertNote != "An alert means OVHcloud reports the advertised configuration deliverable within 24 hours." {
 		t.Fatalf("keys %q %q %q %q", b.ProviderName, b.OrderLabel, b.PriceNote, b.AlertNote)
+	}
+	if b.Currency != "EUR" {
+		t.Fatalf("currency %q", b.Currency)
+	}
+	for _, c := range b.Cells {
+		if c.ServerType == "24sk102" && c.PriceLabel != "€20.90/mo" {
+			t.Fatalf("KS-1's cell reads %q", c.PriceLabel)
+		}
 	}
 	if b.Verdict.Headline != "3 of 4 servers are orderable right now." {
 		t.Fatalf("verdict %q", b.Verdict.Headline)

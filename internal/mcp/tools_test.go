@@ -121,6 +121,11 @@ func TestGetAvailability(t *testing.T) {
 	eq(t, "cax21", out.Cells[0].ServerType)
 	eq(t, 1, len(out.ServerTypes))
 	eq(t, 1, len(out.Locations))
+	// An agent reads the price as a person does, and what it includes.
+	eq(t, "€4.49/mo", out.Cells[0].PriceLabel)
+	eq(t, "4.4900000000000000", out.Cells[0].PriceMonthly)
+	eq(t, "EUR", out.Currency)
+	eq(t, "The price excludes VAT.", out.PriceNote)
 	if out.Truncated || !strings.Contains(string(raw), `"truncated":false`) {
 		t.Fatal("truncated must be present and false")
 	}

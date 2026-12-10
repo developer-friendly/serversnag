@@ -168,7 +168,9 @@ type legacyCatalog struct {
 // one. Products and locations go to the new table, and each stored Hetzner
 // pair that has no price takes its price from the old catalogue, which is
 // where prices used to live. So the first start after the upgrade serves the
-// board and replays alerts, prices included, before Hetzner answers.
+// board and replays alerts before Hetzner answers. The old catalogue does not
+// say what its prices are in, so until Hetzner does, a price is stored and
+// served but never written out with a currency.
 //
 // The old row is left as it is: the previous release still reads it after a
 // rollback.
