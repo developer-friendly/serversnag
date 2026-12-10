@@ -16,6 +16,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify/telegram"
+	"github.com/developer-friendly/serversnag/internal/provider"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
@@ -34,23 +35,26 @@ type BotStore interface {
 	// ActivateTelegram binds chatID to the pending destination with this
 	// verify token hash and returns the surviving destination ID (an existing
 	// one for the same chat absorbs the watches). models.ErrNotFound when the
-	// token is unknown or expired.
-	ActivateTelegram(ctx context.Context, verifyHash string, chatID int64, now time.Time) (int64, error)
+	// token is unknown or expired. watched lists the providers that
+	// destination watches.
+	ActivateTelegram(ctx context.Context, verifyHash string, chatID int64, now time.Time) (id int64, watched []provider.ID, err error)
 	DeleteByTelegramChat(ctx context.Context, chatID int64) (int, error)
 }
 
 // Bot long-polls Telegram for commands.
 type Bot struct {
-	api     *telegram.API
-	store   BotStore
-	tok     *token.Deriver
-	siteURL string
-	log     *logger.Logger
+	api      *telegram.API
+	store    BotStore
+	adapters map[provider.ID]provider.Adapter
+	tok      *token.Deriver
+	siteURL  string
+	log      *logger.Logger
 }
 
-// NewBot builds the bot.
-func NewBot(api *telegram.API, store BotStore, tok *token.Deriver, siteURL string, log *logger.Logger) *Bot {
-	return &Bot{api: api, store: store, tok: tok, siteURL: strings.TrimRight(siteURL, "/"), log: log}
+// NewBot builds the bot. adapters are the enabled providers: the reply to
+// /start names the ones the chat watches.
+func NewBot(api *telegram.API, store BotStore, adapters map[provider.ID]provider.Adapter, tok *token.Deriver, siteURL string, log *logger.Logger) *Bot {
+	return &Bot{api: api, store: store, adapters: adapters, tok: tok, siteURL: strings.TrimRight(siteURL, "/"), log: log}
 }
 
 // Run polls until ctx ends.
@@ -109,7 +113,7 @@ func (b *Bot) handle(ctx context.Context, u telegram.Update) {
 }
 
 func (b *Bot) start(ctx context.Context, chatID int64, verify string) {
-	id, err := b.store.ActivateTelegram(ctx, token.HashVerify(verify), chatID, time.Now())
+	id, watched, err := b.store.ActivateTelegram(ctx, token.HashVerify(verify), chatID, time.Now())
 	switch {
 	case errors.Is(err, models.ErrNotFound):
 		b.reply(ctx, chatID, "That link has expired. Start again at "+b.siteURL+"/", nil)
@@ -118,7 +122,8 @@ func (b *Bot) start(ctx context.Context, chatID int64, verify string) {
 		b.reply(ctx, chatID, "Something went wrong on our side. Open the link again in a minute.", nil)
 	default:
 		manage := b.siteURL + "/manage/#t=" + b.tok.Token(token.PurposeManage, id)
-		b.reply(ctx, chatID, "You're set. I'll message you here within seconds when Hetzner reports one of your server types orderable.",
+		s := provider.SetupFor(b.adapters, watched)
+		b.reply(ctx, chatID, "You're set. I'll message you here"+s.Within+" when "+s.Who+" reports one of your "+s.Noun+" orderable.",
 			[]telegram.Button{{Text: "Manage alerts", URL: manage}})
 	}
 }

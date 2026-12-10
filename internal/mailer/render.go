@@ -41,7 +41,7 @@ type envelope struct {
 	Content        any
 }
 
-type confirmData struct{ ConfirmURL string }
+type confirmData struct{ ConfirmURL, Reports string }
 
 type alertData struct {
 	Title        string

@@ -67,8 +67,8 @@ func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert)
 }
 
 // SendTest posts a test event.
-func (s *Sender) SendTest(ctx context.Context, d notify.Destination) error {
-	return s.post(ctx, d, Event{Type: eventTest, DetectedAt: time.Now().UTC().Format(time.RFC3339), Message: notify.TestText})
+func (s *Sender) SendTest(ctx context.Context, d notify.Destination, text string) error {
+	return s.post(ctx, d, Event{Type: eventTest, DetectedAt: time.Now().UTC().Format(time.RFC3339), Message: text})
 }
 
 func (s *Sender) post(ctx context.Context, d notify.Destination, ev Event) error {

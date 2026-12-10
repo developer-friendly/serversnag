@@ -3,11 +3,13 @@ package storage
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/developer-friendly/serversnag/internal/db"
 	"github.com/developer-friendly/serversnag/internal/models"
+	"github.com/developer-friendly/serversnag/internal/provider"
 )
 
 func addPendingTelegram(t *testing.T, q *db.Queries, id int64, verifyHash string, expires time.Time, watches ...[2]string) {
@@ -21,7 +23,7 @@ func addPendingTelegram(t *testing.T, q *db.Queries, id int64, verifyHash string
 		t.Fatal(err)
 	}
 	for _, w := range watches {
-		if err := q.InsertWatch(context.Background(), db.InsertWatchParams{DestinationID: id, ServerType: w[0], Location: w[1]}); err != nil {
+		if err := q.InsertWatch(context.Background(), db.InsertWatchParams{DestinationID: id, Provider: "hetzner", ServerType: w[0], Location: w[1]}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -35,21 +37,26 @@ func TestBotStoreActivateAndMerge(t *testing.T) {
 	now := time.Now()
 
 	addPendingTelegram(t, q, 1, "h1", now.Add(time.Hour), [2]string{"cax21", "fsn1"})
-	id, err := st.ActivateTelegram(ctx, "h1", 555, now)
-	if err != nil || id != 1 {
-		t.Fatalf("activate %d %v", id, err)
+	id, watched, err := st.ActivateTelegram(ctx, "h1", 555, now)
+	if err != nil || id != 1 || !slices.Equal(watched, []provider.ID{"hetzner"}) {
+		t.Fatalf("activate %d %v %v", id, watched, err)
 	}
-	if _, err := st.ActivateTelegram(ctx, "h1", 555, now); !errors.Is(err, models.ErrNotFound) {
+	if _, _, err := st.ActivateTelegram(ctx, "h1", 555, now); !errors.Is(err, models.ErrNotFound) {
 		t.Fatalf("reused token: %v", err)
 	}
 
 	addPendingTelegram(t, q, 2, "h2", now.Add(time.Hour), [2]string{"cx23", "*"})
-	id, err = st.ActivateTelegram(ctx, "h2", 555, now)
-	if err != nil || id != 1 {
-		t.Fatalf("same chat must merge into 1, got %d %v", id, err)
+	// The pending alert watches another provider: the chat now watches both.
+	if err := q.InsertWatch(ctx, db.InsertWatchParams{DestinationID: 2, Provider: "ovh", ServerType: "ks-1", Location: "fra"}); err != nil {
+		t.Fatal(err)
+	}
+	id, watched, err = st.ActivateTelegram(ctx, "h2", 555, now)
+	slices.Sort(watched)
+	if err != nil || id != 1 || !slices.Equal(watched, []provider.ID{"hetzner", "ovh"}) {
+		t.Fatalf("same chat must merge into 1 and watch both providers, got %d %v %v", id, watched, err)
 	}
 	ws, err := q.ListWatches(ctx, 1)
-	if err != nil || len(ws) != 2 {
+	if err != nil || len(ws) != 3 {
 		t.Fatalf("merged watches %+v %v", ws, err)
 	}
 	if _, err := q.GetDestination(ctx, 2); err == nil {
@@ -57,7 +64,7 @@ func TestBotStoreActivateAndMerge(t *testing.T) {
 	}
 
 	addPendingTelegram(t, q, 3, "h3", now.Add(-time.Minute))
-	if _, err := st.ActivateTelegram(ctx, "h3", 777, now); !errors.Is(err, models.ErrNotFound) {
+	if _, _, err := st.ActivateTelegram(ctx, "h3", 777, now); !errors.Is(err, models.ErrNotFound) {
 		t.Fatalf("expired token: %v", err)
 	}
 
@@ -81,7 +88,7 @@ func TestVerifyTokensAreBoundToTheirChannel(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewBotStore(sqlDB).ActivateTelegram(ctx, emailHash, 42, now); !errors.Is(err, models.ErrNotFound) {
+	if _, _, err := NewBotStore(sqlDB).ActivateTelegram(ctx, emailHash, 42, now); !errors.Is(err, models.ErrNotFound) {
 		t.Fatalf("email token activated a telegram chat: %v", err)
 	}
 
@@ -94,7 +101,7 @@ func TestVerifyTokensAreBoundToTheirChannel(t *testing.T) {
 	if _, err := NewSubStore(sqlDB).ConfirmEmail(ctx, emailHash, now); err != nil {
 		t.Fatalf("email confirm: %v", err)
 	}
-	if _, err := NewBotStore(sqlDB).ActivateTelegram(ctx, "tg-h", 42, now); err != nil {
+	if _, _, err := NewBotStore(sqlDB).ActivateTelegram(ctx, "tg-h", 42, now); err != nil {
 		t.Fatalf("telegram activate: %v", err)
 	}
 }

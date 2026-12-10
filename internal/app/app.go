@@ -157,7 +157,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 	if cfg.TelegramEnabled() {
 		tg := telegram.NewAPI(fixed, httpclient.New(pollTimeout), cfg.TelegramBotToken, telegram.WithAPIBase(cfg.TelegramAPIBaseURL))
 		senders[notify.ChannelTelegram] = telegram.NewSender(tg)
-		a.bot = bot.NewBot(tg, storage.NewBotStore(sqlDB), tok, cfg.SiteURL, log)
+		a.bot = bot.NewBot(tg, storage.NewBotStore(sqlDB), adapters, tok, cfg.SiteURL, log)
 	}
 	if cfg.PushEnabled() {
 		senders[notify.ChannelWebPush] = webpush.New(userClient, cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)

@@ -52,7 +52,7 @@ func (a *Adapter) Name() string { return "Hetzner" }
 
 // Wording speaks of server types, in one list.
 func (a *Adapter) Wording() provider.Wording {
-	return provider.Wording{Noun: "server types", One: "server type"}
+	return provider.Wording{Noun: "server types", One: "server type", Within: "within seconds"}
 }
 
 // ProductName is the server type's name in capitals: "CAX21".

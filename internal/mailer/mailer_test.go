@@ -67,7 +67,7 @@ func TestRenderGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	confirm, err := m.render(tplConfirm, envelopeFor(m.cfg, "", "", confirmData{ConfirmURL: "https://serversnag.com/confirm/#t=VERIFY"}))
+	confirm, err := m.render(tplConfirm, envelopeFor(m.cfg, "", "", confirmData{ConfirmURL: "https://serversnag.com/confirm/#t=VERIFY", Reports: "Hetzner reports your server types orderable"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,9 +95,28 @@ func TestRenderGolden(t *testing.T) {
 	}
 }
 
+// The confirmation names who reports what for the alert being confirmed, in
+// the inbox preview and in the body.
+func TestConfirmNamesWhatTheAlertWatches(t *testing.T) {
+	m, err := New(testConfig("localhost", 25))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := m.render(tplConfirm, envelopeFor(m.cfg, "", "", confirmData{ConfirmURL: "https://serversnag.com/confirm/#t=VERIFY", Reports: "Hetzner or OVHcloud reports your servers orderable"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(body, "getting alerts when Hetzner or OVHcloud reports your servers orderable."); n != 2 {
+		t.Errorf("the sentence appears %d times, want 2 (preview and body)", n)
+	}
+	if strings.Contains(body, "server types") {
+		t.Error("the confirmation still says \"server types\"")
+	}
+}
+
 func TestSendAgainstFakeSMTP(t *testing.T) {
 	srv := smtpfake.New(t)
-	if err := newTestMailer(t, srv).SendConfirm(context.Background(), "you@example.com", "https://serversnag.com/confirm/#t=VERIFY"); err != nil {
+	if err := newTestMailer(t, srv).SendConfirm(context.Background(), "you@example.com", "https://serversnag.com/confirm/#t=VERIFY", "Hetzner reports your server types orderable"); err != nil {
 		t.Fatal(err)
 	}
 	msgs := srv.Messages()
@@ -138,7 +157,7 @@ func TestAlertHeaders(t *testing.T) {
 
 func TestPlainTextPart(t *testing.T) {
 	srv := smtpfake.New(t)
-	if err := newTestMailer(t, srv).SendConfirm(context.Background(), "you@example.com", "https://serversnag.com/confirm/#t=VERIFY"); err != nil {
+	if err := newTestMailer(t, srv).SendConfirm(context.Background(), "you@example.com", "https://serversnag.com/confirm/#t=VERIFY", "Hetzner reports your server types orderable"); err != nil {
 		t.Fatal(err)
 	}
 	body := string(srv.Messages()[0].Body)

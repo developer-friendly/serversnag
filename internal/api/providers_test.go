@@ -366,3 +366,38 @@ func TestSamplePairFromWatchProvider(t *testing.T) {
 		t.Fatalf("test alert with only a disabled provider: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// The messages a person gets while setting an alert up name the providers that
+// alert watches. Hetzner alone reads as it always has.
+func TestSetupMessagesNameWhatTheAlertWatches(t *testing.T) {
+	hetzner := models.Watch{ServerType: "cax21", Location: "fsn1"}
+	other := models.Watch{Provider: "elsewhere", ServerType: "plan1", Location: "gra"}
+	for _, c := range []struct {
+		name    string
+		watches []models.Watch
+		reports string
+	}{
+		{"Hetzner", []models.Watch{hetzner}, "Hetzner reports your server types orderable"},
+		{"another provider", []models.Watch{other}, "Elsewhere reports your server types orderable"},
+		{"both", []models.Watch{hetzner, other}, "Elsewhere or Hetzner reports your server types orderable"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, _ := subFixtureWith(t, func(d *Deps) {
+				withElsewhere(d)
+				d.Cfg.EmailDailyCap = 100
+			})
+			if rec, _ := f.create(t, "webhook", "https://example.com/hook", c.watches...); rec.Code != http.StatusCreated {
+				t.Fatalf("webhook: %d %s", rec.Code, rec.Body.String())
+			}
+			if want := "ServerSnag is connected. You'll get alerts here when " + c.reports + "."; len(f.tester.text) != 1 || f.tester.text[0] != want {
+				t.Errorf("test message %q, want %q", f.tester.text, want)
+			}
+			if rec, _ := f.create(t, "email", "you@example.com", c.watches...); rec.Code != http.StatusCreated {
+				t.Fatalf("email: %d %s", rec.Code, rec.Body.String())
+			}
+			if len(f.mailer.reports) != 1 || f.mailer.reports[0] != c.reports {
+				t.Errorf("confirmation says %q, want %q", f.mailer.reports, c.reports)
+			}
+		})
+	}
+}
