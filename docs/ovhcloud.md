@@ -59,8 +59,14 @@ endpoints of OVH's API.
   on the stream's `snapshot` event and on MCP `get_availability`. `GET /server-types/{name}`,
   `GET /providers` and MCP `get_server_type` do not carry them. They are sentences for people,
   written for the provider: "OVHcloud", "Order at OVHcloud", the price note ("The price includes
-  Irish VAT. OVHcloud's one-off setup fee is not shown.") and what an alert means. Hetzner's two
-  notes are empty.
+  Irish VAT. OVHcloud's one-off setup fee is not shown.") and what an alert means. Hetzner's alert
+  note is empty; its price note follows the account its token belongs to ("The price excludes
+  VAT.", or "The price includes 19% VAT.").
+- **Prices read the same for every provider.** The board carries `currency`, the ISO code of every
+  price on it ("EUR"), and each cell carries `price_label`, its `price_monthly` ready to show
+  ("€20.90/mo"). A group is `priced` when a row of it has a price. Until a provider has said what
+  it charges in, `currency` and every label and row price are empty: a currency is never guessed.
+  `price_monthly` is always the provider's own figure.
 - **The data.** Paris's three zones (`eu-west-par-a`, `-b`, `-c`) read city Paris, country FR. A
   plan's `category` follows the first word of its name (KS, SYS, RISE), so SYS-6 is So you Start.
   A plan sold without data disks reports its system disks as its disk (for example RISE-7).
