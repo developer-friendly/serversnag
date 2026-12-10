@@ -32,7 +32,7 @@ func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert)
 }
 
 // SendTest publishes the verification message.
-func (s *Sender) SendTest(ctx context.Context, d notify.Destination) error {
+func (s *Sender) SendTest(ctx context.Context, d notify.Destination, text string) error {
 	h := http.Header{"Title": {"ServerSnag"}, "Tags": {"bell"}}
-	return notify.PostClassified(ctx, s.client, d.Target, "text/plain; charset=utf-8", []byte(notify.TestText), h)
+	return notify.PostClassified(ctx, s.client, d.Target, "text/plain; charset=utf-8", []byte(text), h)
 }

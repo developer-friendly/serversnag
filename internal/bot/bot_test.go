@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"strings"
@@ -18,6 +19,9 @@ import (
 	"github.com/developer-friendly/serversnag/internal/logger"
 	"github.com/developer-friendly/serversnag/internal/models"
 	"github.com/developer-friendly/serversnag/internal/notify/telegram"
+	"github.com/developer-friendly/serversnag/internal/provider"
+	"github.com/developer-friendly/serversnag/internal/provider/hetzner"
+	"github.com/developer-friendly/serversnag/internal/provider/ovh"
 	"github.com/developer-friendly/serversnag/internal/token"
 )
 
@@ -85,15 +89,16 @@ type fakeStore struct {
 	gotHash   string
 	gotChat   int64
 	destID    int64
+	watched   []provider.ID
 	activateE error
 	deleted   int
 }
 
-func (s *fakeStore) ActivateTelegram(_ context.Context, verifyHash string, chatID int64, _ time.Time) (int64, error) {
+func (s *fakeStore) ActivateTelegram(_ context.Context, verifyHash string, chatID int64, _ time.Time) (int64, []provider.ID, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.gotHash, s.gotChat = verifyHash, chatID
-	return s.destID, s.activateE
+	return s.destID, s.watched, s.activateE
 }
 
 func (s *fakeStore) DeleteByTelegramChat(context.Context, int64) (int, error) {
@@ -108,7 +113,11 @@ func runBot(t *testing.T, tg *fakeTG, st *fakeStore, for_ time.Duration) {
 	t.Helper()
 	client := &http.Client{Transport: tg}
 	api := telegram.NewAPI(client, client, "T", telegram.WithAPIBase("https://tg.test"))
-	b := NewBot(api, st, tok, "https://serversnag.com", logger.NopPtr())
+	adapters := map[provider.ID]provider.Adapter{
+		provider.Hetzner: hetzner.New(nil, logger.NopPtr()),
+		provider.OVH:     ovh.New("", nil, logger.NopPtr()),
+	}
+	b := NewBot(api, st, adapters, tok, "https://serversnag.com", logger.NopPtr())
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -125,7 +134,7 @@ func runBot(t *testing.T, tg *fakeTG, st *fakeStore, for_ time.Duration) {
 func TestStartActivates(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		tg := &fakeTG{batches: [][]string{{upd(1, 55, "/start TOKEN")}}}
-		st := &fakeStore{destID: 9}
+		st := &fakeStore{destID: 9, watched: []provider.ID{provider.Hetzner}}
 		runBot(t, tg, st, time.Second)
 		if st.gotHash != token.HashVerify("TOKEN") || st.gotChat != 55 {
 			t.Fatalf("store got %q %d", st.gotHash, st.gotChat)
@@ -142,6 +151,31 @@ func TestStartActivates(t *testing.T) {
 			t.Fatalf("button %+v", btn)
 		}
 	})
+}
+
+// The reply names the providers the chat watches, and promises "within
+// seconds" only when every one of them is read that often.
+func TestStartNamesWhatTheChatWatches(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		watched []provider.ID
+		want    string
+	}{
+		{"a watch stored without a provider is Hetzner's", []provider.ID{""}, "You're set. I'll message you here within seconds when Hetzner reports one of your server types orderable."},
+		{"OVHcloud", []provider.ID{provider.OVH}, "You're set. I'll message you here when OVHcloud reports one of your servers orderable."},
+		{"both", []provider.ID{provider.OVH, provider.Hetzner}, "You're set. I'll message you here when Hetzner or OVHcloud reports one of your servers orderable."},
+		{"a provider no longer tracked", []provider.ID{"gone"}, "You're set. I'll message you here when the provider reports one of your servers orderable."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				tg := &fakeTG{batches: [][]string{{upd(1, 55, "/start TOKEN")}}}
+				runBot(t, tg, &fakeStore{destID: 9, watched: c.watched}, time.Second)
+				if len(tg.sent) != 1 || tg.sent[0].Text != html.EscapeString(c.want) {
+					t.Fatalf("reply %+v, want %q", tg.sent, c.want)
+				}
+			})
+		})
+	}
 }
 
 func TestStartExpired(t *testing.T) {

@@ -114,6 +114,9 @@ type Wording struct {
 	// AlertNote says what an alert means for this provider, empty when it is
 	// not worth saying.
 	AlertNote string
+	// Within is how soon an alert follows the stock: "within seconds". Empty
+	// when the provider is read too rarely to promise it.
+	Within string
 }
 
 // Adapter reads one provider.

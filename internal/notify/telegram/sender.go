@@ -26,6 +26,6 @@ func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert)
 }
 
 // SendTest sends the verification message.
-func (s *Sender) SendTest(ctx context.Context, d notify.Destination) error {
-	return s.api.SendMessage(ctx, d.Target, html.EscapeString(notify.TestText), nil)
+func (s *Sender) SendTest(ctx context.Context, d notify.Destination, text string) error {
+	return s.api.SendMessage(ctx, d.Target, html.EscapeString(text), nil)
 }

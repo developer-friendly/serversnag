@@ -61,7 +61,7 @@ func TestSendTestAlertIsTypedTest(t *testing.T) {
 
 func TestSendTest(t *testing.T) {
 	srv := notifytest.NewServer(t)
-	if err := New(srv.Client()).SendTest(context.Background(), notify.Destination{Target: srv.URL, Secret: "s"}); err != nil {
+	if err := New(srv.Client()).SendTest(context.Background(), notify.Destination{Target: srv.URL, Secret: "s"}, notify.TestText("Hetzner reports your server types orderable")); err != nil {
 		t.Fatal(err)
 	}
 	r := srv.Last(t)

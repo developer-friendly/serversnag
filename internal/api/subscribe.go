@@ -33,12 +33,13 @@ const (
 
 // Tester sends a channel's verification message.
 type Tester interface {
-	SendTest(ctx context.Context, d notify.Destination) error
+	SendTest(ctx context.Context, d notify.Destination, text string) error
 }
 
 // ConfirmMailer sends the double opt-in and goodbye emails.
 type ConfirmMailer interface {
-	SendConfirm(ctx context.Context, to, confirmURL string) error
+	// reports names who reports what: "Hetzner reports your server types orderable".
+	SendConfirm(ctx context.Context, to, confirmURL, reports string) error
 	SendGoodbye(ctx context.Context, to string) error
 }
 
@@ -150,6 +151,16 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// reports names who reports what for these watches, as the set-up messages
+// say it: "Hetzner reports your server types orderable".
+func (s *server) reports(watches []models.Watch) string {
+	ids := make([]provider.ID, len(watches))
+	for i, w := range watches {
+		ids[i] = provider.ID(w.Provider)
+	}
+	return provider.SetupFor(s.Adapters, ids).Reports()
+}
+
 func (s *server) createPending(w http.ResponseWriter, r *http.Request, ch notify.Channel, target string, watches []models.Watch) {
 	plain, hash, err := token.NewVerify()
 	if err != nil {
@@ -172,7 +183,7 @@ func (s *server) createPending(w http.ResponseWriter, r *http.Request, ch notify
 	case notify.ChannelTelegram:
 		resp.Next = NextStep{Kind: "open_url", URL: "https://t.me/" + s.Cfg.TelegramBotUsername + "?start=" + plain}
 	default:
-		if err := s.Mailer.SendConfirm(r.Context(), target, s.Cfg.SiteURL+"/confirm/#t="+plain); err != nil {
+		if err := s.Mailer.SendConfirm(r.Context(), target, s.Cfg.SiteURL+"/confirm/#t="+plain, s.reports(watches)); err != nil {
 			s.Log.Error().Err(err).Msg("send confirmation email")
 			httperr.Internal(w)
 			return
@@ -203,7 +214,7 @@ func (s *server) createActive(w http.ResponseWriter, r *http.Request, ch notify.
 		secret = hex.EncodeToString(b)
 	}
 	if t, ok := s.Testers[ch]; ok {
-		if err := t.SendTest(r.Context(), notify.Destination{Channel: ch, Target: target, Secret: secret}); err != nil {
+		if err := t.SendTest(r.Context(), notify.Destination{Channel: ch, Target: target, Secret: secret}, notify.TestText(s.reports(watches))); err != nil {
 			s.Log.Info().Err(err).Str("channel", string(ch)).Msg("setup test message failed")
 			httperr.Unprocessable(w, httperr.MsgTestFailed, httperr.CodeTestFailed)
 			return

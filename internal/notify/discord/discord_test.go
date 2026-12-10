@@ -43,7 +43,7 @@ func TestSend(t *testing.T) {
 
 func TestSendTest(t *testing.T) {
 	srv := notifytest.NewServer(t)
-	if err := New(srv.Client()).SendTest(context.Background(), notify.Destination{Target: srv.URL}); err != nil {
+	if err := New(srv.Client()).SendTest(context.Background(), notify.Destination{Target: srv.URL}, notify.TestText("Hetzner reports your server types orderable")); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(srv.Last(t).Body), "ServerSnag is connected.") {

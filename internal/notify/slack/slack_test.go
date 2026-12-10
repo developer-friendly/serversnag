@@ -36,7 +36,7 @@ func TestSend(t *testing.T) {
 func TestSendTestAndClassify(t *testing.T) {
 	srv := notifytest.NewServer(t)
 	s := New(srv.Client())
-	if err := s.SendTest(context.Background(), notify.Destination{Target: srv.URL}); err != nil {
+	if err := s.SendTest(context.Background(), notify.Destination{Target: srv.URL}, notify.TestText("Hetzner reports your server types orderable")); err != nil {
 		t.Fatal(err)
 	}
 	srv.Status = http.StatusNotFound

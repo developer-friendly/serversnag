@@ -184,25 +184,29 @@ type fakeTester struct {
 	mu   sync.Mutex
 	err  error
 	sent []notify.Destination
+	text []string
 }
 
-func (f *fakeTester) SendTest(_ context.Context, d notify.Destination) error {
+func (f *fakeTester) SendTest(_ context.Context, d notify.Destination, text string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.sent = append(f.sent, d)
+	f.text = append(f.text, text)
 	return f.err
 }
 
 type fakeMailer struct {
 	mu       sync.Mutex
 	confirms []string // "to|url"
+	reports  []string
 	goodbyes []string
 }
 
-func (f *fakeMailer) SendConfirm(_ context.Context, to, url string) error {
+func (f *fakeMailer) SendConfirm(_ context.Context, to, url, reports string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.confirms = append(f.confirms, to+"|"+url)
+	f.reports = append(f.reports, reports)
 	return nil
 }
 

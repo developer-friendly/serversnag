@@ -57,8 +57,8 @@ func (s *Sender) Send(ctx context.Context, d notify.Destination, a notify.Alert)
 }
 
 // SendTest posts the verification message.
-func (s *Sender) SendTest(ctx context.Context, d notify.Destination) error {
-	return s.post(ctx, d.Target, message{Text: notify.TestText})
+func (s *Sender) SendTest(ctx context.Context, d notify.Destination, text string) error {
+	return s.post(ctx, d.Target, message{Text: text})
 }
 
 func (s *Sender) post(ctx context.Context, url string, m message) error {

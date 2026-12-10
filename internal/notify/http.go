@@ -11,8 +11,11 @@ import (
 // UserAgent identifies ServerSnag to providers.
 const UserAgent = "ServerSnag/1 (+https://github.com/developer-friendly/serversnag)"
 
-// TestText is the body of every channel's verification message.
-const TestText = "ServerSnag is connected. You'll get alerts here when Hetzner reports your server types orderable."
+// TestText is the body of every channel's verification message. reports names
+// who reports what: "Hetzner reports your server types orderable".
+func TestText(reports string) string {
+	return "ServerSnag is connected. You'll get alerts here when " + reports + "."
+}
 
 const maxRespBody = 64 << 10
 

@@ -59,8 +59,9 @@ func New(cfg Config, opts ...Option) (*Mailer, error) {
 }
 
 // SendConfirm sends the double opt-in link.
-func (m *Mailer) SendConfirm(ctx context.Context, to, confirmURL string) error {
-	return m.send(ctx, to, "Confirm your ServerSnag alerts", tplConfirm, envelopeFor(m.cfg, "", "", confirmData{ConfirmURL: confirmURL}))
+// reports names who reports what: "Hetzner reports your server types orderable".
+func (m *Mailer) SendConfirm(ctx context.Context, to, confirmURL, reports string) error {
+	return m.send(ctx, to, "Confirm your ServerSnag alerts", tplConfirm, envelopeFor(m.cfg, "", "", confirmData{ConfirmURL: confirmURL, Reports: reports}))
 }
 
 // SendGoodbye confirms an unsubscribe.
