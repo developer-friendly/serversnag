@@ -65,7 +65,7 @@ func TestToolList(t *testing.T) {
 	if !strings.Contains(byName["get_availability"].Description, "truncated") {
 		t.Fatalf("description does not mention truncated: %q", byName["get_availability"].Description)
 	}
-	// alerts are Hetzner-only: the watch's provider is optional
+	// the watch's provider is optional: Hetzner when left out
 	watch := pa.Properties["watches"]["items"].(map[string]any)
 	eq(t, []string{"location", "server_type"}, sortedCopy(anyStrings(watch["required"])))
 }
@@ -99,7 +99,7 @@ func TestServerTypeDescriptionNamesTheStatsWindow(t *testing.T) {
 func TestInstructions(t *testing.T) {
 	f := newFixture(t, fixtureSpecs())
 	in := f.cs.InitializeResult().Instructions
-	for _, want := range []string{"ntfy", "email", "Telegram", "once for each provider", "truncated", "never ask for or relay a manage link", "creates nothing", "stale"} {
+	for _, want := range []string{"ntfy", "email", "Telegram", "one call per provider", "truncated", "never ask for or relay a manage link", "creates nothing", "stale"} {
 		if !strings.Contains(in, want) {
 			t.Errorf("Instructions lack %q", want)
 		}
@@ -315,6 +315,29 @@ func TestPrepareAlertForAnotherProvider(t *testing.T) {
 	}}, fragmentAt(t, "https://serversnag.com/ovh/#setup=", out.URL))
 }
 
+// One server sold under two plan codes: watching it anywhere watches both,
+// and a watch on one place stays that plan code's.
+func TestPrepareAlertEverywhereCoversEveryPlanCode(t *testing.T) {
+	f := newFixture(t, fixtureSpecs(), func(d *Deps) {
+		d.Adapters[ovh] = oneNameAdapter{}
+		snap := snapOf(ovh, cellSpec{"24sk102", "gra", true}, cellSpec{"24sk102-sgp", "sgp", false}, cellSpec{"24sk202", "gra", true})
+		d.Snapshot = func(provider.ID) availability.Snapshot { return snap }
+	})
+	ks := func(code, loc string) map[string]any {
+		return map[string]any{"provider": "ovh", "server_type": code, "location": loc}
+	}
+	var out PrepareAlertOut
+	f.ok(t, "prepare_alert", alert("ntfy", "", ks("24sk102-sgp", "*"), ks("24sk102", "gra"), ks("24sk102", "*")), &out)
+	eq(t, []models.Watch{
+		{Provider: "ovh", ServerType: "24sk102", Location: "*"},
+		{Provider: "ovh", ServerType: "24sk102-sgp", Location: "*"},
+		{Provider: "ovh", ServerType: "24sk102", Location: "gra"},
+	}, fragmentAt(t, "https://serversnag.com/ovh/#setup=", out.URL).Watches)
+	if !strings.Contains(out.Summary, "3 pairs") {
+		t.Fatalf("summary %q", out.Summary)
+	}
+}
+
 var htmlTarget = "https://e.example/?" + strings.Repeat("<", 2000)
 
 func TestPrepareAlertRejects(t *testing.T) {
@@ -350,7 +373,7 @@ func TestPrepareAlertRejects(t *testing.T) {
 		{"unknown pair", f, alert("ntfy", "", w("nope", "fsn1")), httperr.MsgUnknownPair + " Call get_availability to see valid pairs."},
 		{"no watches", f, alert("ntfy", ""), httperr.MsgNoWatches},
 		{"too many", f, alert("ntfy", "", many...), httperr.MsgTooManyWatches},
-		{"provider not tracked", noSMTP, alert("ntfy", "", ovhWatch), httperr.MsgUnknownProvider},
+		{"provider not tracked", newFixture(t, fixtureSpecs()), alert("ntfy", "", ovhWatch), httperr.MsgUnknownProvider},
 		{"unknown provider", f, alert("ntfy", "", map[string]any{"provider": "nope", "server_type": "cax21", "location": "fsn1"}), httperr.MsgUnknownProvider},
 		{"two providers in one link", f, alert("ntfy", "", good, ovhWatch), msgOneProvider},
 		{"two providers, the other first", f, alert("ntfy", "", ovhWatch, map[string]any{"provider": "hetzner", "server_type": "cax21", "location": "fsn1"}), msgOneProvider},

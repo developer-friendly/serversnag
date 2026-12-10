@@ -30,7 +30,7 @@ const instructions = "ServerSnag answers whether a cloud server type can be orde
 	"and list_providers to see which providers are tracked. " +
 	"When `truncated` is true, narrow with provider, location or server_type. " + staleNote + " " +
 	"Agents prepare, the person confirms: prepare_alert creates nothing and returns a link the person opens to review and turn the alert on; " +
-	"never ask for or relay a manage link. One link holds one provider's alert: call prepare_alert once for each provider. " +
+	"never ask for or relay a manage link. A prepare_alert call that mixes providers is refused: make one call per provider. " +
 	"Prefer ntfy, email or Telegram; webhook, Discord and Slack targets are secret URLs that pass through chat history."
 
 // NewServer builds the in-process MCP server with the four tools.

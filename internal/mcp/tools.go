@@ -37,13 +37,13 @@ const (
 	descServerType   = "One server type: its specs, its cell in every location and its 30-day history of how often and how long it was orderable. " + staleNote
 	descProviders    = "The providers tracked here and how many server types each board holds."
 	descPrepareAlert = "Prepare an alert and get a link: nothing is created, the person opens the link, reviews it and presses \"Turn on alerts\". " +
-		"One link holds one provider's alert: call it once for each provider. Prefer ntfy, email or Telegram; webhook, Discord and Slack targets are secret URLs that pass through chat history. " +
+		"A call that mixes providers is refused: make one call per provider. A watch on location * covers the server everywhere it is sold. Prefer ntfy, email or Telegram; webhook, Discord and Slack targets are secret URLs that pass through chat history. " +
 		"Telegram and web push ignore a target (the person links them on the site)."
 )
 
 // msgOneProvider refuses a draft that mixes providers: a link opens one
 // provider's page, and that page's form holds that provider's server types.
-const msgOneProvider = "One link holds one provider's alert. Call prepare_alert once for each provider."
+const msgOneProvider = "One link holds one provider's alert. Make one prepare_alert call per provider."
 
 // tools holds the handlers; each reads the in-memory board only.
 type tools struct{ Deps }
@@ -242,6 +242,10 @@ func (t *tools) prepareAlert(_ context.Context, _ *sdk.CallToolRequest, in Prepa
 		}
 		return bad(msg)
 	}
+	watches = everywhere(watches, api.AvailabilityBody(t.Snapshot(id), t.Adapters[id], t.Now()).Groups)
+	if len(watches) > api.MaxWatches {
+		return bad(httperr.MsgTooManyWatches)
+	}
 	target, ignored := "", false
 	switch ch {
 	case notify.ChannelTelegram, notify.ChannelWebPush:
@@ -275,6 +279,36 @@ func (t *tools) prepareAlert(_ context.Context, _ *sdk.CallToolRequest, in Prepa
 		return bad(httperr.MsgInternal)
 	}
 	return t.run(toolPrepareAlert, nil), PrepareAlertOut{URL: link, Summary: summary(ch, target, len(watches), ignored)}, nil
+}
+
+// everywhere widens a "*" watch to every plan code of its board row. A
+// provider can sell one server under several plan codes, one for each group of
+// locations, and "any location" means the server, as it does on the site.
+func everywhere(watches []models.Watch, groups []api.GroupBody) []models.Watch {
+	rowOf := map[string][]string{}
+	for _, g := range groups {
+		for _, r := range g.Rows {
+			for _, code := range r.ServerTypes {
+				rowOf[code] = r.ServerTypes
+			}
+		}
+	}
+	seen := map[models.Watch]bool{}
+	out := make([]models.Watch, 0, len(watches))
+	for _, w := range watches {
+		codes := []string{w.ServerType}
+		if w.Location == "*" && len(rowOf[w.ServerType]) > 0 {
+			codes = rowOf[w.ServerType]
+		}
+		for _, code := range codes {
+			w.ServerType = code
+			if !seen[w] {
+				seen[w] = true
+				out = append(out, w)
+			}
+		}
+	}
+	return out
 }
 
 // summary tells the person what the link holds: an email address in full, a
