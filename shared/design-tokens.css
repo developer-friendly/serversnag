@@ -156,6 +156,11 @@
   --cell-stale-text: var(--color-muted);
   --cell-stale-dot: var(--color-muted);
   --cell-none-text: var(--color-border-strong);
+  --cell-low-border: var(--color-available);
+  --cell-low-text: var(--color-available-text);
+  --cell-lead-border: var(--color-border-strong);
+  --cell-lead-text: var(--color-muted);
+  --tab-on-border: var(--color-brand);
   --input-bg: var(--color-surface);
   --input-border: var(--color-border-strong);
 }

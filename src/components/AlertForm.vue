@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { AltchaWidgetElement } from "altcha";
-import { nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { site } from "~/shared/site";
 import { useAlertSetup } from "../composables/useAlertSetup";
 import { apiPrefix } from "../lib/api";
 import { trackAltcha } from "../lib/altcha";
-import { channelLabels, toggleWatch } from "../lib/alertSetup";
+import { channelLabels, addWatches } from "../lib/alertSetup";
 import { track } from "../lib/analytics";
 import { applyDraft, type SetupDraft } from "../lib/draft";
 import { takeSetupDraft } from "../lib/fragment";
@@ -14,7 +15,8 @@ import ChannelPicker from "./ChannelPicker.vue";
 import LinkBox from "./LinkBox.vue";
 import PairPicker from "./PairPicker.vue";
 
-const props = defineProps<{ data?: AvailabilityResponse; defaultType?: string }>();
+const props = defineProps<{ data?: AvailabilityResponse; provider: string; defaultType?: string }>();
+const boards = computed(() => ({ [props.provider]: props.data }));
 
 const { meta, state, submit } = useAlertSetup();
 const route = useRoute();
@@ -36,6 +38,9 @@ const pickerKey = ref(0);
 onMounted(() => {
   void import("altcha");
   const r = takeSetupDraft(router);
+  // Assistants' setup links point at the default provider's page; elsewhere the fragment
+  // is removed and the draft dropped without a word.
+  if (props.provider !== site.defaultProvider) return;
   if (r.kind === "ignored") notice.value = "That setup link couldn't be used, so the form is empty. Pick what to watch below.";
   else if (r.kind === "ok") pending.value = r.draft;
 });
@@ -81,10 +86,8 @@ watch(
   ([type, location, fallback]) => {
     const t = typeof type === "string" ? type : fallback;
     if (!t) return;
-    const w = { server_type: t, location: typeof location === "string" ? location : "*" };
-    if (!watches.value.some((x) => x.server_type === w.server_type && x.location === w.location)) {
-      watches.value = toggleWatch(watches.value, w);
-    }
+    const w = { provider: props.provider, server_type: t, location: typeof location === "string" ? location : "*" };
+    watches.value = addWatches(watches.value, [w]).watches;
   },
   { immediate: true },
 );
@@ -146,7 +149,7 @@ function again() {
     <form v-else ref="form" class="form" novalidate @submit.prevent="onSubmit">
       <div class="step">
         <p class="step__title">What should we watch?</p>
-        <PairPicker v-model="watches" :data="data" :default-type="defaultType" />
+        <PairPicker v-model="watches" :provider="provider" :boards="boards" :default-type="defaultType" />
       </div>
       <ChannelPicker v-if="meta.data.value" :key="pickerKey" :prefill="prefill" v-model:channel="channel" v-model:target="target" :channels="meta.data.value.channels" />
       <p v-else-if="meta.error.value" class="error">We can't reach ServerSnag right now. Try again in a minute.</p>
@@ -156,6 +159,7 @@ function again() {
       <button type="submit" class="btn btn--primary submit" :disabled="state.kind === 'submitting' || !watches.length || !meta.data.value">
         {{ state.kind === "submitting" ? "Turning on alerts…" : "Turn on alerts" }}
       </button>
+      <p v-if="data?.alert_note" class="muted fine">{{ data.alert_note }}</p>
       <p class="muted fine">
         Free. No account. Stop any time from the link we give you. By turning on alerts you agree to the
         <RouterLink to="/terms/">terms</RouterLink>; the <RouterLink to="/privacy/">privacy page</RouterLink> says what we store.

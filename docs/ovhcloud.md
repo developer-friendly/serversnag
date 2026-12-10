@@ -13,8 +13,9 @@ endpoints of OVH's API.
 - **Polling** is once a minute by default (`OVH_POLL_INTERVAL_SECONDS`, 30 to 3600). Each poll
   downloads OVH's whole availability list, about 5 MB before compression, and the catalogue (about
   12 MB) is read again every 12 hours. OVH documents no rate limit for these endpoints.
-- **The site does not show OVH yet.** Its board is at `/api/v1/availability?provider=ovh`, and an
-  alert is set up through the API with `"provider": "ovh"` on the watch. Alerts name the server
+- **The site shows OVH.** Its board is at `/ovh/` on the site, with alerts set up from the form
+  there. The API has it at `/api/v1/availability?provider=ovh`, and an alert can also be set up
+  through the API with `"provider": "ovh"` on the watch. Alerts name the server
   (`KS-1`) and link to its page on OVH's site. Watches and the API still use the plan code
   (`24sk102`).
 - **Servers and plan codes.** OVH sells one server under several plan codes, one for each

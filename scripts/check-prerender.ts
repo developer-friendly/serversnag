@@ -9,7 +9,7 @@ const problems: string[] = [];
 const read = (path: string) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), "utf8") : null);
 
 // .well-known/ ships only because the Pages upload keeps dot directories.
-const required = ["index.html", "privacy/index.html", "terms/index.html", "docs/mcp/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
+const required = ["index.html", "ovh/index.html", "privacy/index.html", "terms/index.html", "docs/mcp/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
   "robots.txt", "sitemap.xml", "llms.txt", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json"];
 for (const file of required) {
   if (read(file) === null) problems.push(`missing dist/${file}`);
@@ -19,6 +19,13 @@ for (const { name } of serverTypes) {
   const title = `<title>Hetzner ${name.toUpperCase()} availability: alerts in seconds | ServerSnag</title>`;
   if (html === null) problems.push(`missing dist/types/${name}/index.html`);
   else if (!html.includes(title)) problems.push(`dist/types/${name}/index.html lacks its title`);
+}
+
+// index.html ships Hetzner's description; the OVHcloud page must override it, not inherit "within seconds".
+const ovh = read("ovh/index.html") ?? "";
+if (ovh) {
+  if (!ovh.includes("<title>OVHcloud Kimsufi, So you Start and Rise availability alerts | ServerSnag</title>")) problems.push("dist/ovh/index.html lacks its title");
+  if (/within seconds/i.test(ovh)) problems.push('dist/ovh/index.html contains "within seconds"');
 }
 
 // The docs page carries its text in the HTML: title, address and every tool.
@@ -33,7 +40,7 @@ for (const e of readdirSync(dist)) if (e.startsWith(".") && e !== ".well-known")
 
 // The sitemap lists every indexable page and none of the noindex ones.
 const sitemap = read("sitemap.xml") ?? "";
-for (const path of ["/", "/privacy/", "/terms/", "/docs/mcp/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
+for (const path of ["/", "/ovh/", "/privacy/", "/terms/", "/docs/mcp/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
   if (!sitemap.includes(`<loc>https://serversnag.com${path}</loc>`)) problems.push(`sitemap.xml lacks ${path}`);
 }
 for (const path of ["/manage/", "/confirm/", "/unsubscribe/", "/404"]) {

@@ -1,21 +1,22 @@
 <script setup lang="ts">
+import type { ProviderSite } from "~/shared/site";
 import type { VerdictBody } from "../lib/types";
 
 // stale: the API says the provider has stopped answering, so the board is not live
 // even while the stream is connected.
-defineProps<{ verdict?: VerdictBody; live: boolean; stale?: boolean }>();
+defineProps<{ verdict?: VerdictBody; live: boolean; stale?: boolean; copy: ProviderSite }>();
 </script>
 
 <template>
   <section class="hero">
     <h1 class="eyebrow">
       <span class="led" :class="{ 'led--on': live && !stale }" aria-hidden="true"></span>
-      Hetzner Cloud availability, live
+      {{ copy.eyebrow }}
     </h1>
     <div role="status" aria-live="polite">
-      <p class="headline">{{ verdict?.headline ?? "Checking Hetzner now." }}</p>
+      <p class="headline">{{ verdict?.headline ?? copy.checking.headline }}</p>
       <p class="detail muted">
-        {{ verdict?.detail ?? "Every server type in every location, checked every few seconds." }}
+        {{ verdict?.detail ?? copy.checking.detail }}
         <span v-if="!live"> Reconnecting to live updates.</span>
       </p>
     </div>

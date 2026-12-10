@@ -2,12 +2,14 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useHead } from "@unhead/vue";
 import { computed, onMounted, ref, watch } from "vue";
+import { site } from "~/shared/site";
 import { useRouter } from "vue-router";
 import PairPicker from "../components/PairPicker.vue";
-import { useAvailabilitySnapshot } from "../composables/useAvailability";
+import { useBoards } from "../composables/useBoards";
 import { track } from "../lib/analytics";
 import { api, apiError, isUnauthorized } from "../lib/api";
 import { dropFragment, readFragmentToken } from "../lib/fragment";
+import { providersOf } from "../lib/providers";
 import type { Watch } from "../lib/types";
 
 useHead({ title: "Manage your alerts | ServerSnag", meta: [{ name: "robots", content: "noindex" }] });
@@ -46,9 +48,11 @@ const me = useQuery({
   enabled: () => !!token.value,
   retry: false,
 });
-const board = useAvailabilitySnapshot();
-
 const draft = ref<Watch[]>([]);
+const pickerProvider = ref(site.defaultProvider);
+// One board per provider the draft watches, plus the picker's.
+const { boards, untracked } = useBoards(() => providersOf(draft.value, pickerProvider.value));
+
 watch(
   () => me.data.value?.watches,
   (ws) => (draft.value = ws ? [...ws] : []),
@@ -148,7 +152,13 @@ const statusLine = computed(() => {
 
       <section class="card watching" aria-labelledby="watching-title">
         <h2 id="watching-title">What we watch</h2>
-        <PairPicker v-model="draft" :data="board.data.value" />
+        <PairPicker
+          v-model="draft"
+          v-model:provider="pickerProvider"
+          :boards="boards"
+          :providers="site.providers"
+          :untracked="untracked.includes(pickerProvider)"
+        />
         <button type="button" class="btn btn--primary" :disabled="busy || !changed || !draft.length" @click="patch({ watches: draft })">Save changes</button>
       </section>
 
