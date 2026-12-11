@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.7.1](https://github.com/developer-friendly/serversnag/compare/v1.7.0...v1.7.1) (2026-12-11)
+
+
+### Features
+
+* **web:** a sponsor link in the footer ([#44](https://github.com/developer-friendly/serversnag/issues/44)) ([90e9606](https://github.com/developer-friendly/serversnag/commit/90e96069ed265fcd3bb3693405558747a18d39de))
+
+
+### Bug Fixes
+
+* **deps-security:** go 1.27.5 for the standard-library advisories govulncheck fails on ([#41](https://github.com/developer-friendly/serversnag/issues/41)) ([f3f5753](https://github.com/developer-friendly/serversnag/commit/f3f57531722808ace09655a8543b4ace40b2b22d))
+* **deps-security:** update module github.com/go-chi/chi/v5 to v5.5.0 [security] ([#39](https://github.com/developer-friendly/serversnag/issues/39)) ([755dcdc](https://github.com/developer-friendly/serversnag/commit/755dcdcb32a15f1fc9b140d32c1b4cf57f91db5c))
+* **deps-security:** update module golang.org/x/net to v0.64.0 [security] ([#40](https://github.com/developer-friendly/serversnag/issues/40)) ([7bad708](https://github.com/developer-friendly/serversnag/commit/7bad708a13a545b38ea1271611ad533be3965d8c))
+
+
+### Chores
+
+* prepare release 1.7.1 ([d620ff8](https://github.com/developer-friendly/serversnag/commit/d620ff8297786769ec0327e6c0cc57e8b3288c58))
+
+
+### CI
+
+* publish the MCP server to the official registry ([#43](https://github.com/developer-friendly/serversnag/issues/43)) ([6c619a5](https://github.com/developer-friendly/serversnag/commit/6c619a5d5f98f0830a1ea74030b660108139787b))
+
 ## [1.7.0](https://github.com/developer-friendly/serversnag/compare/v1.6.0...v1.7.0) (2026-12-11)
 
 
