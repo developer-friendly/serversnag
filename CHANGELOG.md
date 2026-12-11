@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.7.0](https://github.com/developer-friendly/serversnag/compare/v1.6.0...v1.7.0) (2026-12-11)
+
+
+### Features
+
+* every provider's prices read the same way (API, alerts, MCP) ([#36](https://github.com/developer-friendly/serversnag/issues/36)) ([ddbb93c](https://github.com/developer-friendly/serversnag/commit/ddbb93caf287b1465b73a4f52522e90236e0baa6))
+* **site:** the order panel draws the API's price label ([#35](https://github.com/developer-friendly/serversnag/issues/35)) ([b7505a7](https://github.com/developer-friendly/serversnag/commit/b7505a79cfc205c96104460820f372187bf7b2f6))
+
+
+### Bug Fixes
+
+* **deps-security:** update module github.com/google/cel-go to v0.30.0 [security] ([#34](https://github.com/developer-friendly/serversnag/issues/34)) ([03a6dd9](https://github.com/developer-friendly/serversnag/commit/03a6dd9505623904c6b5341162f8e55d40d266d6))
+
+
+### CI
+
+* deploy the site only when a release is cut ([#38](https://github.com/developer-friendly/serversnag/issues/38)) ([8e359fb](https://github.com/developer-friendly/serversnag/commit/8e359fb73dce297db92783b5d350df0f1eaa1504))
+
 ## [1.6.0](https://github.com/developer-friendly/serversnag/compare/v1.5.0...v1.6.0) (2026-12-10)
 
 
