@@ -55,7 +55,8 @@ sets up alerts.
 
 An anonymous MCP server runs at `https://mcp.serversnag.com/mcp` (Streamable HTTP, no key, no
 account). Its four tools are `get_availability`, `get_server_type`, `list_providers` and
-`prepare_alert`.
+`prepare_alert`. It is listed in the official MCP registry as
+`io.github.developer-friendly/serversnag`.
 
 Agents prepare, you confirm: `prepare_alert` creates nothing and returns a link you open to review
 and turn the alert on.

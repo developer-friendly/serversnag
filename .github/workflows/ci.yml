@@ -111,6 +111,28 @@ jobs:
         with:
           advanced-security: "false"
 
+  # Validation talks to the registry, which is in preview: this job stays out of
+  # ci-gate so a registry outage never blocks a merge.
+  mcp-manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # renovate: github-releases=modelcontextprotocol/registry
+      MCP_PUBLISHER_VERSION: v1.8.23
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.1.3
+      - name: Download mcp-publisher and verify its signature
+        run: scripts/install-mcp-publisher.sh
+      - name: server.json is valid
+        run: ./mcp-publisher validate
+
   # The job that installs and runs the dependency tree holds a read-only token
   # and no secret. It hands the built site over as a Pages artifact; the
   # deploy job below runs no package code at all. Every push to main uploads
