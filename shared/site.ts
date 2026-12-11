@@ -15,6 +15,7 @@ export type SiteLink = { label: string; to: string } | { label: string; href: st
 const sourceUrl = "https://github.com/developer-friendly/serversnag";
 const docs: SiteLink = { label: "Docs", to: "/docs/mcp/" };
 const source: SiteLink = { label: "Source", href: sourceUrl };
+const sponsor: SiteLink = { label: "Sponsor", href: "https://github.com/sponsors/meysam81" };
 
 /** What differs between providers on the site: routing and copy only. The API
  * sends everything about a board (names, prices, notes, order labels). */
@@ -79,7 +80,7 @@ export const site = {
   sourceUrl,
   mcpUrl: "https://mcp.serversnag.com/mcp",
   nav: [docs, source] as readonly SiteLink[],
-  footerNav: [docs, { label: "Privacy", to: "/privacy/" }, { label: "Terms", to: "/terms/" }, source] as readonly SiteLink[],
+  footerNav: [docs, { label: "Privacy", to: "/privacy/" }, { label: "Terms", to: "/terms/" }, source, sponsor] as readonly SiteLink[],
   // Production by default, so CI's build is the one that ships; `bun start`
   // and the e2e point elsewhere.
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:8080" : "https://api.serversnag.com"),

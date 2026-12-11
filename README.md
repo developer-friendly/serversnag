@@ -151,4 +151,5 @@ The bundled IBM Plex fonts are under the [SIL Open Font License](public/fonts/LI
 ---
 
 If ServerSnag got you a server, a [star](https://github.com/developer-friendly/serversnag) helps
-other people find it.
+other people find it. If you want to back the work, you can
+[sponsor it](https://github.com/sponsors/meysam81).
