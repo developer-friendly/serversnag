@@ -1,0 +1,47 @@
+# Publishes server.json to the official MCP registry. Start it by hand after
+# a change to server.json (with a new version) has merged: the remote URL
+# does not change per release, so nothing publishes on a tag.
+#
+# The registry is in preview: no other workflow depends on this one.
+name: publish-mcp
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-mcp
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'developer-friendly/serversnag' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # renovate: github-releases=modelcontextprotocol/registry
+      MCP_PUBLISHER_VERSION: v1.8.23
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.1.3
+      - name: Download mcp-publisher and verify its signature
+        run: scripts/install-mcp-publisher.sh
+      - name: Publish the registry entry
+        run: |
+          VERSION=$(jq -er .version server.json)
+          # A version the registry has is left alone: a re-run finishes.
+          name=$(jq -er .name server.json)
+          if curl -fsS -o /dev/null --max-time 10 "https://registry.modelcontextprotocol.io/v0/servers/${name//\//%2F}/versions/$VERSION"; then
+            echo "the registry already has $VERSION: nothing to publish"
+            exit 0
+          fi
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

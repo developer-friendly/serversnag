@@ -1,0 +1,16 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.developer-friendly/serversnag",
+  "title": "ServerSnag",
+  "description": "Live cloud server availability and back-in-stock alerts. No account, no key.",
+  "version": "1.7.0",
+  "websiteUrl": "https://serversnag.com",
+  "repository": {
+    "url": "https://github.com/developer-friendly/serversnag",
+    "source": "github",
+    "id": "1480640915"
+  },
+  "remotes": [
+    { "type": "streamable-http", "url": "https://mcp.serversnag.com/mcp" }
+  ]
+}
