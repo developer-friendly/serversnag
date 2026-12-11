@@ -321,7 +321,11 @@ test("the navbar links the docs and marks no page it does not list", async ({ pa
   await expect(nav.getByRole("link")).toHaveText(["Docs", "Source"]);
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Source" })).toHaveAttribute("href", "https://github.com/developer-friendly/serversnag");
-  await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["Docs", "Privacy", "Terms", "Source"]);
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link")).toHaveText(["Docs", "Privacy", "Terms", "Source", "Sponsor"]);
+  await expect(footer.getByRole("link", { name: "Sponsor" })).toHaveAttribute("href", "https://github.com/sponsors/meysam81");
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("the navbar fits a 320px screen on one row", async ({ page }) => {
