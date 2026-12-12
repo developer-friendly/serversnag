@@ -46,8 +46,8 @@ jobs:
           govulncheck ./ ./cmd/... ./internal/...
 
   # The whole release pipeline short of signing and publishing: every target
-  # builds, is checksummed and gets its SBOM, and the brew cask renders, so a
-  # broken release fails the PR and not the tag.
+  # builds, is checksummed and gets its SBOM, and the brew cask and the nix
+  # package render, so a broken release fails the PR and not the tag.
   snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -67,6 +67,8 @@ jobs:
             go.sum
             .goreleaser.yaml
       - uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+      # nix-hash, for the nix package the release renders.
+      - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           # The version release-binaries.yml pins: the config must parse and
