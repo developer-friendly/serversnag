@@ -23,7 +23,7 @@ on:
         type: string
     secrets:
       HOMEBREW_TAP_GITHUB_TOKEN:
-        description: Token with write access to meysam81/homebrew-tap
+        description: Token with write access to meysam81/homebrew-tap and meysam81/nur
         required: false
 
 permissions: {}
@@ -57,15 +57,18 @@ jobs:
         uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
           syft-version: v1.57.2
+      # nix-hash, for the nix package goreleaser pushes to meysam81/nur.
+      - name: Install nix
+        uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
       - name: Build, checksum, sign and attach the binaries
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
           # Exact: this job signs what it builds. The snapshot job in ci.yml
           # pins the same version, so a pull request tests what a release runs.
           version: "v2.20.3"
-          # Brew publishing start once the HOMEBREW_TAP_GITHUB_TOKEN
+          # Brew and nix publishing start once the HOMEBREW_TAP_GITHUB_TOKEN
           # secret is set on this repository.
-          args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew' || '' }}
+          args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew,nix' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}

@@ -76,6 +76,22 @@ archives:
     name_template: >-
       {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
       {{- if .Arm }}v{{ .Arm }}{{ end }}
+  # The same binaries as tarballs, for the package managers: the brew cask and
+  # the nix package install from an archive. Same name plus the extension, so
+  # a raw binary's line in checksums.txt stays the only one that ends in its name.
+  - id: archives
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    files:
+      - LICENSE
+      - README.md
 
 # Source tarball, so the source SBOM below has something to describe.
 source:
@@ -129,6 +145,8 @@ changelog:
 
 homebrew_casks:
   - name: serversnag
+    ids:
+      - archives
     description: Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again. Free, no account.
     homepage: https://github.com/developer-friendly/serversnag
     license: AGPL-3.0-only
@@ -152,6 +170,19 @@ homebrew_casks:
       Documentation:
         https://github.com/developer-friendly/serversnag
 
-# No `nix:` block: goreleaser's nix pipe only packages archives and fails with
-# "no archives found" on the raw binaries (`formats: [binary]`) this project
-# ships on purpose, so the signed-asset format stays as it is.
+# Binary package for Nix, same model as the brew tap: goreleaser renders
+# pkgs/serversnag/default.nix (fetchurl of the release archives) into
+# meysam81/nur: `nix run github:meysam81/nur#serversnag`. Needs nix-hash on
+# PATH (install-nix-action in the workflows).
+nix:
+  - name: serversnag
+    ids:
+      - archives
+    repository:
+      owner: meysam81
+      name: nur
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/developer-friendly/serversnag
+    description: Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again. Free, no account.
+    license: agpl3Only
+    commit_msg_template: Nix package update for {{ .ProjectName }} version {{ .Tag }}
