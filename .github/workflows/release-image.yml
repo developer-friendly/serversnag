@@ -30,24 +30,38 @@ jobs:
       packages: write
       id-token: write
     steps:
+      # v1.2.3, v1.2 and v1: pin as tightly as you like. There is no latest.
+      - name: Work out the tags
+        id: tags
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=${TAG#v}
+          major=${version%%.*}
+          rest=${version#*.}
+          {
+            echo "minor=v$major.${rest%%.*}"
+            echo "major=v$major"
+          } >> "$GITHUB_OUTPUT"
       - name: Build, push and sign the image
         uses: meysam81/build-docker@a8c2d3eed6deb2f888ce3028f8d9781e2888363f # main
         with:
           ref: ${{ inputs.tag }}
           persist-credentials: "false"
           image-name: ghcr.io/${{ github.repository }}
-          # v1.2.3, v1.2 and v1: pin as tightly as you like.
+          # Raw tags: a semver rule would also move latest.
           metadata-tags: |
-            type=semver,pattern=v{{version}},value=${{ inputs.tag }}
-            type=semver,pattern=v{{major}}.{{minor}},value=${{ inputs.tag }}
-            type=semver,pattern=v{{major}},value=${{ inputs.tag }}
+            type=raw,value=${{ inputs.tag }}
+            type=raw,value=${{ steps.tags.outputs.minor }}
+            type=raw,value=${{ steps.tags.outputs.major }}
           build-args: |
             VERSION=${{ inputs.tag }}
             COMMIT=${{ github.sha }}
             DATE=${{ github.event.head_commit.timestamp }}
-          # Never a cache in a job that publishes signed artifacts.
-          cache-from: ""
-          cache-to: ""
+          # Never a shared cache in a job that publishes signed artifacts: the
+          # source does not exist and the result is thrown away with the runner.
+          cache-from: type=local,src=/tmp/no-build-cache
+          cache-to: type=local,dest=/tmp/discarded-build-cache
           # Both build stages run on the runner's own platform and cross-compile.
           setup-qemu: "false"
           provenance: mode=max

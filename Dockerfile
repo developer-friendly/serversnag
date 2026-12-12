@@ -1,4 +1,6 @@
 # syntax=docker/dockerfile:1
+# VITE_POSTHOG_KEY is a project key that ships in every page, not a secret.
+# check=skip=SecretsUsedInArgOrEnv
 
 # ServerSnag in one image: the API and the site it serves, on one port.
 #
