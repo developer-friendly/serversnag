@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.3](https://github.com/developer-friendly/serversnag/compare/v1.7.2...v1.7.3) (2026-12-12)
+
+
+### Chores
+
+* **docs:** the binary is in Homebrew and Nix ([#48](https://github.com/developer-friendly/serversnag/issues/48)) ([64e7fed](https://github.com/developer-friendly/serversnag/commit/64e7fedc72305cb5f68213e7e2040a12cd4ab3d7))
+
 ## [1.7.2](https://github.com/developer-friendly/serversnag/compare/v1.7.1...v1.7.2) (2026-12-12)
 
 
