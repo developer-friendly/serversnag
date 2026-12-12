@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.7.2](https://github.com/developer-friendly/serversnag/compare/v1.7.1...v1.7.2) (2026-12-12)
+
+
+### Features
+
+* a container image with the API and the site in it ([#45](https://github.com/developer-friendly/serversnag/issues/45)) ([a2fc383](https://github.com/developer-friendly/serversnag/commit/a2fc3835364ff1240f88f690af50f15fc5e4f761))
+
+
+### Build & Dependencies
+
+* **release:** ship archives, and a nix package and brew cask built on them ([#46](https://github.com/developer-friendly/serversnag/issues/46)) ([3844bda](https://github.com/developer-friendly/serversnag/commit/3844bdae5c7e39618a7285a021958e212d1f05d0))
+
+
+### Chores
+
+* prepare release 1.7.2 ([6c8dae0](https://github.com/developer-friendly/serversnag/commit/6c8dae0784f69760009345efb3e090bd40950967))
+
 ## [1.7.1](https://github.com/developer-friendly/serversnag/compare/v1.7.0...v1.7.1) (2026-12-11)
 
 
