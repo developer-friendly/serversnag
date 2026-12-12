@@ -32,6 +32,12 @@ type Config struct {
 	SiteURL    string `env:"SITE_URL"`
 	APIBaseURL string `env:"API_BASE_URL"`
 
+	// TrustCFConnectingIP makes the CF-Connecting-IP request header the
+	// client address that rate limits count. Turn it on only where nothing but
+	// Cloudflare can reach the server: anyone else could send the header and
+	// pick the address they are counted under. Off, the socket address counts.
+	TrustCFConnectingIP bool `env:"TRUST_CF_CONNECTING_IP"`
+
 	// MCPBaseURL is the origin the MCP server answers on, e.g.
 	// https://mcp.serversnag.com. Empty turns the MCP server off.
 	MCPBaseURL string `env:"MCP_BASE_URL"`

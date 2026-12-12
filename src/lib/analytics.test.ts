@@ -25,8 +25,11 @@ describe("scrubEvent", () => {
 
 describe("analyticsEnabled", () => {
   it("runs only on the production site and only with a project key", () => {
-    expect(analyticsEnabled("serversnag.com", "phc_x")).toBe(true);
-    expect(analyticsEnabled("localhost", "phc_x")).toBe(false);
-    expect(analyticsEnabled("serversnag.com", "")).toBe(false);
+    const url = "https://serversnag.com";
+    expect(analyticsEnabled("serversnag.com", "phc_x", url)).toBe(true);
+    expect(analyticsEnabled("localhost", "phc_x", url)).toBe(false);
+    expect(analyticsEnabled("serversnag.com", "", url)).toBe(false);
+    // A build that was not told its site reports nothing, whatever serves it.
+    expect(analyticsEnabled("serversnag.com", "phc_x", "")).toBe(false);
   });
 });

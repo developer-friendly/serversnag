@@ -95,27 +95,58 @@ serversnag.com shows its board at `/ovh/`. It needs no account. What "available"
 
 ## Self-hosting
 
-Self-hosting is possible but not supported. If you run your own:
+The container image is the whole service: the API and the site it serves, on one port, with the
+database in a volume. It is built for `linux/amd64` and `linux/arm64`.
+
+```sh
+mkdir serversnag && cd serversnag
+curl -fsSLO https://raw.githubusercontent.com/developer-friendly/serversnag/main/contrib/docker/compose.yml
+curl -fsSL -o .env https://raw.githubusercontent.com/developer-friendly/serversnag/main/contrib/docker/serversnag.env.example
+# fill in .env: your Hetzner token and two secrets (openssl rand -hex 32)
+docker compose up -d
+```
+
+Open <http://localhost:8080>. Things to know when you run your own:
 
 - Use a read-only API token from your own Hetzner Cloud project. The API allows 3,600 requests an
   hour per project. `POLL_INTERVAL_SECONDS` defaults to 2 (it accepts 1 to 60): keep it there or
   higher, and do not share a token between instances.
-- Set `SITE_URL` and `API_BASE_URL`, and `LEGAL_NAME` and `POSTAL_ADDRESS` if you send email: they
-  are printed in every message. None of them has a default.
-- Put your own domain, API address and operator details in [`shared/site.ts`](shared/site.ts)
-  and the `connect-src` of [`public/_headers`](public/_headers), then build the site with
-  `bun run build`. The output in `dist/` is static. `public/robots.txt`, `public/llms.txt`,
-  `public/.well-known/` and the sitemap origin in `vite.config.ts` describe serversnag.com: edit
-  or delete them. The terms page ([`src/pages/TermsPage.vue`](src/pages/TermsPage.vue)) is
-  written for serversnag.com, under Estonian law: rewrite it for your own service.
-- Run the binary behind a TLS-terminating proxy that forwards `/api/` only, plus `/mcp` on the MCP
-  host. Rate limits count per client address, which the API reads from the `CF-Connecting-IP` header. Behind Cloudflare, accept
-  requests from Cloudflare only. Behind anything else, have your proxy set that header to the real
-  client address and never pass one a client sent.
-  [`contrib/systemd/serversnag.service`](contrib/systemd/serversnag.service) is a hardened unit
-  to start from.
+- `SITE_URL` and `API_BASE_URL` are the address people open; with the image both are the same. Set
+  `LEGAL_NAME` and `POSTAL_ADDRESS` if you send email: they are printed in every message. None of
+  them has a default.
+- The image names no operator. It has no privacy or terms page, no analytics and no sitemap: those
+  describe one deployment, and are built in only when you say whose. To add yours, build the image
+  with the `VITE_*` arguments below. The terms page
+  ([`src/pages/TermsPage.vue`](src/pages/TermsPage.vue)) is written for serversnag.com, under
+  Estonian law: rewrite it for your own service first.
+- Put a proxy that terminates TLS in front before you serve anyone else. `/metrics` and `/readyz`
+  answer on the same port as the site: keep them to yourself there.
+- Rate limits count per client address, which is the address the connection comes from. Behind a
+  proxy that is the proxy, so every visitor shares one budget. Only if nothing but Cloudflare can
+  reach the server, set `TRUST_CF_CONNECTING_IP=true`: the address is then read from Cloudflare's
+  `CF-Connecting-IP` header, which anyone else could send.
 - If you change the code and offer it to others over a network, the license requires you to offer
   them your source.
+
+### Build it yourself
+
+`docker build -t serversnag .` builds the same image. These build arguments say whose site it is;
+all are empty by default:
+
+| Argument                                                                                  | What it sets                                                                                                                                  |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_SITE_URL`                                                                           | Where the site is served. Adds `sitemap.xml`, and ships `llms.txt` and `.well-known/`, which are written for serversnag.com: edit them first. |
+| `VITE_API_BASE_URL`                                                                       | The API's origin, when it is not the site's own.                                                                                              |
+| `VITE_MCP_URL`                                                                            | The MCP address. Adds the docs page.                                                                                                          |
+| `VITE_LEGAL_NAME`, `VITE_LEGAL_REGISTRY_CODE`, `VITE_LEGAL_ADDRESS`, `VITE_PRIVACY_EMAIL` | The operator. A name adds the privacy and terms pages.                                                                                        |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                                                   | PostHog analytics. No key: none.                                                                                                              |
+
+The release binaries carry the API only, for a deployment that hosts the site somewhere else:
+build the site with `bun run build` (the same variables, from the environment) and serve `dist/`
+from a static host, with a proxy that forwards `/api/` to the binary, plus `/mcp` on the MCP host.
+[`contrib/systemd/serversnag.service`](contrib/systemd/serversnag.service) is a hardened unit to
+start from, and [`contrib/systemd/serversnag.env.example`](contrib/systemd/serversnag.env.example)
+lists every setting.
 
 ## Verify a release
 

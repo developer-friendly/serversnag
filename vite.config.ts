@@ -1,23 +1,29 @@
 /// <reference types="vitest/config" />
-import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import compression from "vite-plugin-compression2";
 import serverTypes from "./shared/server-types.json" with { type: "json" };
 
-// `vite preview` serves the production CSP from public/_headers, pointed at the
-// API it was built for, so the browser e2e exercises the real policy.
-const csp = readFileSync("public/_headers", "utf8").match(/Content-Security-Policy: (.+)/)?.[1] ?? "";
-const apiOrigin = new URL(process.env.VITE_API_BASE_URL ?? "https://api.serversnag.com").origin;
+// Who runs the site and where is the build's environment (VITE_*, README):
+// nothing here names an operator or an origin.
+const env = loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), "VITE_");
+// The sitemap's origin. Empty: a build that does not know where it is served
+// ships no sitemap and none of the files that describe one site.
+const siteOrigin = (env.VITE_SITE_URL ?? "").replace(/\/$/, "");
+// The policy in public/_headers allows the page's own origin only. An API or
+// an analytics host on another origin is added here.
+const headers = readFileSync("public/_headers", "utf8");
+const connect = [env.VITE_API_BASE_URL, env.VITE_POSTHOG_HOST].filter(Boolean).map((u) => new URL(u).origin);
+const csp = (headers.match(/Content-Security-Policy: (.+)/)?.[1] ?? "").replace("connect-src 'self'", ["connect-src 'self'", ...connect].join(" "));
 // The static host sends no response headers, so every built page carries the
 // policy itself. frame-ancestors is dropped: browsers ignore it in a meta tag.
-const metaCsp = csp.replace("https://api.serversnag.com", apiOrigin).replace(/\s*frame-ancestors [^;]+;?/, "");
-// The sitemap's origin, as in public/robots.txt: a self-hosted copy edits both.
-const siteOrigin = "https://serversnag.com";
+const metaCsp = csp.replace(/\s*frame-ancestors [^;]+;?/, "");
 
 export default defineConfig({
-  preview: { headers: { "Content-Security-Policy": csp.replace("https://api.serversnag.com", apiOrigin) } },
+  // `vite preview` serves the production policy, so the browser e2e exercises it.
+  preview: { headers: { "Content-Security-Policy": csp } },
   plugins: [
     vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === "altcha-widget" } } }),
     compression({ algorithms: ["brotliCompress"], exclude: [/\.(br)$/, /\.(gz)$/], threshold: 1024 }),
@@ -66,13 +72,27 @@ export default defineConfig({
       rmSync("dist/404", { recursive: true });
       // vite-ssg's SSR manifest lists source paths; the upload keeps dot directories, so drop it.
       rmSync("dist/.vite", { recursive: true, force: true });
+      writeFileSync("dist/_headers", headers.replace(/Content-Security-Policy: .+/, `Content-Security-Policy: ${csp}`));
+      if (!siteOrigin) {
+        // These name one site's addresses; without an origin they would name someone else's.
+        rmSync("dist/llms.txt", { force: true });
+        rmSync("dist/.well-known", { recursive: true, force: true });
+        return;
+      }
       // Indexable pages only: manage, confirm and unsubscribe are noindex.
-      const pages = ["/", "/ovh/", "/privacy/", "/terms/", "/docs/mcp/", ...serverTypes.map((t) => `/types/${t.name}/`)];
+      const pages = [
+        "/",
+        "/ovh/",
+        ...(env.VITE_LEGAL_NAME ? ["/privacy/", "/terms/"] : []),
+        ...(env.VITE_MCP_URL ? ["/docs/mcp/"] : []),
+        ...serverTypes.map((t) => `/types/${t.name}/`),
+      ];
       const urls = pages.map((p) => `  <url><loc>${siteOrigin}${p}</loc></url>`).join("\n");
       writeFileSync(
         "dist/sitemap.xml",
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
       );
+      appendFileSync("dist/robots.txt", `\nSitemap: ${siteOrigin}/sitemap.xml\n`);
     },
   },
   server: { port: 5173 },

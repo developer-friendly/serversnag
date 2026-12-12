@@ -142,7 +142,27 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    # Who runs the site and where: repository variables, not source. A fork
+    # has none, and builds a site that names no one (README, "Self-hosting").
+    env:
+      VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      VITE_MCP_URL: ${{ vars.VITE_MCP_URL }}
+      VITE_LEGAL_NAME: ${{ vars.VITE_LEGAL_NAME }}
+      VITE_LEGAL_REGISTRY_CODE: ${{ vars.VITE_LEGAL_REGISTRY_CODE }}
+      VITE_LEGAL_ADDRESS: ${{ vars.VITE_LEGAL_ADDRESS }}
+      VITE_PRIVACY_EMAIL: ${{ vars.VITE_PRIVACY_EMAIL }}
+      VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+      VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
     steps:
+      # This build is the one deploy-web publishes: without these it would
+      # put a site with no API address and no operator on serversnag.com.
+      - name: the published site knows its operator and its addresses
+        if: github.repository == 'developer-friendly/serversnag'
+        run: |
+          for v in VITE_SITE_URL VITE_API_BASE_URL VITE_MCP_URL VITE_LEGAL_NAME VITE_LEGAL_REGISTRY_CODE VITE_LEGAL_ADDRESS VITE_PRIVACY_EMAIL; do
+            [ -n "${!v}" ] || { echo "repository variable $v is not set"; exit 1; }
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -162,6 +182,21 @@ jobs:
           path: dist/
           # .well-known/ (agent discovery files) is a dot directory, left out by default.
           include-hidden-files: true
+
+  # The container image, as a release builds it: the default Dockerfile, then a
+  # run that checks the site and the API answer on one port. release-image.yml
+  # publishes the same build.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag serversnag:ci .
+      - run: scripts/smoke-image.sh serversnag:ci
 
   # Publishes the site with GitHub Pages: no secret, no checkout, no install.
   # Production changes only with a release: the site goes out in the run that
@@ -219,9 +254,20 @@ jobs:
     secrets:
       HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
+  release-image:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/release-image.yml # zizmor: ignore[self-repository] the signer identity is this exact path
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+
   ci-gate:
     if: always()
-    needs: [go, snapshot, hygiene, web]
+    needs: [go, snapshot, hygiene, web, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

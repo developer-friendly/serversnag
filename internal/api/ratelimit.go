@@ -70,8 +70,10 @@ func (l *limiter) middleware(next http.Handler) http.Handler {
 	})
 }
 
-// ClientIP is Cloudflare's CF-Connecting-IP (trusted: the origin only accepts
-// Cloudflare), falling back to the socket address for local runs.
+// ClientIP is Cloudflare's CF-Connecting-IP when the request carries one, and
+// the socket address otherwise. The header is only still there when
+// TRUST_CF_CONNECTING_IP is on: without it, DropClientIPHeader removes the
+// header before any handler runs.
 func ClientIP(r *http.Request) string {
 	if v := r.Header.Get("CF-Connecting-IP"); v != "" {
 		if a, err := netip.ParseAddr(v); err == nil {
@@ -100,4 +102,14 @@ func RateKey(ip string) string {
 		return a.String()
 	}
 	return p.String()
+}
+
+// DropClientIPHeader removes CF-Connecting-IP from every request, so that a
+// server not behind Cloudflare counts clients by socket address and a client
+// cannot choose the address it is counted under.
+func DropClientIPHeader(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Del("CF-Connecting-IP")
+		next.ServeHTTP(w, r)
+	})
 }

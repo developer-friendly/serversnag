@@ -107,8 +107,10 @@ url = "${site.mcpUrl}"`;
       <li>When a provider stops answering, your assistant is told that availability is unknown, and when it was last checked.</li>
     </ul>
     <p>
-      What your assistant reads is what each provider reports: an indicator, not a guarantee. See the
-      <RouterLink to="/terms/">Terms</RouterLink> and the <RouterLink to="/privacy/">Privacy</RouterLink> page.
+      What your assistant reads is what each provider reports: an indicator, not a guarantee.
+      <template v-if="site.legalPages">
+        See the <RouterLink to="/terms/">Terms</RouterLink> and the <RouterLink to="/privacy/">Privacy</RouterLink> page.
+      </template>
     </p>
   </article>
 </template>

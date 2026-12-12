@@ -1,0 +1,24 @@
+# ServerSnag on one machine: the API and the site in one container, the
+# database in a volume.
+#
+#   cp serversnag.env.example .env   # then fill it in
+#   docker compose up -d
+#
+# The port is bound to this machine only. To serve it to others, put a proxy
+# that terminates TLS in front, and keep /metrics and /readyz to yourself:
+# both answer on the same port as the site.
+services:
+  serversnag:
+    image: ghcr.io/developer-friendly/serversnag:v1
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  data:

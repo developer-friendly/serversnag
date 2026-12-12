@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -45,6 +46,9 @@ type Deps struct {
 	Ready    func(ctx context.Context) error // /readyz: the database answers
 	Version  string
 	Digest   string
+	// Web serves the site for every path the API does not own; nil (a build
+	// without the site) leaves those paths a JSON 404.
+	Web http.Handler
 }
 
 type server struct {
@@ -55,7 +59,8 @@ type server struct {
 	limRead      *limiter
 }
 
-// NewRouter builds the HTTP handler: /api/v1 plus /healthz and /metrics.
+// NewRouter builds the HTTP handler: /api/v1 plus /healthz and /metrics, and
+// the site on every other path when the build carries it.
 func NewRouter(d Deps) http.Handler {
 	if d.Now == nil {
 		d.Now = time.Now
@@ -86,6 +91,16 @@ func NewRouter(d Deps) http.Handler {
 	})
 	r.Get("/readyz", s.readyz)
 	r.NotFound(notFound)
+	if d.Web != nil {
+		// Anything under /api/ stays JSON: an API client never gets a web page.
+		r.NotFound(func(w http.ResponseWriter, req *http.Request) {
+			if strings.HasPrefix(req.URL.Path, "/api/") || (req.Method != http.MethodGet && req.Method != http.MethodHead) {
+				notFound(w, req)
+				return
+			}
+			d.Web.ServeHTTP(w, req)
+		})
+	}
 	if d.Hub == nil {
 		return r
 	}
