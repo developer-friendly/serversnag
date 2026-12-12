@@ -148,6 +148,13 @@ from a static host, with a proxy that forwards `/api/` to the binary, plus `/mcp
 start from, and [`contrib/systemd/serversnag.env.example`](contrib/systemd/serversnag.env.example)
 lists every setting.
 
+Besides the release page, the binary is in Homebrew and Nix (Linux and macOS):
+
+```sh
+brew install --cask meysam81/tap/serversnag
+nix run github:meysam81/nur#serversnag -- --version
+```
+
 ## Verify a release
 
 Release binaries are built by this repository's release workflow and signed without a long-lived
