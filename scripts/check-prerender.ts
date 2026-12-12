@@ -8,11 +8,23 @@ const dist = "dist";
 const problems: string[] = [];
 const read = (path: string) => (existsSync(join(dist, path)) ? readFileSync(join(dist, path), "utf8") : null);
 
+// What the build was told about its site (VITE_*, as vite.config.ts reads
+// them): pages that name the operator, the MCP address or the origin ship
+// only with it, and must not ship without it.
+const origin = (process.env.VITE_SITE_URL ?? "").replace(/\/$/, "");
+const mcpUrl = process.env.VITE_MCP_URL ?? "";
+const legalPages = ["privacy/index.html", "terms/index.html"];
+const docsPages = ["docs/mcp/index.html"];
 // .well-known/ ships only because the Pages upload keeps dot directories.
-const required = ["index.html", "ovh/index.html", "privacy/index.html", "terms/index.html", "docs/mcp/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest",
-  "robots.txt", "sitemap.xml", "llms.txt", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json"];
+const sitePages = ["sitemap.xml", "llms.txt", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json"];
+const optional: [boolean, string[]][] = [[!!process.env.VITE_LEGAL_NAME, legalPages], [!!mcpUrl, docsPages], [!!origin, sitePages]];
+const required = ["index.html", "ovh/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest", "robots.txt",
+  ...optional.flatMap(([on, files]) => (on ? files : []))];
 for (const file of required) {
   if (read(file) === null) problems.push(`missing dist/${file}`);
+}
+for (const file of optional.flatMap(([on, files]) => (on ? [] : files))) {
+  if (read(file) !== null) problems.push(`dist/${file} ships without the setting it describes`);
 }
 for (const { name } of serverTypes) {
   const html = read(`types/${name}/index.html`);
@@ -30,8 +42,8 @@ if (ovh) {
 
 // The docs page carries its text in the HTML: title, address and every tool.
 const docs = read("docs/mcp/index.html") ?? "";
-for (const need of ["<title>Connect an AI assistant (MCP) | ServerSnag</title>", "https://mcp.serversnag.com/mcp",
-  "get_availability", "get_server_type", "list_providers", "prepare_alert", "claude mcp add", "Copy address", ".cursor/mcp.json"]) {
+for (const need of mcpUrl ? ["<title>Connect an AI assistant (MCP) | ServerSnag</title>", mcpUrl,
+  "get_availability", "get_server_type", "list_providers", "prepare_alert", "claude mcp add", "Copy address", ".cursor/mcp.json"] : []) {
   if (!docs.includes(need)) problems.push(`dist/docs/mcp/index.html lacks ${need}`);
 }
 
@@ -40,16 +52,20 @@ for (const e of readdirSync(dist)) if (e.startsWith(".") && e !== ".well-known")
 
 // The sitemap lists every indexable page and none of the noindex ones.
 const sitemap = read("sitemap.xml") ?? "";
-for (const path of ["/", "/ovh/", "/privacy/", "/terms/", "/docs/mcp/", ...serverTypes.map((t) => `/types/${t.name}/`)]) {
-  if (!sitemap.includes(`<loc>https://serversnag.com${path}</loc>`)) problems.push(`sitemap.xml lacks ${path}`);
+const indexable = ["/", "/ovh/", ...(process.env.VITE_LEGAL_NAME ? ["/privacy/", "/terms/"] : []), ...(mcpUrl ? ["/docs/mcp/"] : []),
+  ...serverTypes.map((t) => `/types/${t.name}/`)];
+for (const path of origin ? indexable : []) {
+  if (!sitemap.includes(`<loc>${origin}${path}</loc>`)) problems.push(`sitemap.xml lacks ${path}`);
 }
+if (origin && !(read("robots.txt") ?? "").includes(`Sitemap: ${origin}/sitemap.xml`)) problems.push("robots.txt does not name the sitemap");
 for (const path of ["/manage/", "/confirm/", "/unsubscribe/", "/404"]) {
   if (sitemap.includes(path)) problems.push(`sitemap.xml lists noindex ${path}`);
 }
 
 // Agents check each skill against its digest; registries read the catalog's entries.
-const origin = "https://serversnag.com";
-const local = (url: string) => (url.startsWith(origin) ? read(url.slice(origin.length + 1)) : null);
+// These files are written for serversnag.com and say so in every address.
+const catalogOrigin = "https://serversnag.com";
+const local = (url: string) => (url.startsWith(catalogOrigin) ? read(url.slice(catalogOrigin.length + 1)) : null);
 for (const skill of JSON.parse(read(".well-known/agent-skills/index.json") ?? '{"skills":[]}').skills) {
   const body = local(skill.url);
   const digest = body === null ? "" : `sha256:${createHash("sha256").update(body).digest("hex")}`;
@@ -58,7 +74,7 @@ for (const skill of JSON.parse(read(".well-known/agent-skills/index.json") ?? '{
 for (const e of JSON.parse(read(".well-known/ai-catalog.json") ?? '{"entries":[]}').entries) {
   if (!/^urn:air:serversnag\.com:[a-z-]+:[a-z-]+$/.test(e.identifier)) problems.push(`ai-catalog: bad identifier ${e.identifier}`);
   if ("url" in e === "data" in e) problems.push(`ai-catalog ${e.identifier}: needs exactly one of url or data`);
-  if (e.url?.startsWith(origin) && local(e.url) === null) problems.push(`ai-catalog ${e.identifier}: ${e.url} is not in dist`);
+  if (e.url?.startsWith(catalogOrigin) && local(e.url) === null) problems.push(`ai-catalog ${e.identifier}: ${e.url} is not in dist`);
 }
 
 // script-src has no 'unsafe-inline': no inline scripts, no inline handlers.

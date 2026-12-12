@@ -25,6 +25,10 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -su
 go build -o "$work/serversnag" .
 go build -o "$work/fakehetzner" ./internal/e2e/cmd/fakehetzner
 go build -o "$work/fakeovh" ./internal/e2e/cmd/fakeovh
+# The site's own settings, as a deployment gives them: the spec walks the
+# privacy, terms and docs pages, which a build without these leaves out.
+export VITE_LEGAL_NAME="Example Operator" VITE_LEGAL_REGISTRY_CODE="00000000" VITE_LEGAL_ADDRESS="1 Example Street" \
+  VITE_PRIVACY_EMAIL="privacy@example.com" VITE_MCP_URL="https://mcp.serversnag.com/mcp"
 VITE_API_BASE_URL="http://localhost:$API_PORT" bun run build >"$work/build.log"
 
 "$work/fakehetzner" -addr "127.0.0.1:$FAKE_PORT" >"$work/fake.log" 2>&1 & pids+=($!)

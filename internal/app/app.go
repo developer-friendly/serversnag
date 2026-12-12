@@ -40,6 +40,7 @@ import (
 	"github.com/developer-friendly/serversnag/internal/provider/ovh"
 	"github.com/developer-friendly/serversnag/internal/storage"
 	"github.com/developer-friendly/serversnag/internal/token"
+	"github.com/developer-friendly/serversnag/internal/web"
 )
 
 const (
@@ -206,6 +207,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		Ready:    sqlDB.PingContext,
 		Version:  version,
 		Digest:   digest,
+		Web:      web.Handler(),
 	})
 	// MCP answers on its own host only. Without MCP_BASE_URL the host is empty
 	// and Mount returns apiRouter unchanged.
@@ -217,6 +219,9 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger, version st
 		Log:      log,
 		Version:  version,
 	}, apiRouter)
+	if !cfg.TrustCFConnectingIP {
+		a.handler = api.DropClientIPHeader(a.handler)
+	}
 	return a, nil
 }
 

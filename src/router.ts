@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from "vue-router";
+import { site } from "~/shared/site";
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -14,8 +15,13 @@ export const routes: RouteRecordRaw[] = [
   { path: "/manage/", name: "manage", component: () => import("./pages/ManagePage.vue") },
   { path: "/confirm/", name: "confirm", component: () => import("./pages/ConfirmPage.vue") },
   { path: "/unsubscribe/", name: "unsubscribe", component: () => import("./pages/UnsubscribePage.vue") },
-  { path: "/privacy/", name: "privacy", component: () => import("./pages/PrivacyPage.vue") },
-  { path: "/terms/", name: "terms", component: () => import("./pages/TermsPage.vue") },
-  { path: "/docs/mcp/", name: "docs-mcp", component: () => import("./pages/McpDocsPage.vue") },
+  // Pages that name the operator or the MCP address exist only in a build that was given them.
+  ...(site.legalPages
+    ? [
+        { path: "/privacy/", name: "privacy", component: () => import("./pages/PrivacyPage.vue") },
+        { path: "/terms/", name: "terms", component: () => import("./pages/TermsPage.vue") },
+      ]
+    : []),
+  ...(site.mcpUrl ? [{ path: "/docs/mcp/", name: "docs-mcp", component: () => import("./pages/McpDocsPage.vue") }] : []),
   { path: "/:pathMatch(.*)*", name: "not-found", component: () => import("./pages/NotFoundPage.vue") },
 ];

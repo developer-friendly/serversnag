@@ -1,0 +1,11 @@
+# The Dockerfile copies what it needs by name; this keeps the rest out of the
+# build context.
+.git
+node_modules
+dist
+internal/web/dist
+.goreleaser-dist
+e2e
+*.db
+*.db-*
+.env

@@ -42,8 +42,9 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T | null): T | null
   return { ...event, properties: scrubValues(event.properties), $set: scrubValues(event.$set), $set_once: scrubValues(event.$set_once) };
 }
 
-export const analyticsEnabled = (hostname: string, apiKey: string = site.posthog.apiKey) =>
-  apiKey !== "" && hostname === new URL(site.url).hostname;
+/** Analytics run only with a project key, and only on the site the build was made for. */
+export const analyticsEnabled = (hostname: string, apiKey: string = site.posthog.apiKey, siteUrl: string = site.url) =>
+  apiKey !== "" && siteUrl !== "" && hostname === new URL(siteUrl).hostname;
 
 let client: PostHog | undefined;
 

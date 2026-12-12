@@ -2,6 +2,7 @@
 import type { AltchaWidgetElement } from "altcha";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { site } from "~/shared/site";
 import { useAlertSetup } from "../composables/useAlertSetup";
 import { apiPrefix } from "../lib/api";
 import { trackAltcha } from "../lib/altcha";
@@ -160,8 +161,11 @@ function again() {
       </button>
       <p v-if="data?.alert_note" class="muted fine">{{ data.alert_note }}</p>
       <p class="muted fine">
-        Free. No account. Stop any time from the link we give you. By turning on alerts you agree to the
-        <RouterLink to="/terms/">terms</RouterLink>; the <RouterLink to="/privacy/">privacy page</RouterLink> says what we store.
+        Free. No account. Stop any time from the link we give you.
+        <template v-if="site.legalPages">
+          By turning on alerts you agree to the <RouterLink to="/terms/">terms</RouterLink>; the
+          <RouterLink to="/privacy/">privacy page</RouterLink> says what we store.
+        </template>
       </p>
     </form>
   </div>

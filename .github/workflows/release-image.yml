@@ -1,0 +1,55 @@
+# The container image of a release. Called by ci.yml once release-please has
+# created a release: builds the default Dockerfile (the API with the site in
+# it) from the tag for amd64 and arm64, pushes it to GitHub's registry and
+# signs it keyless. Verify:
+#
+#   cosign verify ghcr.io/developer-friendly/serversnag:v<version> \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+#     --certificate-identity https://github.com/developer-friendly/serversnag/.github/workflows/release-image.yml@refs/heads/main
+#
+# Its own workflow for the same reason release-binaries.yml is: the identity in
+# a keyless certificate is the workflow file.
+name: release-image
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to build, e.g. v1.2.3
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  release-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Build, push and sign the image
+        uses: meysam81/build-docker@a8c2d3eed6deb2f888ce3028f8d9781e2888363f # main
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: "false"
+          image-name: ghcr.io/${{ github.repository }}
+          # v1.2.3, v1.2 and v1: pin as tightly as you like.
+          metadata-tags: |
+            type=semver,pattern=v{{version}},value=${{ inputs.tag }}
+            type=semver,pattern=v{{major}}.{{minor}},value=${{ inputs.tag }}
+            type=semver,pattern=v{{major}},value=${{ inputs.tag }}
+          build-args: |
+            VERSION=${{ inputs.tag }}
+            COMMIT=${{ github.sha }}
+            DATE=${{ github.event.head_commit.timestamp }}
+          # Never a cache in a job that publishes signed artifacts.
+          cache-from: ""
+          cache-to: ""
+          # Both build stages run on the runner's own platform and cross-compile.
+          setup-qemu: "false"
+          provenance: mode=max
+          sbom: "true"
+          cosign: "true"

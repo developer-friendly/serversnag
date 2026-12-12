@@ -1,13 +1,19 @@
 // One source for brand facts and repeated copy.
 
-/** The operator of serversnag.com. Self-hosting? Put your own entity here,
- * and the same name and address in LEGAL_NAME / POSTAL_ADDRESS. */
+// Whatever names the operator or an address comes from the build's
+// environment (VITE_*), and is empty without it: a build must not speak for
+// someone else. The README lists the variables.
+const env = import.meta.env;
+
+/** The operator of this site, from VITE_LEGAL_*. Use the same name and address
+ * in LEGAL_NAME / POSTAL_ADDRESS. Without a name, the privacy and terms pages
+ * are left out. */
 export const legal = {
-  name: "Developer Friendly OÜ",
-  registryCode: "16511866",
-  addressLine: "Jõe tn 3-305, Kesklinna linnaosa, 10151 Tallinn, Harju maakond, Estonia",
-  privacyEmail: "privacy@serversnag.com",
-} as const;
+  name: env.VITE_LEGAL_NAME ?? "",
+  registryCode: env.VITE_LEGAL_REGISTRY_CODE ?? "",
+  addressLine: env.VITE_LEGAL_ADDRESS ?? "",
+  privacyEmail: env.VITE_PRIVACY_EMAIL ?? "",
+};
 
 /** A link in the header or footer: `to` is a route, `href` an external address. */
 export type SiteLink = { label: string; to: string } | { label: string; href: string };
@@ -16,6 +22,11 @@ const sourceUrl = "https://github.com/developer-friendly/serversnag";
 const docs: SiteLink = { label: "Docs", to: "/docs/mcp/" };
 const source: SiteLink = { label: "Source", href: sourceUrl };
 const sponsor: SiteLink = { label: "Sponsor", href: "https://github.com/sponsors/meysam81" };
+/** The address assistants connect to, from VITE_MCP_URL. Empty leaves the docs page out. */
+const mcpUrl = env.VITE_MCP_URL ?? "";
+const legalPages = legal.name !== "";
+const docsNav = mcpUrl ? [docs] : [];
+const legalNav: SiteLink[] = legalPages ? [{ label: "Privacy", to: "/privacy/" }, { label: "Terms", to: "/terms/" }] : [];
 
 /** What differs between providers on the site: routing and copy only. The API
  * sends everything about a board (names, prices, notes, order labels). */
@@ -76,20 +87,22 @@ const providers: readonly ProviderSite[] = [
 
 export const site = {
   name: "ServerSnag",
-  url: "https://serversnag.com",
+  /** Where this site is served, from VITE_SITE_URL. Empty: the origin is not known at build time. */
+  url: env.VITE_SITE_URL ?? "",
   sourceUrl,
-  mcpUrl: "https://mcp.serversnag.com/mcp",
-  nav: [docs, source] as readonly SiteLink[],
-  footerNav: [docs, { label: "Privacy", to: "/privacy/" }, { label: "Terms", to: "/terms/" }, source, sponsor] as readonly SiteLink[],
-  // Production by default, so CI's build is the one that ships; `bun start`
-  // and the e2e point elsewhere.
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:8080" : "https://api.serversnag.com"),
+  mcpUrl,
+  /** Whether the privacy and terms pages exist: only with an operator to name. */
+  legalPages,
+  nav: [...docsNav, source] as readonly SiteLink[],
+  footerNav: [...docsNav, ...legalNav, source, sponsor] as readonly SiteLink[],
+  // Empty is the origin the page came from: the server that serves the site
+  // also serves the API. `bun start` talks to a local API.
+  apiBaseUrl: env.VITE_API_BASE_URL ?? (env.DEV ? "http://localhost:8080" : ""),
   legal,
   /** The provider of `/`, of a request with no `provider`, and of a watch without one. */
   defaultProvider: "hetzner",
   providers,
-  // PostHog EU project for ServerSnag. The key is public (it ships in every
-  // page); empty keeps analytics off.
-  posthog: { apiKey: "phc_tnJuEQE3rNLynFKi8woSACGoLh37c5UyvtkjRkanLoYu", apiHost: "https://u.serversnag.com", uiHost: "https://eu.posthog.com" }, // gitleaks:allow
+  // PostHog, from VITE_POSTHOG_KEY and VITE_POSTHOG_HOST. No key: no analytics.
+  posthog: { apiKey: env.VITE_POSTHOG_KEY ?? "", apiHost: env.VITE_POSTHOG_HOST ?? "", uiHost: "https://eu.posthog.com" },
   tagline: "Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again.",
-} as const;
+};
