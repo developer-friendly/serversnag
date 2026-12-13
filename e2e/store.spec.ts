@@ -22,9 +22,17 @@ async function shot(page: Page, file: string) {
 const font = async (file: string) =>
   `url(data:font/woff2;base64,${(await readFile(path.join(ROOT, "public/fonts", file))).toString("base64")})`;
 
-test("store images", async ({ page }) => {
+// What serversnag.com offers (its /api/v1/meta). The local API has no Telegram
+// bot or VAPID keys, so the form would leave those two channels out.
+const CHANNELS = ["telegram", "webpush", "email", "ntfy", "discord", "slack", "webhook"];
+
+test("store images", async ({ page, request }) => {
   await mkdir(OUT, { recursive: true });
   await copyFile(path.join(ROOT, "public/icons/icon-512.png"), path.join(OUT, "logo-512.png"));
+  await page.route("**/api/v1/meta", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), channels: CHANNELS, telegram_bot: "ServerSnagBot" } });
+  });
 
   await page.goto("/");
   await expect(page.getByText("Reconnecting to live updates")).toHaveCount(0);
@@ -35,13 +43,19 @@ test("store images", async ({ page }) => {
   await soldOut.click();
   await expect(page.getByRole("list", { name: "Watching" })).toContainText("CAX21 · Falkenstein");
   await expect(page.getByText("Verifying")).toHaveCount(0, { timeout: 20_000 });
-  // Past the board's last row, so the form starts clean.
-  await page.evaluate(() => window.scrollBy(0, 24));
+  // The form's heading near the top, with the board's last row out of view: with
+  // Telegram picked the page ends too soon for that, so it gets room below the footer.
+  await page.addStyleTag({ content: "body { padding-bottom: 120px; }" });
+  await page.evaluate(() => window.scrollBy(0, document.getElementById("get-alerts-title")!.getBoundingClientRect().top - 40));
   await shot(page, "02-alert.png");
 
-  await page.goto("/types/cax21/");
-  await expect(page.getByRole("list", { name: "Watching" })).toContainText("CAX21 · any location");
-  await shot(page, "03-server-type.png");
+  // The moment it exists for: the fake provider brings CAX21 back in Falkenstein.
+  await page.goto("/");
+  await expect(page.getByText("Reconnecting to live updates")).toHaveCount(0);
+  expect((await request.post(`${process.env.E2E_FAKE_HETZNER_URL}/flip?pair=cax21@fsn1`)).ok()).toBe(true);
+  await page.getByRole("button", { name: "CAX21 orderable in Falkenstein: create it" }).click();
+  await expect(page.getByRole("dialog", { name: "CAX21 in Falkenstein" })).toBeVisible();
+  await shot(page, "03-comeback.png");
 
   await page.goto("/ovh/");
   await expect(page.getByRole("heading", { name: "Kimsufi" })).toBeVisible();
@@ -58,7 +72,6 @@ test("store images", async ({ page }) => {
   await og.setContent(`<!doctype html><html><head><style>
     @font-face { font-family: Plex; font-weight: 400; src: ${await font("IBMPlexSans-Regular-Latin1.woff2")}; }
     @font-face { font-family: Plex; font-weight: 600; src: ${await font("IBMPlexSans-SemiBold-Latin1.woff2")}; }
-    @font-face { font-family: PlexMono; src: ${await font("IBMPlexMono-Regular-Latin1.woff2")}; }
     * { box-sizing: border-box; }
     body { margin: 0; width: 1200px; height: 630px; padding: 72px 80px; display: flex; flex-direction: column;
       justify-content: space-between; background: #0e1216; color: #e6ebf0; font-family: Plex, sans-serif; }
@@ -66,12 +79,10 @@ test("store images", async ({ page }) => {
     .brand i { width: 26px; height: 26px; border-radius: 6px; background: #ffb83d; }
     h1 { margin: 0 0 22px; max-width: 960px; font-size: 76px; font-weight: 600; line-height: 1.06; letter-spacing: -0.02em; }
     p { margin: 0; font-size: 27px; line-height: 1.45; color: #8d99a6; }
-    .url { font-family: PlexMono, monospace; font-size: 22px; color: #8d99a6; }
   </style></head><body>
     <div class="brand"><i></i>ServerSnag</div>
     <div><h1>Get an alert when a sold-out server is back</h1>
       <p>Hetzner Cloud and OVHcloud. Free, no account.<br>Telegram, push, email, ntfy, Discord, Slack or a webhook.</p></div>
-    <div class="url">serversnag.com</div>
   </body></html>`);
   await og.evaluate(() => document.fonts.ready);
   await og.screenshot({ path: path.join(ROOT, "public/og.png") });
