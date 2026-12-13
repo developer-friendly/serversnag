@@ -10,7 +10,8 @@
     "typecheck": "vue-tsc --noEmit",
     "lint": "oxlint src shared && eslint src",
     "test": "vitest run",
-    "check:prerender": "bun scripts/check-prerender.ts"
+    "check:prerender": "bun scripts/check-prerender.ts",
+    "store": "STORE=1 e2e/run.sh e2e/store.spec.ts"
   },
   "dependencies": {
     "@tanstack/vue-query": "^5.100.14",
