@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.7.3](https://github.com/developer-friendly/serversnag/compare/v1.7.2...v1.7.3) (2026-12-14)
+
+
+### Features
+
+* **web:** a share image, og tags, and `bun run store` for directory screenshots ([#50](https://github.com/developer-friendly/serversnag/issues/50)) ([853a2a1](https://github.com/developer-friendly/serversnag/commit/853a2a1d0ca9b5c0f8cfcb54e7f24c1dc62edacc))
+
+
+### Bug Fixes
+
+* **license:** declare AGPL-3.0-or-later instead of AGPL-3.0-only ([#56](https://github.com/developer-friendly/serversnag/issues/56)) ([c3638ac](https://github.com/developer-friendly/serversnag/commit/c3638ac77ec8a1945733457d447c90a922509b5b))
+
+
+### Build & Dependencies
+
+* **deps:** update github actions ([#54](https://github.com/developer-friendly/serversnag/issues/54)) ([e68736f](https://github.com/developer-friendly/serversnag/commit/e68736ff966d3a9a0b64cf800ad5c39708b48157))
+* **deps:** update non-major dependencies ([#53](https://github.com/developer-friendly/serversnag/issues/53)) ([af2041c](https://github.com/developer-friendly/serversnag/commit/af2041c556872af498c1c3e18441e131ffdf70b3))
+
+
+### Chores
+
+* **deps:** lock file maintenance ([#52](https://github.com/developer-friendly/serversnag/issues/52)) ([2c3cb44](https://github.com/developer-friendly/serversnag/commit/2c3cb44c9e70d381b4aadfce0528545a102049e1))
+* **docs:** the binary is in Homebrew and Nix ([#48](https://github.com/developer-friendly/serversnag/issues/48)) ([64e7fed](https://github.com/developer-friendly/serversnag/commit/64e7fedc72305cb5f68213e7e2040a12cd4ab3d7))
+
+
+### CI
+
+* open the release PR with a GitHub App token, so CI runs on it ([#55](https://github.com/developer-friendly/serversnag/issues/55)) ([1198a81](https://github.com/developer-friendly/serversnag/commit/1198a816a69b5fa952863517f0b9c1e42a3ea585))
+* pin build-docker to the commit its main points at now ([#57](https://github.com/developer-friendly/serversnag/issues/57)) ([6dca676](https://github.com/developer-friendly/serversnag/commit/6dca676efe730063709f3cd5fd75ee341fcd79f5))
+
 ## [1.7.2](https://github.com/developer-friendly/serversnag/compare/v1.7.1...v1.7.2) (2026-12-12)
 
 
