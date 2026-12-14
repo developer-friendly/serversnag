@@ -17,7 +17,8 @@
   "packages": {
     ".": {
       "include-component-in-tag": false,
-      "release-type": "go"
+      "release-type": "go",
+      "extra-files": [{ "type": "json", "path": "server.json", "jsonpath": "$.version" }]
     }
   }
 }

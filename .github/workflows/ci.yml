@@ -292,6 +292,18 @@ jobs:
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
 
+  # The official MCP registry entry for this release. Nothing needs this job:
+  # the registry is in preview, and an outage there fails no release.
+  publish-mcp:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-mcp.yml # zizmor: ignore[self-repository] actionlint rejects $/ in a reusable workflow call
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+
   ci-gate:
     if: always()
     needs: [go, snapshot, hygiene, web, image]
