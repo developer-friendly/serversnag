@@ -18,7 +18,7 @@ const docsPages = ["docs/mcp/index.html"];
 // .well-known/ ships only because the Pages upload keeps dot directories.
 const sitePages = ["sitemap.xml", "llms.txt", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json"];
 const optional: [boolean, string[]][] = [[!!process.env.VITE_LEGAL_NAME, legalPages], [!!mcpUrl, docsPages], [!!origin, sitePages]];
-const required = ["index.html", "ovh/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest", "robots.txt",
+const required = ["index.html", "ovh/index.html", "404.html", "_headers", "sw.js", "manifest.webmanifest", "robots.txt", "og.png",
   ...optional.flatMap(([on, files]) => (on ? files : []))];
 for (const file of required) {
   if (read(file) === null) problems.push(`missing dist/${file}`);
@@ -60,6 +60,17 @@ for (const path of origin ? indexable : []) {
 if (origin && !(read("robots.txt") ?? "").includes(`Sitemap: ${origin}/sitemap.xml`)) problems.push("robots.txt does not name the sitemap");
 for (const path of ["/manage/", "/confirm/", "/unsubscribe/", "/404"]) {
   if (sitemap.includes(path)) problems.push(`sitemap.xml lists noindex ${path}`);
+}
+
+// Share cards: with an origin, each indexable page names the image and shares its own title;
+// without one, no page names an image it cannot address.
+for (const path of indexable) {
+  const html = read(path === "/" ? "index.html" : `${path.slice(1)}index.html`) ?? "";
+  const hasImage = html.includes(`<meta property="og:image" content="${origin}/og.png">`);
+  if (origin && !hasImage) problems.push(`${path} lacks og:image`);
+  if (!origin && html.includes('property="og:image"')) problems.push(`${path} names og:image without an origin`);
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+  if (html.match(/<meta property="og:title"[^>]*content="([^"]*)"/)?.[1] !== title) problems.push(`${path}: og:title is not the page title`);
 }
 
 // Agents check each skill against its digest; registries read the catalog's entries.

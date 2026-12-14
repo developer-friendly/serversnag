@@ -12,3 +12,6 @@ e2e/.results/
 playwright-report/
 .envrc
 /internal/web/dist/
+
+# rendered by `bun run store`, for directory listings
+/store/
