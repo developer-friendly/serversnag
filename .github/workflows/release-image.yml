@@ -44,7 +44,7 @@ jobs:
             echo "major=v$major"
           } >> "$GITHUB_OUTPUT"
       - name: Build, push and sign the image
-        uses: meysam81/build-docker@a8c2d3eed6deb2f888ce3028f8d9781e2888363f # main
+        uses: meysam81/build-docker@71a439450d0e2073d48dcaef814a1bef7b8d998b # main
         with:
           ref: ${{ inputs.tag }}
           persist-credentials: "false"
