@@ -149,7 +149,7 @@ homebrew_casks:
       - archives
     description: Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again. Free, no account.
     homepage: https://github.com/developer-friendly/serversnag
-    license: AGPL-3.0-only
+    license: AGPL-3.0-or-later
     commit_msg_template: Brew formula update for {{ .ProjectName }} version {{ .Tag }}
     commit_author:
       name: "{{ .Env.GITHUB_ACTOR }}"
@@ -184,5 +184,5 @@ nix:
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     homepage: https://github.com/developer-friendly/serversnag
     description: Alerts within seconds when Hetzner Cloud reports a sold-out server type orderable again. Free, no account.
-    license: agpl3Only
+    license: agpl3Plus
     commit_msg_template: Nix package update for {{ .ProjectName }} version {{ .Tag }}
