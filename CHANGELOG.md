@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.4](https://github.com/developer-friendly/serversnag/compare/v1.7.3...v1.7.4) (2026-12-14)
+
+
+### Chores
+
+* **ci:** publish the MCP registry entry on every release ([#58](https://github.com/developer-friendly/serversnag/issues/58)) ([fe91891](https://github.com/developer-friendly/serversnag/commit/fe918915dddf09ec5bd527247c976c3a3faaca1d))
+
 ## [1.7.3](https://github.com/developer-friendly/serversnag/compare/v1.7.2...v1.7.3) (2026-12-14)
 
 
