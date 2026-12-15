@@ -9,7 +9,7 @@
 # both answer on the same port as the site.
 services:
   serversnag:
-    image: ghcr.io/developer-friendly/serversnag:v1
+    image: ghcr.io/developer-friendly/serversnag:v1@sha256:c0d9c311d8441615d6640f1ee3b08af65fe3fd6a5b49502aa7a723a68e7977c6
     restart: unless-stopped
     env_file: .env
     ports:
