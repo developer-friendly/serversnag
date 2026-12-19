@@ -12,8 +12,9 @@ StartLimitBurst=5
 Type=simple
 ExecStart=/opt/serversnag/current/serversnag server
 EnvironmentFile=/etc/serversnag/env
-# The app's soft shutdown is 10 s and its hard one 20 s.
-TimeoutStopSec=25s
+# The app's soft shutdown is 10 s and its hard one 20 s; an email send in
+# flight can take 30 s, so stop waits 40 s before SIGKILL.
+TimeoutStopSec=40s
 DynamicUser=yes
 StateDirectory=serversnag
 StateDirectoryMode=0700

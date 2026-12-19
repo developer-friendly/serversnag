@@ -65,6 +65,9 @@ const (
 	// FailRcptTemp makes the next RCPT TO command return 450 4.2.1, a
 	// temporary rejection the sender should retry.
 	FailRcptTemp
+	// FailRsetDrop closes the connection on the next RSET: the message
+	// before it was already accepted with 250.
+	FailRsetDrop
 )
 
 // Sent captures a single delivered envelope.
@@ -360,6 +363,10 @@ func (s *Server) handle(conn net.Conn) {
 			}
 			return
 		case strings.HasPrefix(upper, "RSET"):
+			if s.consumePending() == FailRsetDrop {
+				s.clearPending(FailRsetDrop)
+				return
+			}
 			envelope = Sent{}
 			if !writeLine("250 2.0.0 Ok") {
 				return

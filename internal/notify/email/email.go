@@ -35,6 +35,14 @@ func Classify(err error) error {
 		switch {
 		case se.IsTemp():
 			return &notify.RetryableError{Reason: "smtp temporary"}
+		// No reply code: the session timed out or dropped (go-mail sets
+		// ErrorCode only from a server reply). Nothing says our configuration
+		// is wrong, and a relay that went quiet at the end of DATA may have
+		// the message. The sender, recipient and 8BITMIME checks are local, so
+		// they stay configuration errors.
+		case se.ErrorCode() == 0 && se.Reason != mail.ErrGetSender &&
+			se.Reason != mail.ErrGetRcpts && se.Reason != mail.ErrNoUnencoded:
+			return &notify.RetryableError{Reason: "smtp no reply"}
 		case se.Reason == mail.ErrSMTPRcptTo:
 			return errors.Join(notify.ErrPermanent, err)
 		default:
