@@ -56,3 +56,27 @@ func TestRCPT450IsRetryable(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// The relay dropped the session before answering the end of DATA: no reply
+// code, so nothing says our configuration is wrong, and the relay may even
+// have the message. Retry.
+func TestNoReplyIsRetryable(t *testing.T) {
+	err := send(t, smtpfake.FailConnDrop)
+	var re *notify.RetryableError
+	if !errors.As(err, &re) || errors.Is(err, notify.ErrConfig) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+// The relay accepted the alert and only the RSET after it failed: the alert
+// went out, and a retry would send it twice.
+func TestFailureAfterDeliveryIsSent(t *testing.T) {
+	srv := smtpfake.New(t)
+	srv.FailNext(smtpfake.FailRsetDrop)
+	if err := newSender(t, srv).Send(context.Background(), notify.Destination{Target: "you@example.com"}, notifytest.Alert); err != nil {
+		t.Fatalf("got %v", err)
+	}
+	if got := len(srv.Messages()); got != 1 {
+		t.Fatalf("relay recorded %d messages, want 1", got)
+	}
+}

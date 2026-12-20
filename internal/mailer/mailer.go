@@ -51,7 +51,11 @@ func New(cfg Config, opts ...Option) (*Mailer, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &Mailer{cfg: cfg, tlsPolicy: mail.TLSMandatory, timeout: 15 * time.Second, templates: tpls}
+	// A relay can take longer than go-mail's 15s default to answer the end of
+	// DATA, and by then it has usually accepted the message: giving up early
+	// sends the alert twice. RFC 5321 4.5.3.2.6 allows 10 minutes; 30s covers
+	// slow relays and still fits the service's stop window (TimeoutStopSec).
+	m := &Mailer{cfg: cfg, tlsPolicy: mail.TLSMandatory, timeout: 30 * time.Second, templates: tpls}
 	for _, o := range opts {
 		o(m)
 	}
@@ -110,7 +114,10 @@ func (m *Mailer) send(ctx context.Context, to, subject string, n templateName, e
 	if err != nil {
 		return fmt.Errorf("mailer: client: %w", err)
 	}
-	if err := client.DialAndSendWithContext(ctx, msg); err != nil {
+	// Delivered means the relay answered 250 to the end of DATA. A failure
+	// after that, in the RSET or QUIT that follows, does not unsend the
+	// message, and reporting it would have the alert retried and sent twice.
+	if err := client.DialAndSendWithContext(ctx, msg); err != nil && !msg.IsDelivered() {
 		return fmt.Errorf("mailer: send %s: %w", n, err)
 	}
 	return nil
