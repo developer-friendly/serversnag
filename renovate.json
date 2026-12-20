@@ -26,6 +26,11 @@
       "matchManagers": ["github-actions"],
       "groupName": "github actions",
       "groupSlug": "github-actions"
+    },
+    {
+      "description": "The compose example tracks our own :v1 tag on purpose: a digest would freeze every copy of it on one build. Major bumps still come",
+      "matchPackageNames": ["ghcr.io/developer-friendly/serversnag"],
+      "pinDigests": false
     }
   ],
   "rebaseWhen": "conflicted",
