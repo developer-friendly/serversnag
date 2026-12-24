@@ -32,7 +32,7 @@ jobs:
           go-version-file: go.mod
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: v2.15.0
+          version: v2.16.0
           args: ./ ./cmd/... ./internal/...
       - name: test
         env:
@@ -73,7 +73,7 @@ jobs:
         with:
           # The version release-binaries.yml pins: the config must parse and
           # build on what the release runs.
-          version: "v2.20.3"
+          version: "v2.20.6"
           args: release --snapshot --clean --skip=sign
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -238,7 +238,7 @@ jobs:
       pull-requests: write
     steps:
       - id: release-please
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
@@ -261,7 +261,7 @@ jobs:
           permission-pull-requests: write
       - name: Release please (update the release PR)
         continue-on-error: true
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

@@ -65,7 +65,7 @@ jobs:
         with:
           # Exact: this job signs what it builds. The snapshot job in ci.yml
           # pins the same version, so a pull request tests what a release runs.
-          version: "v2.20.3"
+          version: "v2.20.6"
           # Brew and nix publishing start once the HOMEBREW_TAP_GITHUB_TOKEN
           # secret is set on this repository.
           args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew,nix' || '' }}
