@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.7.5](https://github.com/developer-friendly/serversnag/compare/v1.7.4...v1.7.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **email:** retry a send the relay never answered, and count a delivered one as sent ([#60](https://github.com/developer-friendly/serversnag/issues/60)) ([b477fcd](https://github.com/developer-friendly/serversnag/commit/b477fcd5f2b0400e5cd53925f5559bbc3c5a0512))
+
+
+### Build & Dependencies
+
+* **deps:** pin docker/dockerfile docker tag to 572cebb ([#51](https://github.com/developer-friendly/serversnag/issues/51)) ([7682f96](https://github.com/developer-friendly/serversnag/commit/7682f96e0e10d3711cf8f90349fe87a9a94c90aa))
+* **deps:** update github actions ([#63](https://github.com/developer-friendly/serversnag/issues/63)) ([8e1c12a](https://github.com/developer-friendly/serversnag/commit/8e1c12a9424ec5fc5417fa4a09187a66be3f32ef))
+* **deps:** update non-major dependencies ([#64](https://github.com/developer-friendly/serversnag/issues/64)) ([abea41f](https://github.com/developer-friendly/serversnag/commit/abea41f630344772da1d3513367491f2a7c3853d))
+
+
+### CI
+
+* pin build-docker to its current main ([#65](https://github.com/developer-friendly/serversnag/issues/65)) ([cdb2189](https://github.com/developer-friendly/serversnag/commit/cdb2189395e1223048a1fe3aab8a0160ab11036f))
+* **renovate:** stop pinning our own image in the compose example ([#62](https://github.com/developer-friendly/serversnag/issues/62)) ([be754ea](https://github.com/developer-friendly/serversnag/commit/be754ea570908f1880ff1dbbac99d26d4dd05f02))
+
 ## [1.7.4](https://github.com/developer-friendly/serversnag/compare/v1.7.3...v1.7.4) (2026-12-14)
 
 
