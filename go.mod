@@ -16,7 +16,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rs/zerolog v1.35.1
 	github.com/rushysloth/go-tsid v1.0.6
-	github.com/urfave/cli/v3 v3.14.0
+	github.com/urfave/cli/v3 v3.15.2
 	github.com/wneessen/go-mail v0.8.2
 	golang.org/x/net v0.65.0
 	golang.org/x/time v0.16.0
