@@ -3,7 +3,7 @@
   "name": "io.github.developer-friendly/serversnag",
   "title": "ServerSnag",
   "description": "Live cloud server availability and back-in-stock alerts. No account, no key.",
-  "version": "1.7.4",
+  "version": "1.7.5",
   "websiteUrl": "https://serversnag.com",
   "repository": {
     "url": "https://github.com/developer-friendly/serversnag",
